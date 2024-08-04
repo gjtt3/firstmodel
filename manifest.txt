@@ -1,0 +1,2 @@
+Main-Class: Example1
+Class-Path: lib/mysql-connector-j-9.0.0.jar
