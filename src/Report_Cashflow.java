@@ -370,16 +370,23 @@ public class Report_Cashflow extends JFrame {
             }
 
             // Output the pivoted data
-            System.out.println("ProductID | TotalSales_2023 | TotalSales_2024");
-            for (Map.Entry<String, Map<String, Double>> entry : pivotData.entrySet()) {
-                String productId = entry.getKey();
-                Double totalSales2023 = entry.getValue().getOrDefault("Settlement", 0.0);
-                Double totalSales2024 = entry.getValue().getOrDefault("in", 0.0);
-                System.out.printf("%s | %.2f | %.2f%n", productId, totalSales2023, totalSales2024);
-            }
             // Clear existing data
             tableModel0.setRowCount(0);
             tableModel0.setColumnIdentifiers(columnNames);
+            //System.out.println("ProductID | TotalSales_2023 | TotalSales_2024");
+            Object[] row0;
+            for (Map.Entry<String, Map<String, Double>> entry : pivotData.entrySet()) {
+                row0 = new Object[3];
+                String productId = entry.getKey();
+                Double col1 = entry.getValue().getOrDefault("Settlement", 0.0);
+                Double col2 = entry.getValue().getOrDefault("in", 0.0);
+                //System.out.printf("%s | %.2f | %.2f%n", productId, totalSales2023, totalSales2024);
+                row0[0] = productId;
+                row0[1] = col1;
+                row0[2] = col2;
+                tableModel0.addRow(new Object[]{productId, col1, col2});
+            }
+
 
             String[] Title = {"项目","数值"};
             tableModel1.setRowCount(0);
@@ -387,17 +394,17 @@ public class Report_Cashflow extends JFrame {
             //DecimalFormat decimalFormat = new DecimalFormat("%.0f"); // For 2 decimal places
 
             // Load new data
-            while (rs.next()) {
-                Object[] row = new Object[columnCount];
-                for (int i = 1; i <= columnCount; i++) {
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& rs.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", rs.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else{
-                        row[i - 1] = rs.getObject(i);}
-                }
-                tableModel0.addRow(row);
-            }
+            //while (rs.next()) {
+            //    Object[] row = new Object[columnCount];
+            //    for (int i = 1; i <= columnCount; i++) {
+            //        if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& rs.getObject(i)!=null){
+            //            row[i - 1] = String.format("%.0f", rs.getObject(i)); //decimalFormat.format(rs.getObject(i));
+            //        }
+            //        else{
+            //            row[i - 1] = rs.getObject(i);}
+            //    }
+            //    tableModel0.addRow(row);
+            //}
             while (rs_s.next()) {
                 Object[] row2;
                 for (int i = 1; i <= columnCount2; i++) {
