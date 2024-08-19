@@ -105,12 +105,7 @@ public class Report_TableSystem_withGraph extends JFrame {
             }
         });        
 
-
-
-        
-
-        // Create menu items
-      
+       // Create menu items
         table0.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {

@@ -7,10 +7,12 @@ import java.sql.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 
 public class Report_PNLTable extends JFrame {
     private JButton loadButton;
@@ -115,6 +117,9 @@ public class Report_PNLTable extends JFrame {
             }
         });        
 
+        table0.setComponentPopupMenu(createRightClickMenu(DateStr));  // Attach the right-click menu to the text area
+
+
         //table0.addMouseListener(new MouseAdapter() {
         //    @Override
         //    public void mouseClicked(MouseEvent e) {
@@ -126,23 +131,77 @@ public class Report_PNLTable extends JFrame {
         //        }
         //    }
         //});
-        table0.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent e) {
-                if (!e.getValueIsAdjusting()) {
-                    int selectedRow = table0.getSelectedRow();
-                    if (selectedRow >= 0) {
-                        String selectedId = (String) table0.getValueAt(selectedRow, 0);
-                        showEmbeddedTable(selectedId);
-                    }
-                }
-            }
-        });
         
         // Make the frame visible
         add(inputPanel,  BorderLayout.SOUTH);
         add(outputPanel, BorderLayout.NORTH);
         setVisible(true);
+    }
+
+
+    // Method to create a right-click (context) menu
+    private JPopupMenu createRightClickMenu(String DateStr) {
+        // Create the popup menu
+        JPopupMenu rightClickMenu = new JPopupMenu();
+
+        // Create menu items
+        JMenuItem DetailItem = new JMenuItem("展示细节");
+        JMenuItem PlotItem = new JMenuItem("Copy");
+        JMenuItem pasteItem = new JMenuItem("Paste");
+
+
+        // Add action listeners to menu items
+        PlotItem.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                //loadData(DateStr);
+                table0.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        int row = table0.getSelectedRow();
+                        int column = table0.getSelectedColumn();
+                        if (column == 0) { // Check if the clicked column is the "ID" column
+                            String id = (String) table0.getValueAt(row, column);
+                            showEmbeddedTable(id);
+                        }
+                    }
+                });
+
+            }
+        });
+
+        DetailItem.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                table0.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+                    @Override
+                    public void valueChanged(ListSelectionEvent e) {
+                        if (!e.getValueIsAdjusting()) {
+                            int selectedRow = table0.getSelectedRow();
+                            if (selectedRow >= 0) {
+                                String selectedId = (String) table0.getValueAt(selectedRow, 0);
+                                showEmbeddedTable(selectedId);
+                            }
+                        }
+                    }
+                });
+                            }
+        });
+
+        pasteItem.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                System.out.println("Paste action triggered");
+                // Add paste functionality here
+            }
+        });
+
+        // Add menu items to the popup menu
+        rightClickMenu.add(cutItem);
+        rightClickMenu.add(copyItem);
+        rightClickMenu.add(pasteItem);
+
+        return rightClickMenu;
     }
 
     private void showEmbeddedTable(String TradeID) {
@@ -365,7 +424,13 @@ public class Report_PNLTable extends JFrame {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& rs.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", rs.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i - 1] = String.format("%,.0f", rs.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )&& rs.getObject(i)!=null){
+                        Date tmpDate = rs.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);                     
+                        row[i - 1] = formattedDate; 
                     }
                     else{
                         row[i - 1] = rs.getObject(i);}
@@ -380,8 +445,14 @@ public class Report_PNLTable extends JFrame {
                     row2[1] = rs_s.getObject(i);
                     tableModel1.addRow(row2);
                 }
-
-            }            
+            }   
+            
+            DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer();
+            rightRenderer.setHorizontalAlignment(SwingConstants.RIGHT);
+            for (int i = 1; i <= columnCount; i++) {
+                table0.getColumnModel().getColumn(i-1).setCellRenderer(rightRenderer); // Age column
+            }
+                     
         } catch (SQLException ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "Failed to load data from the database", "Error", JOptionPane.ERROR_MESSAGE);

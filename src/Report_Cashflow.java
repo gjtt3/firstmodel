@@ -4,8 +4,8 @@ import javax.swing.event.ListSelectionListener;
 
 import java.awt.*;
 import java.sql.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+//import java.awt.event.MouseAdapter;
+//import java.awt.event.MouseEvent;
 
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.ActionEvent;
@@ -117,17 +117,6 @@ public class Report_Cashflow extends JFrame {
             }
         });        
 
-        //table0.addMouseListener(new MouseAdapter() {
-        //    @Override
-        //    public void mouseClicked(MouseEvent e) {
-        //        int row = table0.getSelectedRow();
-        //        int column = table0.getSelectedColumn();
-        //        if (column == 0) { // Check if the clicked column is the "ID" column
-        //            String id = (String) table0.getValueAt(row, column);
-        //            showEmbeddedTable(id);
-        //        }
-        //    }
-        //});
         table0.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
             @Override
             public void valueChanged(ListSelectionEvent e) {
