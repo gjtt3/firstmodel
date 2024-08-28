@@ -40,18 +40,25 @@ public class MysqlConnection {
             return false;
         }
 
-//        try{
-//            this.dbConn = DriverManager.getConnection(this.jdbcUrl, this.dbUsername, this.dbPassword);
-//        }catch(SQLException e) {
-//            System.out.println(e.getMessage());
-//            return false;
-//        }
+        Thread thread = new Thread(() -> {
+            try{
+                while(true){
+                    String querySql = "show variables like '%version%'";
+                    Query(querySql);
+                    System.out.println("Database connection HeartBeat!");
+                    Thread.currentThread().sleep(300000);
+                }
+
+            }catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        thread.start();
         return true;
     }
 
     public ResultSet Query(String querySql) {
         try{
-
             this.dbStatement = getConnection().createStatement();
             ResultSet resultSet = this.dbStatement.executeQuery(querySql);
             return resultSet;
@@ -59,6 +66,7 @@ public class MysqlConnection {
             System.out.println(e.getMessage());
             dbConn = null;
             getConnection();
+            System.out.println("Database Reconnect!");
             return Query(querySql);
         }
     }
