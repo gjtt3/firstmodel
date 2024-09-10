@@ -214,6 +214,7 @@ public class Report_PNLTable_withPlot extends JFrame {
                         + "start_date,end_date,obs_days,deal_type,strike,"
                         + "init_price,quantity,leverage";   
         String columns2 = "contract";
+        String columns3 = "instrument";
         
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
                 String query0  = "SELECT MAX(trade_date) as max_date FROM pnltable";
@@ -227,13 +228,22 @@ public class Report_PNLTable_withPlot extends JFrame {
                 String query   = "SELECT DISTINCT "+columns + " FROM tradesettlement where trade_id = ?";// and date<=?";
                 String query2  = "SELECT DISTINCT "+columns1+ " FROM trade_accumulator where trade_id = ?";// and date<=?";
                 String query3  = "SELECT DISTINCT account,date,strategy,instrument,"
-                +   "price,quantity FROM trade_future where trade_id like '%"+TradeID+"%'";// and date<=?";
+                +   "price,quantity FROM trade_future where trade_id like '%"+TradeID+"%' and strategy='hedge'";// and date<=?";
+                String query3_1= "SELECT DISTINCT account,date,strategy,instrument,"
+                +   "price,quantity FROM trade_future where trade_id like '%"+TradeID+"%' and strategy='settle'";// and date<=?";
+
                 String query4 = "SELECT " + columns2+ ",sum(delta) as option_delta FROM pnltable where trade_date>=? group by "+columns2 ;
+                String query5 = "SELECT " + columns3+ ",sum(quantity) as future_delta FROM trade_future group by "+columns3 ;
+
 
                 PreparedStatement stmt  = conn.prepareStatement(query);
                 PreparedStatement stmt2 = conn.prepareStatement(query2);
-                PreparedStatement stmt3 = conn.prepareStatement(query3);     
+                PreparedStatement stmt3  = conn.prepareStatement(query3);     
+                PreparedStatement stmt3_1= conn.prepareStatement(query3_1);     
+
                 PreparedStatement stmt4 = conn.prepareStatement(query4);                                
+                PreparedStatement stmt5 = conn.prepareStatement(query5);                                
+
                 stmt.setString(1, TradeID);
                 stmt2.setString(1, TradeID);
                 stmt4.setString(1, DateStr);                
@@ -241,26 +251,39 @@ public class Report_PNLTable_withPlot extends JFrame {
                 ResultSet rs   = stmt.executeQuery();
                 ResultSet rs2  = stmt2.executeQuery();
                 ResultSet rs3  = stmt3.executeQuery();  
+                ResultSet rs3_1= stmt3_1.executeQuery();  
+
                 ResultSet rs4  = stmt4.executeQuery();                
+                ResultSet rs5  = stmt5.executeQuery();                
 
                 // Get column names
             ResultSetMetaData metaData = rs.getMetaData();
             ResultSetMetaData metaData2= rs2.getMetaData();
             ResultSetMetaData metaData3= rs3.getMetaData();  
+            ResultSetMetaData metaData3_1= rs3_1.getMetaData();              
             ResultSetMetaData metaData4= rs4.getMetaData();                        
+            ResultSetMetaData metaData5= rs5.getMetaData();                        
+
             int columnCount = metaData.getColumnCount();
             int columnCount2= metaData2.getColumnCount();
             int columnCount3= metaData3.getColumnCount();   
-            int columnCount4= metaData4.getColumnCount();                        
+            int columnCount3_1= metaData3_1.getColumnCount();               
+            int columnCount4= metaData4.getColumnCount();   
+            int columnCount5= metaData5.getColumnCount();                        
             String[] columnNames = new String[columnCount];
             String[] columnNames2= new String[columnCount2];
             String[] columnNames3= new String[columnCount3];  
+            String[] columnNames3_1= new String[columnCount3_1];              
             String[] columnNames4= new String[columnCount4];            
+            String[] columnNames5= new String[columnCount5];            
+
 
             String[] columnTypes = new String[columnCount];
             String[] columnTypes2= new String[columnCount2];
             String[] columnTypes3= new String[columnCount3]; 
-            String[] columnTypes4= new String[columnCount4];            
+            String[] columnTypes3_1= new String[columnCount3_1];             
+            String[] columnTypes4= new String[columnCount4]; 
+            String[] columnTypes5= new String[columnCount5];            
 
             for (int i = 1; i <= columnCount; i++) {
                 columnNames[i-1] = metaData.getColumnName(i);
@@ -274,16 +297,23 @@ public class Report_PNLTable_withPlot extends JFrame {
                 columnNames3[i-1]= metaData3.getColumnName(i);
                 columnTypes3[i-1]= metaData3.getColumnTypeName(i);                
             }
+            for (int i = 1; i <= columnCount3_1; i++) {
+                columnNames3_1[i-1]= metaData3_1.getColumnName(i);
+                columnTypes3_1[i-1]= metaData3_1.getColumnTypeName(i);                
+            }            
             for (int i = 1; i <= columnCount4; i++) {
                 columnNames4[i-1]= metaData4.getColumnName(i);
                 columnTypes4[i-1]= metaData4.getColumnTypeName(i);                
             }
-
+            for (int i = 1; i <= columnCount5; i++) {
+                columnNames5[i-1]= metaData5.getColumnName(i);
+                columnTypes5[i-1]= metaData5.getColumnTypeName(i);                
+            }
 
             // Clear existing data
             //DefaultTableModel tableModel = new DefaultTableModel();
             String[] Title2 = {"Name","Value"};
-            String[] Title3 = {"Date","Instrument","Quantity","均价"};
+            String[] Title3 = {"Date","Instrument","Strategy","Quantity","均价"};
             tableModel2.setRowCount(0);
             tableModel2.setColumnIdentifiers(columnNames);
             tableModel3.setRowCount(0);
@@ -292,8 +322,6 @@ public class Report_PNLTable_withPlot extends JFrame {
             tableModel4.setColumnIdentifiers(Title3);//columnNames3);
             tableModel5.setRowCount(0);
             tableModel5.setColumnIdentifiers(columnNames4);
-
-
 
             // Load new data
             while (rs.next()) {
@@ -320,26 +348,51 @@ public class Report_PNLTable_withPlot extends JFrame {
                     tableModel3.addRow(row2);
                 }
             }
-            double sum1 = 0;
-            double sum2 = 0;
+            double sum1_1 = 0;double sum1_2=0;
+            double sum2_1 = 0;double sum2_2=0;
             Date EndDate = null;
             String Instrument = null;
-            while (rs3.next()) {
-                Object[] row3 = new Object[columnCount3];
-                for (int i = 1; i <= columnCount3; i++) {
-                    if (columnTypes3[i-1]=="DOUBLE" && rs3.getObject(i)!=null){
-                        row3[i - 1] = String.format("%.0f", rs3.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else{
-                        row3[i - 1] = rs3.getObject(i);}}
-                sum1 += rs3.getDouble("price")*rs3.getDouble("quantity");
-                sum2 += rs3.getDouble("quantity");
-                EndDate    = rs3.getDate("date");
-                Instrument = rs3.getString("instrument");
-                //tableModel4.addRow(row3);
+            String Strategy_1 = null;String Strategy_2=null;
+            if (rs3.isBeforeFirst()) {
+                while (rs3.next()) {
+                    Object[] row3 = new Object[columnCount3];
+                    for (int i = 1; i <= columnCount3; i++) {
+                        if (columnTypes3[i-1]=="DOUBLE" && rs3.getObject(i)!=null){
+                            row3[i - 1] = String.format("%.0f", rs3.getObject(i)); }
+                        else{
+                            row3[i - 1] = rs3.getObject(i);}
+                        }
+                    sum1_1+=rs3.getDouble("price")*rs3.getDouble("quantity");
+                    sum1_2+=rs3.getDouble("quantity");
+                    Strategy_1 = rs3.getString("strategy");
+                    
+                    EndDate    = rs3.getDate("date");
+                    Instrument = rs3.getString("instrument");
+                    //tableModel4.addRow(row3);
+                }
+                double wav1= sum1_1/sum1_2;
+                tableModel4.addRow(new Object[]{EndDate,Instrument,Strategy_1,sum1_2, wav1});
             }
-            double wav = sum1/sum2;
-            tableModel4.addRow(new Object[]{EndDate,Instrument,sum2, wav});
+            if (rs3_1.isBeforeFirst()) {
+                while (rs3_1.next()) {
+                    Object[] row3 = new Object[columnCount3];
+                    for (int i = 1; i <= columnCount3; i++) {
+                        if (columnTypes3_1[i-1]=="DOUBLE" && rs3_1.getObject(i)!=null){
+                            row3[i - 1] = String.format("%.0f", rs3_1.getObject(i)); }
+                        else{
+                            row3[i - 1] = rs3_1.getObject(i);}
+                        }
+                    sum2_1+=rs3_1.getDouble("price")*rs3_1.getDouble("quantity");
+                    sum2_2+=rs3_1.getDouble("quantity");
+                    Strategy_2 = rs3_1.getString("strategy");
+                    
+                    EndDate    = rs3_1.getDate("date");
+                    Instrument = rs3_1.getString("instrument");
+                    //tableModel4.addRow(row3);
+                }
+                double wav2= sum2_1/sum2_2;
+                tableModel4.addRow(new Object[]{EndDate,Instrument,Strategy_2,sum2_2, wav2});
+            }
             while (rs4.next()) {
                 Object[] row4 = new Object[columnCount4];
                 for (int i = 1; i <= columnCount4; i++) {
@@ -349,6 +402,16 @@ public class Report_PNLTable_withPlot extends JFrame {
                     else{
                         row4[i - 1] = rs4.getObject(i);}}
                 tableModel5.addRow(row4);
+            }
+            while (rs5.next()) {
+                Object[] row5 = new Object[columnCount4];
+                for (int i = 1; i <= columnCount5; i++) {
+                    if (columnTypes5[i-1]=="DOUBLE" && rs5.getObject(i)!=null){
+                        row5[i - 1] = String.format("%.0f", rs5.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else{
+                        row5[i - 1] = rs5.getObject(i);}}
+                tableModel5.addRow(row5);
             }
 
 

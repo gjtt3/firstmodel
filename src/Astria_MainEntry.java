@@ -26,11 +26,11 @@ public class Astria_MainEntry {
         JMenuBar menuBar = new JMenuBar();
 
         // Create the "File" menu
-        JMenu ReportMenu = new JMenu("Report");
+        JMenu ReportMenu = new JMenu("交易分析");
 
         // Create the "Open" menu item
         JMenuItem pnlItem   = new JMenuItem("持仓损益风险报告");
-        JMenuItem setItem   = new JMenuItem("每日结算报告");        
+        JMenuItem setItem   = new JMenuItem("持仓损益场景分析");        
         JMenuItem CFBSItem  = new JMenuItem("现金流资产负债表");                
 
         // Add action listener to the "Open" menu item
@@ -39,7 +39,7 @@ public class Astria_MainEntry {
             public void actionPerformed(ActionEvent e) {
                 // Load the MySQL JDBC driver
                 // Create and display the GUI
-                SwingUtilities.invokeLater(() -> new Report_TableSystem());       
+                SwingUtilities.invokeLater(() -> new Report_PNLTable_withPlot());       
             }
         });
 
@@ -48,7 +48,7 @@ public class Astria_MainEntry {
             public void actionPerformed(ActionEvent e) {
                 // Load the MySQL JDBC driver
                 // Create and display the GUI
-                SwingUtilities.invokeLater(() -> new Report_TableStruct());       
+                SwingUtilities.invokeLater(() -> new Report_PNLSC_withPlot());       
             }
         });
 
