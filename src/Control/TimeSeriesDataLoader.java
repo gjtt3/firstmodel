@@ -1,0 +1,40 @@
+package Control;
+
+import utility.MysqlConnection;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
+public class TimeSeriesDataLoader {
+    public void plot(String TradeID, String ShowItem, MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        // Query to select time series data
+        String query = "SELECT trade_date,"+ShowItem
+                + " FROM pnltable where trade_id='"+TradeID+"' ORDER BY trade_date";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        try {
+            while (resultSet.next()) {
+                // Extract timestamp and value from the result set
+                Timestamp timestamp = resultSet.getTimestamp("trade_date");
+                double value = resultSet.getDouble(ShowItem);
+                // Store the data in lists
+                timestamps.add(timestamp);
+                values.add(value);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        // Now you have the data, you can proceed to plot it
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
+    }
+}
+
