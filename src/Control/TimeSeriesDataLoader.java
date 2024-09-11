@@ -36,5 +36,31 @@ public class TimeSeriesDataLoader {
         // Now you have the data, you can proceed to plot it
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
+
+    public void plotSC(String TradeID,String ShowItem,String SC_Label,MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+
+        String query = "SELECT trade_date,"+ShowItem
+                + " FROM pnltable_sc where trade_id='"+TradeID
+                +"' and sc_label='"+SC_Label+"' ORDER BY trade_date";
+
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        try {
+            while (resultSet.next()) {
+                Timestamp timestamp = resultSet.getTimestamp("trade_date");
+                double value = resultSet.getDouble(ShowItem);
+                timestamps.add(timestamp);
+                values.add(value);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
+    }
+
 }
 
