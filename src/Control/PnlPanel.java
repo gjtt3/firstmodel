@@ -270,8 +270,8 @@ public class PnlPanel extends JPanel {
                 "sum(var) as var,sum(capital) as capital " +
                 " FROM pnltable where trade_date >= '" + currentData + "'";
         if(!acount.equalsIgnoreCase("ALL")){
-            query = "SELECT account,trade_id,trade_date, pnl_index,pnl_index1,delta,\n" +
-                    "delta1,pv,pv1,settle,total_pnl,var,capital \n" +
+            query = "SELECT account, sum(settle) as settle, sum(total_pnl) as pnl, sum(pv) as pv, \n" +
+                    "sum(var) as var,sum(capital) as capital \n" +
                     "FROM pnltable where trade_date >=  '" + currentData + "' and account = '" + acount + "'";
         }
         String[] ColumnTitle = {"账户","本日现金收益", "本日盯市损益","存量期权估值","风险值VaR","资金占用"};
