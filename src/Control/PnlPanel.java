@@ -209,11 +209,11 @@ public class PnlPanel extends JPanel {
     private void LoadPNLData(String acount){
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account);
-        String[] stringArray = {"账户", "合同编号", "日期", "价格", "昨日价格",
+        String[] stringArray = {"账户", "合同编号", "日期", "类型", "策略", "合约", "价格", "昨日价格",
                 "delta", "昨日delta", "现值", "昨日估值", "结算",
                 "今日估值损益", "风险值VaR", "资金占用"};
 
-        String columns  = "account,trade_id,trade_date, pnl_index,pnl_index1,delta,"
+        String columns  = "account,trade_id,trade_date, dealtype, strategy, contract, pnl_index,pnl_index1,delta,"
                 +"delta1,pv,pv1,settle,total_pnl,var,capital  ";
 
         String query   = "SELECT "+columns+ " FROM pnltable where trade_date >= '" + currentData + "'";
