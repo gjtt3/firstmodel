@@ -7,6 +7,7 @@ import java.awt.event.*;
 public class AstriaFrame extends JFrame {
     private PnlPanel pnlPanel;
     private SenarioPanel senarioPanel;
+    private DaliyPnlPanel daliyPnlPanel;
     private JPanel cashFlowPanel;
 
     private MysqlConnection conn;
@@ -28,9 +29,13 @@ public class AstriaFrame extends JFrame {
         tabbedPane.addTab("持仓损益场景分析",null,senarioPanel,"持仓损益场景分析");
         tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
         add(tabbedPane);
+        daliyPnlPanel= new DaliyPnlPanel();
+        tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
+        tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+        add(tabbedPane);
         cashFlowPanel= new JPanel(false);
         tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
-        tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+        tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
         add(tabbedPane);
 
         //Frame关闭事件
@@ -49,6 +54,7 @@ public class AstriaFrame extends JFrame {
     private void InitPanel() {
         pnlPanel.InitUI();
         senarioPanel.InitUI();
+        daliyPnlPanel.InitUI();
     }
 
     private void InitData(){
@@ -58,6 +64,11 @@ public class AstriaFrame extends JFrame {
 
         senarioPanel.SetConn(this.conn);
         senarioPanel.InitData();
+
+        daliyPnlPanel.SetConn(this.conn);
+        daliyPnlPanel.InitData();
     }
+
+
 
 }
