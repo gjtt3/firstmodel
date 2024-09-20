@@ -192,7 +192,7 @@ public class SenarioPanel extends javax.swing.JPanel {
 
     private void GetAccount(){
         listAccounts = new ArrayList<>();
-        String query   = "SELECT distinct account FROM fsp_uat.trade_future union SELECT distinct account FROM trade_accumulator";
+        String query   = " SELECT distinct account FROM pnltable";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         try{
@@ -214,12 +214,12 @@ public class SenarioPanel extends javax.swing.JPanel {
                 "delta", "昨日delta", "现值", "昨日估值", "结算",
                 "今日估值损益", "风险值VaR", "资金占用"};
 
-        String columns  = "tr.account,pnl.trade_id,pnl.trade_date, pnl.pnl_index, pnl.pnl_index1, pnl.delta,"
-                +"pnl.delta1, pnl.pv, pnl.pv1, pnl.settle, pnl.total_pnl, pnl.var, pnl.capital ";
+        String columns  = "account,trade_id,trade_date, pnl_index,pnl_index1,delta,"
+                +"delta1,pv,pv1,settle,total_pnl,var,capital  ";
 
-        String query   = "SELECT DISTINCT "+columns+ " FROM pnltable as pnl join trade_accumulator as tr on pnl.trade_id = tr.trade_id where pnl.trade_date >= '" + currentData + "'";
+        String query   = "SELECT "+columns+ " FROM pnltable where trade_date >= '" + currentData + "'";
         if(!acount.equalsIgnoreCase("ALL")){
-            query += " and tr.account = '" + acount + "'";
+            query += " and account = '" + acount + "'";
         }
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
