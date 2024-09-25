@@ -1,5 +1,6 @@
 package Control;
 
+import utility.ConfigManager;
 import utility.MysqlConnection;
 
 import javax.swing.*;
@@ -22,6 +23,8 @@ import java.util.List;
 
 public class SenarioPanel extends javax.swing.JPanel {
     private JButton loadButton;
+    private JComboBox userCmb;
+    private String dbSchema;
     private JComboBox accountCmb;
     private JTextField stField;
     private JTextField etField;
@@ -62,14 +65,23 @@ public class SenarioPanel extends javax.swing.JPanel {
 
         //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel userlable = new JLabel("用户:");
+        userCmb = new JComboBox();
+        userCmb.setSize(200,20);
+        InitUserCmb();
+
         JLabel accountlable = new JLabel("账户:");
         accountCmb = new JComboBox();
         accountCmb.setSize(200,20);
+        accountCmb.addItem("ALL");
+
         JLabel stlable = new JLabel("Start:");
         stField = new JTextField(18);
         JLabel etlable = new JLabel("End:");
         etField = new JTextField(18);
         loadButton = new JButton("刷新场景分析");
+        inputPanel.add(userlable);
+        inputPanel.add(userCmb);
         inputPanel.add(accountlable);
         inputPanel.add(accountCmb);
 //        inputPanel.add(stlable);
@@ -85,12 +97,14 @@ public class SenarioPanel extends javax.swing.JPanel {
             public void actionPerformed(ActionEvent e) {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
-                LoadPNLData(accountCmb.getSelectedItem().toString());
+                LoadPNLData();
                 LoadSCData();
                 loadButton.setText("刷新场景分析");
                 loadButton.setEnabled(true);
             }
         });
+        loadButton.setText("Loading....");
+        loadButton.setEnabled(false);
 
         //添加JTable
         tableModel0 = new DefaultTableModel();
@@ -112,12 +126,12 @@ public class SenarioPanel extends javax.swing.JPanel {
         JScrollPane scrollPanel4 = new JScrollPane(table4);
         JScrollPane scrollPanel5 = new JScrollPane(table5);
 
-        constraints.weightx=0.7;    // 指定组件的分配区域
+        constraints.weightx=0.8;    // 指定组件的分配区域
         constraints.weighty=1;
         constraints.gridwidth=1;
         MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.3;
+        constraints.weightx=0.2;
         MakePanel(scrollPanel1,this,gbaglayout,constraints);
         constraints.gridwidth=1;    //重新设置gridwidth的值
 
@@ -137,30 +151,54 @@ public class SenarioPanel extends javax.swing.JPanel {
     }
 
     public void InitData(){
-        loadButton.setText("Loading....");
-        loadButton.setEnabled(false);
         GetMaxDate();
         InitAccountCmb();
         stField.setText(currentData);
         etField.setText(currentData);
-        LoadPNLData(accountCmb.getSelectedItem().toString());
+        LoadPNLData();
         LoadSCData();
         loadButton.setText("刷新场景分析");
         loadButton.setEnabled(true);
     }
 
+    private void  InitUserCmb(){
+        for (int i = 0; i < ConfigManager.GetConfigManager().userList.size(); i++){
+            userCmb.addItem(ConfigManager.GetConfigManager().userList.get(i));
+        }
+        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        userCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                switch (event.getStateChange()){
+                    case ItemEvent.SELECTED:
+                        System.out.println("选中" + event.getItem());
+                        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+                        GetMaxDate();
+                        InitAccountCmb();
+                        LoadPNLData();
+                        LoadSCData();
+                        break;
+                    case ItemEvent.DESELECTED:
+                        //System.out.println("取消选中"+event.getItem());
+                        break;
+                }
+            }
+        });
+    }
+
     private void InitAccountCmb() {
+        accountCmb.removeAllItems();
         GetAccount();
         accountCmb.addItem("ALL");
         for (int i = 0; i < listAccounts.size();i++){
             accountCmb.addItem(listAccounts.get(i));
         }
+
         accountCmb.addItemListener(new ItemListener(){
             public void itemStateChanged(ItemEvent event) {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        LoadPNLData(event.getItem().toString());
+                        LoadPNLData();
                         LoadSCData();
                         break;
                     case ItemEvent.DESELECTED:
@@ -174,8 +212,11 @@ public class SenarioPanel extends javax.swing.JPanel {
 
     //获取PNL表中最大日期
     private void GetMaxDate() {
-        String query   = "SELECT MAX(trade_date) as max_date FROM pnltable";
+        String query = "SELECT MAX(trade_date) as max_date FROM "+ dbSchema +".pnltable";
+        System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             java.sql.Date maxDate = null;
             if (resultSet.next()) {
@@ -185,16 +226,19 @@ public class SenarioPanel extends javax.swing.JPanel {
             System.out.println(currentData);
         }catch(SQLException | NullPointerException e){
             System.out.println(e.getMessage());
-        }finally {
+        }
+        finally {
             this.conn.ReleaseStatement();
         }
     }
 
     private void GetAccount(){
         listAccounts = new ArrayList<>();
-        String query   = " SELECT distinct account FROM pnltable";
+        String query   = " SELECT distinct account FROM "+ dbSchema +".pnltable";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             while (resultSet.next()) {
                 listAccounts.add(resultSet.getString("account"));
@@ -207,22 +251,25 @@ public class SenarioPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL数据
-    private void LoadPNLData(String acount){
+    private void LoadPNLData(){
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(account);
+        System.out.println(account + " " + dbSchema);
         String[] stringArray = {"账户", "合同编号", "日期", "类型", "策略", "合约", "价格", "昨日价格",
                 "delta", "昨日delta", "现值", "昨日估值", "结算",
                 "今日估值损益", "风险值VaR", "资金占用"};
-
+        tableModel0.setRowCount(0);
+        tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "account,trade_id,trade_date, dealtype, strategy, contract, pnl_index,pnl_index1,delta,"
                 +"delta1,pv,pv1,settle,total_pnl,var,capital  ";
 
-        String query   = "SELECT "+columns+ " FROM pnltable where trade_date >= '" + currentData + "'";
-        if(!acount.equalsIgnoreCase("ALL")){
-            query += " and account = '" + acount + "'";
+        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".pnltable where trade_date >= '" + currentData + "'";
+        if(!account.equalsIgnoreCase("ALL")){
+            query += " and account = '" + account + "'";
         }
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -233,9 +280,6 @@ public class SenarioPanel extends javax.swing.JPanel {
                 columnNames[i-1] = metaData.getColumnName(i);
                 columnTypes[i-1] = metaData.getColumnTypeName(i);
             }
-            tableModel0.setRowCount(0);
-            tableModel0.setColumnIdentifiers(stringArray);
-
             // Load new data
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
@@ -266,17 +310,19 @@ public class SenarioPanel extends javax.swing.JPanel {
     //加载最新PNL汇总数据
     private void LoadSCData() {
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(account);
-        String query = "SELECT DISTINCT sc_label FROM pnltable_sc";;
+        System.out.println(account + " " + dbSchema);
+        String query = "SELECT DISTINCT sc_label FROM "+ dbSchema +".pnltable_sc";;
 
         String[] Title = {"项目","数值"};
+        tableModel1.setRowCount(0);
+        tableModel1.setColumnIdentifiers(Title);
         ResultSet resultSet = this.conn.Query(query);
         System.out.println(query);
+        if (resultSet == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
-            tableModel1.setRowCount(0);
-            tableModel1.setColumnIdentifiers(Title);
             int rowIndex = 1;
             while (resultSet.next()) {
                 Object[] row;
@@ -297,15 +343,19 @@ public class SenarioPanel extends javax.swing.JPanel {
         }
     }
 
+    //TODO:目前场景分析只有累计期权有
     private void LoadPnlScData(String TradeID, String sc_label){
+        tableModel2.setRowCount(0);
         String columns  = "account,trade_id,trade_date, pnl_index, delta,pv, settle, total_pnl, var, capital, sc_label";
         String query  = "SELECT DISTINCT tra.account, pnlsc.trade_id,pnlsc.trade_date, pnlsc.pnl_index, pnlsc.delta, pnlsc.pv, pnlsc.settle," +
                 " pnlsc.total_pnl, pnlsc.var, pnlsc.capital, pnlsc.sc_label " +
-                " FROM pnltable_sc as pnlsc " +
-                " join trade_accumulator as tra on pnlsc.trade_id = tra.trade_id " +
+                " FROM "+ dbSchema +".pnltable_sc as pnlsc " +
+                " join "+ dbSchema +".trade_accumulator as tra on pnlsc.trade_id = tra.trade_id " +
                 " where pnlsc.trade_id = '" + TradeID + "' and pnlsc.sc_label= '" + sc_label + "'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -315,7 +365,6 @@ public class SenarioPanel extends javax.swing.JPanel {
                 columnNames[i-1] = metaData.getColumnName(i);
                 columnTypes[i-1] = metaData.getColumnTypeName(i);
             }
-            tableModel2.setRowCount(0);
             tableModel2.setColumnIdentifiers(columnNames);
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
@@ -337,13 +386,18 @@ public class SenarioPanel extends javax.swing.JPanel {
 
     //加载TradeAccumlator数据
     private void LoadTradeAccumlator(String TradeID){
+        String[] Title = {"Name","Value"};
+        tableModel3.setRowCount(0);
+        tableModel3.setColumnIdentifiers(Title);
         String columns = "trade_id,account,premium_type,"
                 + "premium,trade_date,contract,"
                 + "start_date,end_date,obs_days,deal_type,strike,"
                 + "init_price,quantity,leverage";
-        String query  = "SELECT DISTINCT "+columns+ " FROM trade_accumulator where trade_id = '"+TradeID+"'";
+        String query  = "SELECT DISTINCT "+columns+ " FROM "+ dbSchema +".trade_accumulator where trade_id = '"+TradeID+"'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -353,9 +407,6 @@ public class SenarioPanel extends javax.swing.JPanel {
                 columnNames[i-1]= metaData.getColumnName(i);
                 columnTypes[i-1]= metaData.getColumnTypeName(i);
             }
-            String[] Title = {"Name","Value"};
-            tableModel3.setRowCount(0);
-            tableModel3.setColumnIdentifiers(Title);
             while (resultSet.next()) {
                 Object[] row;
                 for (int i = 1; i <= columnCount; i++) {
@@ -379,16 +430,22 @@ public class SenarioPanel extends javax.swing.JPanel {
     }
 
     private void LoadFutureData(String TradeID){
-        String query_hedge  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM trade_future "
+        String[] Title = {"Date","Instrument","Strategy","Quantity","均价"};
+        tableModel4.setRowCount(0);
+        tableModel4.setColumnIdentifiers(Title);
+
+        String query_hedge  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM "+ dbSchema +".trade_future "
                         +" where trade_id like '%"+TradeID+"%' and strategy='hedge'";
         System.out.println(query_hedge);
         ResultSet resultSet_hedge = this.conn.Query(query_hedge);
-
-        String query_settle  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM trade_future "
+        if (resultSet_hedge == null)
+            return;
+        String query_settle  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM "+ dbSchema +".trade_future "
                 +" where trade_id like '%"+TradeID+"%' and strategy='settle'";
         System.out.println(query_settle);
         ResultSet resultSet_settle = this.conn.Query(query_settle);
-
+        if (resultSet_settle == null)
+            return;
         try{
             ResultSetMetaData metaData_hedge= resultSet_hedge.getMetaData();
             int columnCount_hedge = metaData_hedge.getColumnCount();
@@ -398,10 +455,6 @@ public class SenarioPanel extends javax.swing.JPanel {
                 columnNames_hedge[i-1]= metaData_hedge.getColumnName(i);
                 columnTypes_hedge[i-1]= metaData_hedge.getColumnTypeName(i);
             }
-            String[] Title = {"Date","Instrument","Strategy","Quantity","均价"};
-            tableModel4.setRowCount(0);
-            tableModel4.setColumnIdentifiers(Title);
-
             double sum1 = 0;
             double sum2 = 0;
             Date EndDate = null;
@@ -464,15 +517,19 @@ public class SenarioPanel extends javax.swing.JPanel {
 
     //加载OptionDelta
     private void LoadOptionDelta(String TradeID){
+        tableModel5.setRowCount(0);
         String columns = "contract";
-        String query = "SELECT " + columns+ ",sum(delta) as option_delta FROM pnltable where trade_date>='" + currentData + "' group by "+columns ;
+        String query = "SELECT " + columns+ ",sum(delta) as option_delta FROM "+ dbSchema +".pnltable where trade_date>='" + currentData + "' group by "+columns ;
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
-
+        if (resultSet == null)
+            return;
         String columns_future = "instrument";
-        String query_future = "SELECT " + columns_future+ ",sum(quantity) as future_delta FROM trade_future group by "+columns_future ;
+        String query_future = "SELECT " + columns_future+ ",sum(quantity) as future_delta FROM "+ dbSchema +".trade_future group by "+columns_future ;
         System.out.println(query_future);
         ResultSet resultSet_future = this.conn.Query(query_future);
+        if (resultSet_future == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -572,7 +629,7 @@ public class SenarioPanel extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plot(TradeID,ShowItem[0],conn);
+                    TDL.plot(dbSchema,TradeID,ShowItem[0],conn);
                 });
             }
         });
@@ -619,7 +676,7 @@ public class SenarioPanel extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plotSC(TradeID,ShowItem[0],SC_Label,conn);});
+                    TDL.plotSC(dbSchema,TradeID,ShowItem[0],SC_Label,conn);});
             }
         });
         rightClickMenu.add(PlotItem);

@@ -11,14 +11,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TimeSeriesDataLoader {
-    public void plot(String TradeID, String ShowItem, MysqlConnection conn) {
+    public void plot(String Schema,String TradeID, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         // Query to select time series data
         String query = "SELECT trade_date,"+ShowItem
-                + " FROM pnltable where trade_id='"+TradeID+"' ORDER BY trade_date";
+                + " FROM "+ Schema +".pnltable where trade_id='"+TradeID+"' ORDER BY trade_date";
         System.out.println(query);
         ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
         try {
             while (resultSet.next()) {
                 // Extract timestamp and value from the result set
@@ -37,16 +39,18 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
-    public void plotSC(String TradeID,String ShowItem,String SC_Label,MysqlConnection conn) {
+    public void plotSC(String Schema,String TradeID,String ShowItem,String SC_Label,MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
 
         String query = "SELECT trade_date,"+ShowItem
-                + " FROM pnltable_sc where trade_id='"+TradeID
+                + " FROM "+ Schema +".pnltable_sc where trade_id='"+TradeID
                 +"' and sc_label='"+SC_Label+"' ORDER BY trade_date";
 
         System.out.println(query);
         ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
         try {
             while (resultSet.next()) {
                 Timestamp timestamp = resultSet.getTimestamp("trade_date");

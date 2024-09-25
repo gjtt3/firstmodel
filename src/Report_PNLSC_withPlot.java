@@ -124,7 +124,6 @@ public class Report_PNLSC_withPlot extends JFrame {
         setVisible(true);
     }
 
-
     //Method to create a right-click (context) menu
     private JPopupMenu createRightClickMenu(String DateStr) {
         //Create the popup menu
@@ -447,6 +446,7 @@ public class Report_PNLSC_withPlot extends JFrame {
             }
 
     }
+
     private void loadData(String RecordDate) {
         // Database credentials
         String jdbcUrl  = "jdbc:mysql://114.55.94.104:3306/fsp_uat"; // Replace with your database URL
@@ -577,9 +577,6 @@ public class Report_PNLSC_withPlot extends JFrame {
 
         return rightClickMenu;
     }
-
-
-
 
     public static void main(String[] args) {
         // Load the MySQL JDBC driver

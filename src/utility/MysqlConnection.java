@@ -14,9 +14,9 @@ public class MysqlConnection {
     private Statement dbStatement;
 
     public MysqlConnection() {
-        jdbcUrl = ConfigManager.jdbcUrl;
-        dbUsername = ConfigManager.dbUserName;
-        dbPassword = ConfigManager.dbPassword;
+        jdbcUrl = ConfigManager.GetConfigManager().jdbcUrl;
+        dbUsername = ConfigManager.GetConfigManager().dbUserName;
+        dbPassword = ConfigManager.GetConfigManager().dbPassword;
         Init();
     }
 
@@ -64,10 +64,11 @@ public class MysqlConnection {
             return resultSet;
         }catch (SQLException e){
             System.out.println(e.getMessage());
-            dbConn = null;
+            if (e.getErrorCode() == 1146) //表不存在
+                return null;
             getConnection();
             System.out.println("Database Reconnect!");
-            return Query(querySql);
+            return null;
         }
     }
 
