@@ -609,6 +609,7 @@ public class SenarioPanel extends javax.swing.JPanel {
             public void actionPerformed(ActionEvent e) {
                 int row    = table0.getSelectedRow();
                 int column = table0.getSelectedColumn();
+                String account = (String) table0.getValueAt(row, 0);
                 String TradeID = (String) table0.getValueAt(row, 1);
                 final String[] ShowItem = new String[1];
                 if (column==13 ) {
@@ -629,7 +630,7 @@ public class SenarioPanel extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plot(dbSchema,TradeID,ShowItem[0],conn);
+                    TDL.plot(dbSchema,account,TradeID,ShowItem[0],conn);
                 });
             }
         });

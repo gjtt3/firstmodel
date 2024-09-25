@@ -543,6 +543,7 @@ public class PnlPanel extends JPanel {
                 int column = table0.getSelectedColumn();
                 if (row < 0 || column < 0 || row >= table0.getRowCount() || column >= table0.getColumnCount() )
                     return;
+                String account = (String) table0.getValueAt(row, 0);
                 String tradeID = (String) table0.getValueAt(row, 1);
                 final String[] ShowItem = new String[1];
                 if (column==13 ) {// Check if the clicked column is the "ID" column
@@ -562,7 +563,7 @@ public class PnlPanel extends JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plot(dbSchema,tradeID,ShowItem[0],conn);});
+                    TDL.plot(dbSchema,account,tradeID,ShowItem[0],conn);});
             }
         });
 

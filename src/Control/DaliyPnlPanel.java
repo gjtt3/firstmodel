@@ -1,5 +1,6 @@
 package Control;
 
+import utility.ConfigManager;
 import utility.MysqlConnection;
 
 import javax.swing.*;
@@ -19,26 +20,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DaliyPnlPanel extends JPanel {
-    private JButton loadButton;
-
+    private JComboBox userCmb;
+    private String dbSchema;
+    private JComboBox accountCmb;
     private JTextField dateField;
+    private JButton loadButton;
 
     private JTable table0;
     private JTable table1;
-    private JTable table2;
-    private JTable table3;
-    private JTable table4;
-    private JTable table5;
-
     private DefaultTableModel tableModel0;
     private DefaultTableModel tableModel1;
-    private DefaultTableModel tableModel2;
-    private DefaultTableModel tableModel3;
-    private DefaultTableModel tableModel4;
-    private DefaultTableModel tableModel5;
 
     private String currentData;
     private MysqlConnection conn;
+    private List<String> listAccounts;
 
     public DaliyPnlPanel() {
 
@@ -58,9 +53,24 @@ public class DaliyPnlPanel extends JPanel {
 
         //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel userlable = new JLabel("用户:");
+        userCmb = new JComboBox();
+        userCmb.setSize(200,20);
+        InitUserCmb();
+
+        JLabel accountlable = new JLabel("账户:");
+        accountCmb = new JComboBox();
+        accountCmb.setSize(200,20);
+        accountCmb.addItem("ALL");
+
         JLabel datelable = new JLabel("日期:");
         dateField = new JTextField(18);
         loadButton = new JButton("刷新损益");
+
+        inputPanel.add(userlable);
+        inputPanel.add(userCmb);
+        inputPanel.add(accountlable);
+        inputPanel.add(accountCmb);
         inputPanel.add(datelable);
         inputPanel.add(dateField);
         inputPanel.add(loadButton);
@@ -78,61 +88,85 @@ public class DaliyPnlPanel extends JPanel {
                 loadButton.setEnabled(true);
             }
         });
+        loadButton.setText("Loading....");
+        loadButton.setEnabled(false);
 
         //添加JTable
         tableModel0 = new DefaultTableModel();
         tableModel1 = new DefaultTableModel();
-        tableModel2 = new DefaultTableModel();
-        tableModel3 = new DefaultTableModel();
-        tableModel4 = new DefaultTableModel();
-        tableModel5 = new DefaultTableModel();
         table0 = new JTable(tableModel0);
         table1 = new JTable(tableModel1);
-        table2 = new JTable(tableModel2);
-        table3 = new JTable(tableModel3);
-        table4 = new JTable(tableModel4);
-        table5 = new JTable(tableModel5);
         JScrollPane scrollPanel0 = new JScrollPane(table0);
         JScrollPane scrollPanel1 = new JScrollPane(table1);
-        JScrollPane scrollPanel2 = new JScrollPane(table2);
-        JScrollPane scrollPanel3 = new JScrollPane(table3);
-        JScrollPane scrollPanel4 = new JScrollPane(table4);
-        JScrollPane scrollPanel5 = new JScrollPane(table5);
 
-        constraints.weightx=0.7;    // 指定组件的分配区域
-        constraints.weighty=1;
-        constraints.gridwidth=1;
-        MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
+        constraints.weightx=1;    // 指定组件的分配区域
+        constraints.weighty=0.3;
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.3;
-        MakePanel(scrollPanel1,this,gbaglayout,constraints);
-        constraints.gridwidth=1;    //重新设置gridwidth的值
-
-        MakePanel(scrollPanel2,this,gbaglayout,constraints);
-        constraints.gridwidth=GridBagConstraints.REMAINDER;
-        MakePanel(scrollPanel3,this,gbaglayout,constraints);
-        constraints.gridwidth=1;
-
-        MakePanel(scrollPanel4,this,gbaglayout,constraints);
-        constraints.gridwidth=GridBagConstraints.REMAINDER;
-        MakePanel(scrollPanel5,this,gbaglayout,constraints);
-        constraints.gridwidth=1;
-
+        MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
+//        constraints.weightx=1;
+//        constraints.weighty=0.7;
+//        MakePanel(scrollPanel1,this,gbaglayout,constraints);
     }
 
     public void InitData(){
-        loadButton.setText("Loading....");
-        loadButton.setEnabled(false);
         GetMaxDate();
+        InitAccountCmb();
         dateField.setText(currentData);
         LoadDaliyPNLData();
         loadButton.setText("刷新损益");
         loadButton.setEnabled(true);
     }
 
+    private void  InitUserCmb(){
+        for (int i = 0; i < ConfigManager.GetConfigManager().userList.size(); i++){
+            userCmb.addItem(ConfigManager.GetConfigManager().userList.get(i));
+        }
+        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        userCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                switch (event.getStateChange()){
+                    case ItemEvent.SELECTED:
+                        System.out.println("选中" + event.getItem());
+                        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+                        GetMaxDate();
+                        InitAccountCmb();
+                        LoadDaliyPNLData();
+                        break;
+                    case ItemEvent.DESELECTED:
+                        //System.out.println("取消选中"+event.getItem());
+                        break;
+                }
+            }
+        });
+    }
+
+    private void InitAccountCmb() {
+        accountCmb.removeAllItems();
+        GetAccount();
+        accountCmb.addItem("ALL");
+        for (int i = 0; i < listAccounts.size();i++){
+            accountCmb.addItem(listAccounts.get(i));
+        }
+
+        accountCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                switch (event.getStateChange()){
+                    case ItemEvent.SELECTED:
+                        System.out.println("选中" + event.getItem());
+                        LoadDaliyPNLData();
+                        break;
+                    case ItemEvent.DESELECTED:
+                        //System.out.println("取消选中"+event.getItem());
+                        break;
+                }
+            }
+        });
+
+    }
+
     //获取PNL表中最大日期
     private void GetMaxDate() {
-        String query   = "SELECT MAX(trade_date) as max_date FROM pnltable";
+        String query   = "SELECT MAX(trade_date) as max_date FROM "+ dbSchema +".pnltable";
         ResultSet resultSet = this.conn.Query(query);
         try{
             java.sql.Date maxDate = null;
@@ -149,20 +183,51 @@ public class DaliyPnlPanel extends JPanel {
         }
     }
 
+    private void GetAccount(){
+        listAccounts = new ArrayList<>();
+        String query   = " SELECT distinct account FROM "+ dbSchema +".pnltable";
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
+
+        try{
+            while (resultSet.next()) {
+                listAccounts.add(resultSet.getString("account"));
+            }
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            this.conn.ReleaseStatement();
+        }
+    }
+
     //加载最新PNL数据
     private void LoadDaliyPNLData(){
         String date = dateField.getText().toString();
+        String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格"};
-
-        String query   = "(select trade_date,account,strategy,contract,total_pnl,delta,delta1,pnl_index,pnl_index1 \n" +
-                "from pnltable where left(trade_date,10) = '"+ date +"'\n" +
-                "order by trade_date,account,strategy,contract)\n" +
-                "union\n" +
-                "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
-                "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1 \n" +
-                "from pnltable where left(trade_date,10) = '" + date + "'\n" +
-                "group by trade_date)\n";
+        String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
+        String query = "";
+        if(!account.equalsIgnoreCase("ALL")){
+            query   = "select * from ((select trade_date,account,strategy,contract,total_pnl,delta,delta1,pnl_index,pnl_index1,entry_price,capital \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"')\n" +
+                    "union\n" +
+                    "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
+                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '" + date + "' and account = '"+ account +"'\n" +
+                    "group by trade_date)) as subquery\n" +
+                    "order by trade_date,account,strategy,contract\n";
+        }else{
+            query   = "select * from ((select trade_date,account,strategy,contract,total_pnl,delta,delta1,pnl_index,pnl_index1,entry_price,capital \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"') \n" +
+                    "union\n" +
+                    "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
+                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '" + date + "' \n" +
+                    "group by trade_date)) as subquery\n" +
+                    "order by trade_date,account,strategy,contract\n";
+        }
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
@@ -186,7 +251,7 @@ public class DaliyPnlPanel extends JPanel {
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
                         row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )&& resultSet.getObject(i)!=null){
+                    else if ((columnTypes[i-1] == "DATETIME" )&& resultSet.getObject(i)!=null){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);

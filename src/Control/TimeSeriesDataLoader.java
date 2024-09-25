@@ -11,12 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TimeSeriesDataLoader {
-    public void plot(String Schema,String TradeID, String ShowItem, MysqlConnection conn) {
+    public void plot(String Schema,String Account,String TradeID, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         // Query to select time series data
         String query = "SELECT trade_date,"+ShowItem
-                + " FROM "+ Schema +".pnltable where trade_id='"+TradeID+"' ORDER BY trade_date";
+                + " FROM "+ Schema +".pnltable where trade_id='"+TradeID+"' and account = '"+ Account +"' ORDER BY trade_date";
         System.out.println(query);
         ResultSet resultSet = conn.Query(query);
         if (resultSet == null)
