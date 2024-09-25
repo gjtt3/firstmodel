@@ -611,16 +611,16 @@ public class SenarioPanel extends javax.swing.JPanel {
                 int column = table0.getSelectedColumn();
                 String TradeID = (String) table0.getValueAt(row, 1);
                 final String[] ShowItem = new String[1];
-                if (column==9 ) {
+                if (column==13 ) {
                     ShowItem[0] =  "total_pnl";
                 }
-                else if (column==8){
+                else if (column==12){
                     ShowItem[0] =  "settle";
                 }
-                else if (column ==6){
+                else if (column ==10){
                     ShowItem[0] =  "pv";
                 }
-                else if (column ==11){
+                else if (column ==15){
                     ShowItem[0]  =  "capital";
                 }
                 else {
@@ -659,17 +659,17 @@ public class SenarioPanel extends javax.swing.JPanel {
                 String TradeID = (String) table0.getValueAt(row, 0);
                 String SC_Label= (String) table1.getValueAt(row1, 1);
                 final String[] ShowItem = new String[1];
-                if (column==2 )
+                if (column==3 )
                     ShowItem[0] =  "pnl_index";
-                else if (column==3)
-                    ShowItem[0]="delta";
                 else if (column==4)
-                    ShowItem[0]="pv";
+                    ShowItem[0]="delta";
                 else if (column==5)
-                    ShowItem[0]="settle";
+                    ShowItem[0]="pv";
                 else if (column==6)
-                    ShowItem[0]="total_pnl";
+                    ShowItem[0]="settle";
                 else if (column==7)
+                    ShowItem[0]="total_pnl";
+                else if (column==8)
                     ShowItem[0]="capital";
                 else
                     ShowItem[0]=  "delta";

@@ -545,16 +545,16 @@ public class PnlPanel extends JPanel {
                     return;
                 String tradeID = (String) table0.getValueAt(row, 1);
                 final String[] ShowItem = new String[1];
-                if (column==9 ) {// Check if the clicked column is the "ID" column
+                if (column==13 ) {// Check if the clicked column is the "ID" column
                     ShowItem[0] =  "total_pnl";
                 }
-                else if (column==8){
+                else if (column==12){
                     ShowItem[0] =  "settle";
                 }
-                else if (column ==6){
+                else if (column ==10){
                     ShowItem[0] =  "pv";
                 }
-                else if (column ==11){
+                else if (column ==15){
                     ShowItem[0]  =  "capital";
                 }
                 else {ShowItem[0]=  "delta";
