@@ -1,11 +1,16 @@
 package Control;
 
+import CombineTest.CombineColumnRender;
+import CombineTest.CombineData;
+import CombineTest.CombineTable;
 import utility.ConfigManager;
 import utility.MysqlConnection;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -20,16 +25,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DaliyPnlPanel extends JPanel {
+    private GridBagLayout gbaglayout;
+    private GridBagConstraints constraints;
+    private JScrollPane scrollPanel0;
     private JComboBox userCmb;
     private String dbSchema;
     private JComboBox accountCmb;
     private JTextField dateField;
     private JButton loadButton;
 
-    private JTable table0;
-    private JTable table1;
-    private DefaultTableModel tableModel0;
-    private DefaultTableModel tableModel1;
+    private CombineTable tableCombine;
+    private DefaultTableModel tableModelCombine;
 
     private String currentData;
     private MysqlConnection conn;
@@ -44,8 +50,8 @@ public class DaliyPnlPanel extends JPanel {
     }
 
     public void InitUI(){
-        GridBagLayout gbaglayout=new GridBagLayout();    //创建GridBagLayout布局管理器
-        GridBagConstraints constraints=new GridBagConstraints();
+        gbaglayout=new GridBagLayout();    //创建GridBagLayout布局管理器
+        constraints=new GridBagConstraints();
         setLayout(gbaglayout);    //使用GridBagLayout布局管理器
         constraints.fill=GridBagConstraints.BOTH;    //组件填充显示区域
         constraints.weightx=0.0;    //恢复默认值
@@ -83,7 +89,7 @@ public class DaliyPnlPanel extends JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
-                LoadDaliyPNLData();
+                LoadCombineDaliyPNLData();
                 loadButton.setText("刷新损益");
                 loadButton.setEnabled(true);
             }
@@ -91,28 +97,20 @@ public class DaliyPnlPanel extends JPanel {
         loadButton.setText("Loading....");
         loadButton.setEnabled(false);
 
-        //添加JTable
-        tableModel0 = new DefaultTableModel();
-        tableModel1 = new DefaultTableModel();
-        table0 = new JTable(tableModel0);
-        table1 = new JTable(tableModel1);
-        JScrollPane scrollPanel0 = new JScrollPane(table0);
-        JScrollPane scrollPanel1 = new JScrollPane(table1);
-
+        tableModelCombine = new DefaultTableModel();
+        tableCombine = new CombineTable(tableModelCombine);
+        scrollPanel0 = new JScrollPane(tableCombine);
         constraints.weightx=1;    // 指定组件的分配区域
         constraints.weighty=0.3;
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
-//        constraints.weightx=1;
-//        constraints.weighty=0.7;
-//        MakePanel(scrollPanel1,this,gbaglayout,constraints);
     }
 
     public void InitData(){
         GetMaxDate();
         InitAccountCmb();
         dateField.setText(currentData);
-        LoadDaliyPNLData();
+        LoadCombineDaliyPNLData();
         loadButton.setText("刷新损益");
         loadButton.setEnabled(true);
     }
@@ -130,7 +128,7 @@ public class DaliyPnlPanel extends JPanel {
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
                         GetMaxDate();
                         InitAccountCmb();
-                        LoadDaliyPNLData();
+                        LoadCombineDaliyPNLData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -153,7 +151,7 @@ public class DaliyPnlPanel extends JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        LoadDaliyPNLData();
+                        LoadCombineDaliyPNLData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -203,7 +201,7 @@ public class DaliyPnlPanel extends JPanel {
     }
 
     //加载最新PNL数据
-    private void LoadDaliyPNLData(){
+    private void LoadCombineDaliyPNLData(){
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
@@ -241,36 +239,41 @@ public class DaliyPnlPanel extends JPanel {
                 columnNames[i-1] = metaData.getColumnName(i);
                 columnTypes[i-1] = metaData.getColumnTypeName(i);
             }
-            tableModel0.setRowCount(0);
-            tableModel0.setColumnIdentifiers(stringArray);
 
             // Load new data
+            List<String[]> data = new ArrayList<String[]>();
+            int rowIndex = 0;
             while (resultSet.next()) {
-                Object[] row = new Object[columnCount];
+                rowIndex++;
+                String[] dataRow = new String[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        dataRow[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
                     else if ((columnTypes[i-1] == "DATETIME" )&& resultSet.getObject(i)!=null){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
-                        row[i - 1] = formattedDate;
+                        dataRow[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}
+                        dataRow[i - 1] = resultSet.getObject(i).toString();
+                    }
                 }
-                tableModel0.addRow(row);
+                data.add(dataRow);
             }
+            CombineData combineData = new CombineData(data.toArray(new String[rowIndex][]), 0, 1, 2, 3);
+            tableModelCombine.setDataVector(data.toArray(new String[rowIndex][]), stringArray);
+            tableCombine.setCombineData(combineData);
+            tableCombine.setCellSelectionEnabled(true);
             //数据显示格式化
-            TableFormat(table0, columnCount,true);
+            TableFormat(tableCombine, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
             this.conn.ReleaseStatement();
         }
     }
-
 
     //向JFrame中添加JScrollPane按钮
     public void MakePanel(JScrollPane pane,JPanel panel,GridBagLayout gridBagLayout,GridBagConstraints constraints) {
@@ -292,4 +295,5 @@ public class DaliyPnlPanel extends JPanel {
             table.getColumnModel().getColumn(i-1).setCellRenderer(rightRenderer); // Age column
         }
     }
+
 }
