@@ -28,6 +28,7 @@ public class DaliyPnlPanel extends JPanel {
     private GridBagLayout gbaglayout;
     private GridBagConstraints constraints;
     private JScrollPane scrollPanel0;
+    private JScrollPane scrollPanel1;
     private JComboBox userCmb;
     private String dbSchema;
     private JComboBox accountCmb;
@@ -36,6 +37,9 @@ public class DaliyPnlPanel extends JPanel {
 
     private CombineTable tableCombine;
     private DefaultTableModel tableModelCombine;
+
+    private JTable tableDetail;
+    private DefaultTableModel tableModelDetail;
 
     private String currentData;
     private MysqlConnection conn;
@@ -101,9 +105,18 @@ public class DaliyPnlPanel extends JPanel {
         tableCombine = new CombineTable(tableModelCombine);
         scrollPanel0 = new JScrollPane(tableCombine);
         constraints.weightx=1;    // 指定组件的分配区域
-        constraints.weighty=0.3;
+        constraints.weighty=0.8;
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
+        MakePanel(scrollPanel0,this,gbaglayout,constraints);
+         //调用方法，添加按钮组件
+        tableModelDetail = new DefaultTableModel();
+        tableDetail = new JTable(tableModelDetail);
+        JScrollPane scrollPanel1 = new JScrollPane(tableDetail);
+        constraints.weighty=0.2;    // 指定组件的分配区域
+        MakePanel(scrollPanel1,this,gbaglayout,constraints);
+
+        //右键菜单
+        tableCombine.setComponentPopupMenu(createRightClickMenu());
     }
 
     public void InitData(){
@@ -208,8 +221,11 @@ public class DaliyPnlPanel extends JPanel {
         String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query   = "select * from ((select trade_date,account,strategy,contract,total_pnl,delta,delta1,pnl_index,pnl_index1,entry_price,capital \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"')\n" +
+            query   = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
+                    "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
+                    "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
+                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital   \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' group by trade_date,account,strategy,contract)\n" +
                     "union\n" +
                     "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
                     "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
@@ -217,8 +233,11 @@ public class DaliyPnlPanel extends JPanel {
                     "group by trade_date)) as subquery\n" +
                     "order by trade_date,account,strategy,contract\n";
         }else{
-            query   = "select * from ((select trade_date,account,strategy,contract,total_pnl,delta,delta1,pnl_index,pnl_index1,entry_price,capital \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"') \n" +
+            query   = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
+                    "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
+                    "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
+                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital    \n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' group by trade_date,account,strategy,contract) \n" +
                     "union\n" +
                     "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
                     "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
@@ -250,7 +269,7 @@ public class DaliyPnlPanel extends JPanel {
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
                         dataRow[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1] == "DATETIME" )&& resultSet.getObject(i)!=null){
+                    else if ((columnTypes[i-1]=="DATETIME" )&& resultSet.getObject(i)!=null){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
@@ -268,6 +287,46 @@ public class DaliyPnlPanel extends JPanel {
             tableCombine.setCellSelectionEnabled(true);
             //数据显示格式化
             TableFormat(tableCombine, columnCount,true);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            this.conn.ReleaseStatement();
+        }
+    }
+
+    private void LoadDaliyPNLDetail(String datetime,String account,String strategy,String contract){
+        tableModelDetail.setRowCount(0);
+        String[] stringArray = {"日期", "账户", "策略", "合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
+        String query  = "select trade_date,account,strategy,contract,trade_id, \n" +
+                "total_pnl,delta, delta1,pnl_index, pnl_index1,entry_price, capital  \n" +
+                "from "+ dbSchema +".pnltable where \n" +
+                "trade_date= '"+ datetime +"' and account = '"+ account +"'\n" +
+                " and strategy = '"+ strategy +"' and contract = '" + contract + "'";
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
+        try{
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            String[] columnNames = new String[columnCount];
+            String[] columnTypes = new String[columnCount];
+            for (int i = 1; i <= columnCount; i++) {
+                columnNames[i-1] = metaData.getColumnName(i);
+                columnTypes[i-1] = metaData.getColumnTypeName(i);
+            }
+            tableModelDetail.setColumnIdentifiers(stringArray);
+            while (resultSet.next()) {
+                Object[] row = new Object[columnCount];
+                for (int i = 1; i <= columnCount; i++) {
+                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
+                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    }
+                    else{
+                        row[i - 1] = resultSet.getObject(i);}}
+                tableModelDetail.addRow(row);
+            }
+            TableFormat(tableDetail, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -296,4 +355,39 @@ public class DaliyPnlPanel extends JPanel {
         }
     }
 
+    //Method to create a right-click (context) menu
+    private JPopupMenu createRightClickMenu() {
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem DetailItem = new JMenuItem("交易细节");
+        JMenuItem pasteItem  = new JMenuItem("Paste");
+
+        DetailItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableCombine.getSelectedRow();
+                int column = tableCombine.getSelectedColumn();
+                if (row < 0 || column < 3 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                    return;
+                String datetime = (String) tableCombine.getValueAt(row, 0);
+                String account = (String) tableCombine.getValueAt(row, 1);
+                String strategy = (String) tableCombine.getValueAt(row, 2);
+                String contract = (String) tableCombine.getValueAt(row, 3);
+                System.out.println(datetime + " "  + account + " "  + strategy + " " + contract );
+                showEmbeddedTable(datetime,account,strategy,contract);
+            }
+        });
+
+        pasteItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                JOptionPane.showMessageDialog(null, "开发中...", "提示框", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+
+        rightClickMenu.add(DetailItem);
+        rightClickMenu.add(pasteItem);
+        return rightClickMenu;
+    }
+
+    private void showEmbeddedTable(String datetime,String account,String strategy,String contract) {
+        LoadDaliyPNLDetail(datetime,account,strategy,contract);
+    }
 }
