@@ -266,10 +266,12 @@ public class DaliyPnlPanel extends JPanel {
                 rowIndex++;
                 String[] dataRow = new String[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
                         dataRow[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )&& resultSet.getObject(i)!=null){
+                    else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
@@ -319,11 +321,21 @@ public class DaliyPnlPanel extends JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}}
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
+                }
                 tableModelDetail.addRow(row);
             }
             TableFormat(tableDetail, columnCount,true);

@@ -284,17 +284,20 @@ public class SenarioPanel extends javax.swing.JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
                         row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )&& resultSet.getObject(i)!=null){
+                    else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
                 }
                 tableModel0.addRow(row);
             }
@@ -369,11 +372,21 @@ public class SenarioPanel extends javax.swing.JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}}
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
+                }
                 tableModel2.addRow(row);
             }
             TableFormat(table2, columnCount,true);
@@ -412,13 +425,13 @@ public class SenarioPanel extends javax.swing.JPanel {
                 for (int i = 1; i <= columnCount; i++) {
                     row = new Object[2];
                     row[0] = columnNames[i-1];
+
                     if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
                         row[1] = String.format("%.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
                     else{
                         row[1] = resultSet.getObject(i);
-                    }
-                    tableModel3.addRow(row);
+                    }      tableModel3.addRow(row);
                 }
             }
             TableFormat(table3, Title.length,true);
@@ -490,13 +503,6 @@ public class SenarioPanel extends javax.swing.JPanel {
 
             if(resultSet_settle.isBeforeFirst()){
                 while (resultSet_settle.next()) {
-                    Object[] row3 = new Object[columnCount_settle];
-                    for (int i = 1; i <= columnCount_settle; i++) {
-                        if (columnTypes_settle[i-1] == "DOUBLE" && resultSet_settle.getObject(i) != null)
-                            row3[i - 1] = String.format("%.0f", resultSet_settle.getObject(i));
-                        else
-                            row3[i - 1] = resultSet_settle.getObject(i);
-                    }
                     sum1 += resultSet_settle.getDouble("price")*resultSet_settle.getDouble("quantity");
                     sum2 += resultSet_settle.getDouble("quantity");
                     Strategy = resultSet_settle.getString("strategy");
@@ -544,11 +550,19 @@ public class SenarioPanel extends javax.swing.JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1] == "DOUBLE" && resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);
+                        row[i - 1] = resultSet.getObject(i).toString();
                     }
                 }
                 tableModel5.addRow(row);
@@ -565,11 +579,19 @@ public class SenarioPanel extends javax.swing.JPanel {
             while (resultSet_future.next()) {
                 Object[] row_future = new Object[columnCount_future];
                 for (int i = 1; i <= columnCount_future; i++) {
-                    if (columnTypes_future[i-1] == "DOUBLE" && resultSet_future.getObject(i)!=null){
-                        row_future[i - 1] = String.format("%.0f", resultSet_future.getObject(i));
+                    if (resultSet_future.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row_future[i - 1] = String.format("%,.0f", resultSet_future.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet_future.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row_future[i - 1] = formattedDate;
                     }
                     else{
-                        row_future[i - 1] = resultSet_future.getObject(i);
+                        row_future[i - 1] = resultSet_future.getObject(i).toString();
                     }
                 }
                 tableModel5.addRow(row_future);
@@ -654,11 +676,10 @@ public class SenarioPanel extends javax.swing.JPanel {
 
         PlotItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = table0.getSelectedRow();
+                int row    = table2.getSelectedRow();
                 int column = table2.getSelectedColumn();
-                int row1   = table1.getSelectedRow();
-                String TradeID = (String) table0.getValueAt(row, 0);
-                String SC_Label= (String) table1.getValueAt(row1, 1);
+                String TradeID = (String) table2.getValueAt(row, 1);
+                String SC_Label= (String) table2.getValueAt(row, 10);
                 final String[] ShowItem = new String[1];
                 if (column==3 )
                     ShowItem[0] =  "pnl_index";

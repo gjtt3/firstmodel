@@ -285,17 +285,20 @@ public class PnlPanel extends JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )&& resultSet.getObject(i)!=null){
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
                         row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )&& resultSet.getObject(i)!=null){
+                    else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
                 }
                 tableModel0.addRow(row);
             }
@@ -372,11 +375,21 @@ public class PnlPanel extends JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);}}
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
+                }
                 tableModel2.addRow(row);
             }
             TableFormat(table2, columnCount,true);
@@ -457,13 +470,6 @@ public class PnlPanel extends JPanel {
             Date EndDate = null;
             String Instrument = null;
             while (resultSet.next()) {
-                Object[] row3 = new Object[columnCount];
-                for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
-                        row3[i - 1] = String.format("%.0f", resultSet.getObject(i));
-                    }
-                    else{
-                        row3[i - 1] = resultSet.getObject(i);}}
                 sum1 += resultSet.getDouble("price")*resultSet.getDouble("quantity");
                 sum2 += resultSet.getDouble("quantity");
                 EndDate    = resultSet.getDate("date");
@@ -501,11 +507,19 @@ public class PnlPanel extends JPanel {
             while (resultSet.next()) {
                 Object[] row = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (columnTypes[i-1] == "DOUBLE" && resultSet.getObject(i)!=null){
-                        row[i - 1] = String.format("%.0f", resultSet.getObject(i));
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
                     }
                     else{
-                        row[i - 1] = resultSet.getObject(i);
+                        row[i - 1] = resultSet.getObject(i).toString();
                     }
                 }
                 tableModel5.addRow(row);
