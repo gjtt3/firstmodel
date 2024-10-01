@@ -8,9 +8,11 @@ public class AstriaFrame extends JFrame {
     private PnlPanel pnlPanel;
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
+    private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
 
     private MysqlConnection conn;
+    private MysqlConnection conn2;    
 
     public AstriaFrame() {
        InitUI();
@@ -25,18 +27,27 @@ public class AstriaFrame extends JFrame {
         pnlPanel = new PnlPanel();
         tabbedPane.addTab("持仓损益风险报告",null, pnlPanel,"持仓损益风险报告");
         tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
+        
         senarioPanel = new SenarioPanel();
         tabbedPane.addTab("持仓损益场景分析",null,senarioPanel,"持仓损益场景分析");
         tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
         add(tabbedPane);
+        
         daliyPnlPanel= new DaliyPnlPanel();
         tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
         tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
         add(tabbedPane);
+        
         cashFlowPanel= new JPanel(false);
         tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
         tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
         add(tabbedPane);
+        
+        marketanalysis= new AnalysisPanel();
+        tabbedPane.addTab("市场分析",null,marketanalysis,"市场分析");
+        tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
+        add(tabbedPane);
+
 
         //Frame关闭事件
         addWindowListener(new WindowAdapter() {
@@ -55,10 +66,12 @@ public class AstriaFrame extends JFrame {
         pnlPanel.InitUI();
         senarioPanel.InitUI();
         daliyPnlPanel.InitUI();
+        marketanalysis.InitUI();        
     }
 
     private void InitData(){
-        this.conn = new MysqlConnection();
+        this.conn = new MysqlConnection(1);
+        this.conn2= new MysqlConnection(2);
         pnlPanel.SetConn(this.conn);
         pnlPanel.InitData();
 
@@ -67,6 +80,11 @@ public class AstriaFrame extends JFrame {
 
         daliyPnlPanel.SetConn(this.conn);
         daliyPnlPanel.InitData();
+
+        marketanalysis.SetConn(this.conn);
+        marketanalysis.InitData();
+
+
     }
 
 

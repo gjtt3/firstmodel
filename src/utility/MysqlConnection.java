@@ -13,11 +13,19 @@ public class MysqlConnection {
     private static Connection dbConn;
     private Statement dbStatement;
 
-    public MysqlConnection() {
-        jdbcUrl = ConfigManager.GetConfigManager().jdbcUrl;
-        dbUsername = ConfigManager.GetConfigManager().dbUserName;
-        dbPassword = ConfigManager.GetConfigManager().dbPassword;
-        Init();
+    public MysqlConnection(int Mode) {
+        if (Mode== 1 ){
+            jdbcUrl = ConfigManager.GetConfigManager().jdbcUrl;
+            dbUsername = ConfigManager.GetConfigManager().dbUserName;
+            dbPassword = ConfigManager.GetConfigManager().dbPassword;
+            Init();}
+        else{
+            jdbcUrl    = ConfigManager_Market.GetConfigManager().jdbcUrl;
+            dbUsername = ConfigManager_Market.GetConfigManager().dbUserName;
+            dbPassword = ConfigManager_Market.GetConfigManager().dbPassword;
+            Init();
+
+        }
     }
 
     public static Connection getConnection() {
