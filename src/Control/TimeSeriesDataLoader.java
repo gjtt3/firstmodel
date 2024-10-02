@@ -66,5 +66,40 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
+    public void plotMarkCap(String Schema,String Asset,String ShowItem,MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        List<Double> values2= new ArrayList<>();
+
+        String query = "SELECT Date,Price,"+ShowItem
+                + " FROM "+ Schema +".markcap where Asset='"+Asset
+                +"' ORDER BY Date";
+        String ShowItem2 = "Price";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
+        try {
+            while (resultSet.next()) {
+                Timestamp timestamp = resultSet.getTimestamp("Date");
+                double value = resultSet.getDouble(ShowItem);
+                double value2= resultSet.getDouble(ShowItem2);                
+                timestamps.add(timestamp);
+                values.add(value);
+                values2.add(value2);                
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, Asset, ShowItem);
+        //TimeSeriesPlotter.plotTimeSeries_2D("Hello",timestamps, values,values2);
+        //MultipleTimeSeriesExample.plotTimeSeries_2D("Multiple Time Series Chart Example",timestamps,values,values2);
+        //example.setSize(800, 600);
+        //example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        //example.setVisible(true);       
+    }
+
 }
 

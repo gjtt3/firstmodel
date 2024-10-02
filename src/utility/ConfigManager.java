@@ -21,10 +21,12 @@ public class ConfigManager {
         dbUserMap = new HashMap<>();
         dbUserMap.put("绿盟", "fsp_uat");
         dbUserMap.put("雨哲", "fsp_uat2");
+        dbUserMap.put("市场", "fsp_uat3");
 
         userList = new ArrayList<>();
         userList.add("绿盟");
         userList.add("雨哲");
+        userList.add("市场");        
     }
 
     public static ConfigManager GetConfigManager(){

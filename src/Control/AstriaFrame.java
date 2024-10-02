@@ -12,7 +12,6 @@ public class AstriaFrame extends JFrame {
     private JPanel cashFlowPanel;
 
     private MysqlConnection conn;
-    private MysqlConnection conn2;    
 
     public AstriaFrame() {
        InitUI();
@@ -49,7 +48,7 @@ public class AstriaFrame extends JFrame {
         add(tabbedPane);
 
 
-        //Frame关闭事件
+        //Frame关闭事件             
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
                 super.windowClosing(e);
@@ -70,8 +69,7 @@ public class AstriaFrame extends JFrame {
     }
 
     private void InitData(){
-        this.conn = new MysqlConnection(1);
-        this.conn2= new MysqlConnection(2);
+        this.conn = new MysqlConnection();
         pnlPanel.SetConn(this.conn);
         pnlPanel.InitData();
 
