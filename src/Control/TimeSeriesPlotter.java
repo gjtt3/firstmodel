@@ -4,8 +4,10 @@ import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.DateAxis;
+import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.renderer.xy.XYItemRenderer;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.data.time.Second;
 import org.jfree.data.time.TimeSeries;
@@ -59,8 +61,9 @@ public class TimeSeriesPlotter {
     }
     
 
-    public static void plotTimeSeries_2D(String title,List<Timestamp> timestamps,
-         List<Double> values1,List<Double> values2) {
+    public static void plotTimeSeries_2D2(String title,List<Timestamp> timestamps,
+         List<Double> values1,List<Double> values2) 
+    {
         super(title);
 
         // Create two panels to hold individual charts
@@ -107,11 +110,11 @@ public class TimeSeriesPlotter {
         setContentPane(panel);
     }
 
-    public static void plotTimeSeries_2D2(List<Timestamp> timestamps,
+    public static void plotTimeSeries_2D(List<Timestamp> timestamps,
      List<Double> values,List<Double> values2,String TradeID,String ShowItem) {
         // Create a time series
-        TimeSeries series = new TimeSeries("历史记录");
-        TimeSeries series2= new TimeSeries("历史记录2");        
+        TimeSeries series = new TimeSeries(ShowItem);
+        TimeSeries series2= new TimeSeries("价格指数");        
 
         for (int i = 0; i < timestamps.size(); i++) {
             series.add(new Second(timestamps.get(i)), values.get(i));
@@ -120,8 +123,10 @@ public class TimeSeriesPlotter {
 
         // Create a dataset
         TimeSeriesCollection dataset = new TimeSeriesCollection();
+        TimeSeriesCollection dataset2= new TimeSeriesCollection();
+
         dataset.addSeries(series);
-        dataset.addSeries(series2);        
+        dataset2.addSeries(series2);        
 
         // Create the chart
         JFreeChart chart = ChartFactory.createTimeSeriesChart(
@@ -133,12 +138,18 @@ public class TimeSeriesPlotter {
                 true,                   // Use tooltips
                 false                   // Configure chart to generate URLs?
         );
-
+        NumberAxis axis2 = new NumberAxis("Secondary Axis");
+        
         // Customize the plot
         XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(true, false);
         XYPlot plot  = (XYPlot) chart.getPlot();
-        plot.setRenderer(renderer);
-
+        plot.setOrientation(PlotOrientation.VERTICAL);
+        plot.setRangeAxis(1, axis2);
+        plot.setDataset(1, dataset2);
+        plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        //plot.setRenderer(renderer);
+        plot.setRenderer(1, renderer2);
 
         // Customize the date format on the X axis
         //plot.getDomainAxis().setDateFormatOverride(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"));
