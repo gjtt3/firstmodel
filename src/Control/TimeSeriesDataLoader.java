@@ -94,7 +94,7 @@ public class TimeSeriesDataLoader {
             conn.ReleaseStatement();
         }
         //TimeSeriesPlotter.plotTimeSeries(timestamps, values, Asset, ShowItem);
-        TimeSeriesPlotter.plotTimeSeries_2D(timestamps, values,values2,Asset,ShowItem);
+        TimeSeriesPlotter.plotTimeSeries_2D2(timestamps, values,values2,Asset,ShowItem);
         //MultipleTimeSeriesExample.plotTimeSeries_2D("Multiple Time Series Chart Example",timestamps,values,values2);
         //example.setSize(800, 600);
         //example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

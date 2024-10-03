@@ -47,8 +47,6 @@ public class TimeSeriesPlotter {
         XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(true, false);
         XYPlot plot  = (XYPlot) chart.getPlot();
         plot.setRenderer(renderer);
-
-
         // Customize the date format on the X axis
         //plot.getDomainAxis().setDateFormatOverride(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"));
 
@@ -61,14 +59,15 @@ public class TimeSeriesPlotter {
     }
     
 
-    public static void plotTimeSeries_2D2(String title,List<Timestamp> timestamps,
-         List<Double> values1,List<Double> values2) 
+    public static void plotTimeSeries_2D2(List<Timestamp> timestamps,
+         List<Double> values1,List<Double> values2,String TradeID,String ShowItem) 
     {
-        super(title);
+        String Title ="Cute";
+        //super(Title);
 
         // Create two panels to hold individual charts
         JPanel panel = new JPanel();
-        panel.setLayout(new GridLayout(2, 1)); // 2 rows, 1 column layout
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
         // Create and add the first time series chart to the panel
         //TimeSeries series1 = createFirstTimeSeries();
@@ -105,9 +104,13 @@ public class TimeSeriesPlotter {
         panel.add(new ChartPanel(chart1));
         //JFreeChart chart2 = createTimeSeriesChart("Time Series 2", series2);
         panel.add(new ChartPanel(chart2));
-
+        JFrame frame = new JFrame("pp");
+        //frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        //frame.pack();
+        //frame.setVisible(true);
         // Add the panel with two charts to the frame
-        setContentPane(panel);
+        frame.setContentPane(panel);
+        frame.setVisible(true);
     }
 
     public static void plotTimeSeries_2D(List<Timestamp> timestamps,
