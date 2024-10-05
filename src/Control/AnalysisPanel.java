@@ -20,6 +20,7 @@ import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Vector;
 
 public class AnalysisPanel extends javax.swing.JPanel {
     private JButton loadButton;
@@ -43,7 +44,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private DefaultTableModel tableModel4;
     private DefaultTableModel tableModel5;
 
-    private String currentData;
+    private String currentDate;
     private MysqlConnection conn;
     private List<String> listAccounts;
 
@@ -153,8 +154,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
     public void InitData(){
         GetMaxDate();
         InitAccountCmb();
-        stField.setText(currentData);
-        etField.setText(currentData);
+        stField.setText(currentDate);
+        etField.setText(currentDate);
         LoadPNLData();
         LoadSCData();
         loadButton.setText("刷新场景分析");
@@ -222,8 +223,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
             if (resultSet.next()) {
                 maxDate = resultSet.getDate("max_date");}
             SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
-            currentData = formatter.format(maxDate);
-            System.out.println(currentData);
+            currentDate = formatter.format(maxDate);
+            System.out.println(currentDate);
         }catch(SQLException | NullPointerException e){
             System.out.println(e.getMessage());
         }
@@ -259,7 +260,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
 
-        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap where Date >= '" + currentData + "'";
+        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap where Date >= '" + currentDate + "'";
         //if(!account.equalsIgnoreCase("ALL")){
         //    query += " and account = '" + account + "'";
         //}
@@ -311,9 +312,15 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private void LoadSCData() {
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
-        String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap";;
+//      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap";;
+        String StartDate_str = currentDate;
 
-        String[] Title = {"项目","数值"};
+        String query  = "SELECT Asset, sum(dPrice) as dPrice,sum(dOI) as dOI,sum(Volume) as sum_Volume"+
+                " FROM "+ dbSchema +".markcap " +
+                " where Date>='"+StartDate_str+"' GROUP BY Asset";
+
+
+        String[] Title = {"品种","价变","仓变","交易量"};
         tableModel1.setRowCount(0);
         tableModel1.setColumnIdentifiers(Title);
         ResultSet resultSet = this.conn.Query(query);
@@ -323,16 +330,15 @@ public class AnalysisPanel extends javax.swing.JPanel {
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
-            int rowIndex = 1;
+            Object[] row = new Object[columnCount];
             while (resultSet.next()) {
-                Object[] row;
                 for (int i = 1; i <= columnCount; i++) {
-                    row = new Object[2];
-                    row[0] = rowIndex;
-                    row[1] = resultSet.getObject(i);
-                    tableModel1.addRow(row);
+                    //row = new Object[2];
+                    //row[0] = rowIndex;
+                    row[i-1] = resultSet.getObject(i);
                 }
-                rowIndex++;
+                tableModel1.addRow(row);
+                //rowIndex++;
             }
             //数据显示格式化
             TableFormat(table1, Title.length,true);
@@ -343,15 +349,32 @@ public class AnalysisPanel extends javax.swing.JPanel {
         }
     }
 
+    private ResultSet ExtractHistData(String Asset, String StartDate){
+        //SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
+        String StartDate_str = StartDate; //formatter.format(StartDate);
+        String query  = "SELECT sum(dPrice) as dPrice,sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
+                " avg(Jing_Corr) as avg_Jing_corr,avg(Lynn_Corr) as avg_Lynn_corr," +
+                " sum(dOI*Price) as sum_CapFlow"+
+                " FROM "+ dbSchema +".markcap " +
+                " where Asset = '" + Asset + "' and Date>='"+StartDate_str+"'";
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        return resultSet;
+    }
+
+
     //TODO:目前场景分析只有累计期权有
     private void LoadPnlScData(String Asset){
         tableModel2.setRowCount(0);
         String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
-        String query  = "SELECT Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr" +
+        String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,MarkCap,Jing_Corr," +
+                " dOI*Price as CapitalFlow, Character1 as p_value1,Character2 as p_value2"+
                 " FROM "+ dbSchema +".markcap " +
                 " where Asset = '" + Asset + "' and Date>'2020-01-01'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        //String date1 = "2020-12-31";//currentDate ;//.minusDays(7);
+        //ResultSet resultSet = ExtractHistData(Asset,date1);
         if (resultSet == null)
             return;
         try{
@@ -390,6 +413,77 @@ public class AnalysisPanel extends javax.swing.JPanel {
         }finally {
             this.conn.ReleaseStatement();
         }
+    }
+
+    private void GenerateSummary(String Asset){
+        tableModel4.setRowCount(0);
+        //String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
+        //String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,MarkCap,Jing_Corr," +
+        //        " dOI*Price as CapitalFlow, Character1 as p_value1,Character2 as p_value2"+
+        //        " FROM "+ dbSchema +".markcap " +
+        //        " where Asset = '" + Asset + "' and Date>'2020-01-01'";
+        //System.out.println(query);
+        //ResultSet resultSet = this.conn.Query(query);
+        String[] date = new String[8];
+        Vector<ResultSet> ResultAGG = new Vector<>();
+        date[0] = "2024-09-23";//currentDate ;//.minusDays(7);
+        date[1] = "2024-09-15";
+        date[2] = "2024-09-01";
+        date[3] = "2024-08-01";        
+        date[4] = "2024-07-01";        
+        date[5] = "2024-06-01"; 
+        date[6] = "2024-05-01";        
+        date[7] = "2024-04-01";         
+              
+        for (int i =0;i<=7;i++){
+            ResultSet tmpResult = ExtractHistData(Asset,date[i]);
+            ResultAGG.add(tmpResult);
+        }
+        //ResultSet resultSet = ExtractHistData(Asset,date[0]);
+        for (int j = 1;j<=8;j++){
+            ResultSet tmpResult = ResultAGG.get(j-1);
+            if (tmpResult == null)
+                return;
+            try{
+                ResultSetMetaData metaData = tmpResult.getMetaData();
+                int columnCount = metaData.getColumnCount();
+                String[] columnNames = new String[columnCount+1];
+                String[] columnTypes = new String[columnCount+1];
+                columnNames[0] = "StartDate";
+                columnTypes[0] = "String";
+                for (int i = 1; i <= columnCount; i++) {
+                    columnNames[i] = metaData.getColumnName(i);
+                    columnTypes[i] = metaData.getColumnTypeName(i);
+                }
+                tableModel4.setColumnIdentifiers(columnNames);
+                while (tmpResult.next()) {
+                    Object[] row = new Object[columnCount+1];
+                    row[0] = date[j-1];
+
+                    for (int i = 1; i <= columnCount; i++) {
+                        if (tmpResult.getObject(i) == null )
+                            continue;
+                        if ((columnTypes[i]=="DOUBLE"||columnTypes[i]=="DECIMAL" )){
+                            row[i] = String.format("%,.0f", tmpResult.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        }
+                        else if ((columnTypes[i]=="DATETIME" )){
+                            Date tmpDate = tmpResult.getDate(columnNames[i]);
+                            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                            String formattedDate = dateFormat.format(tmpDate);
+                            row[i] = formattedDate;
+                        }
+                        else{
+                            row[i] = tmpResult.getObject(i).toString();
+                        }
+                    }
+                    tableModel4.addRow(row);
+                }
+                TableFormat(table4, columnCount+1,true);
+            }catch(SQLException e){
+                System.out.println(e.getMessage());
+            }finally {
+                this.conn.ReleaseStatement();
+            }}
     }
 
     //加载TradeAccumlator数据
@@ -520,7 +614,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private void LoadOptionDelta(String TradeID){
         tableModel5.setRowCount(0);
         String columns = "contract";
-        String query = "SELECT " + columns+ ",sum(delta) as option_delta FROM "+ dbSchema +".pnltable where trade_date>='" + currentData + "' group by "+columns ;
+        String query = "SELECT " + columns+ ",sum(delta) as option_delta FROM "+ dbSchema +".pnltable where trade_date>='" + currentDate + "' group by "+columns ;
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -604,25 +698,26 @@ public class AnalysisPanel extends javax.swing.JPanel {
         JPopupMenu rightClickMenu = new JPopupMenu();
         //Create menu items
         JMenuItem DetailItem = new JMenuItem("场景分析");
-        JMenuItem PlotItem   = new JMenuItem("历史轨迹");
-        JMenuItem pasteItem  = new JMenuItem("Paste");
+        JMenuItem HistItemI  = new JMenuItem("历史轨迹");
+        JMenuItem HistItemII = new JMenuItem("历史轨迹II");
         //Add action listeners to menu items
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 int selectedRow = table0.getSelectedRow();
-                int selectedRow1= table1.getSelectedRow();
-                if (selectedRow >= 0 && selectedRow1 >= 0) {
+                //int selectedRow1= table1.getSelectedRow();
+                if (selectedRow >= 0){// && selectedRow1 >= 0) {
                     String asset = (String) table0.getValueAt(selectedRow, 0);
 //                    String sc_label   = (String) table1.getValueAt(selectedRow1, 1);
 //                    System.out.println(selectedId + "  " + sc_label);
                     showEmbeddedTable(asset);
+                    GenerateSummary(asset);
                 }else{
                     JOptionPane.showMessageDialog(null, "请选择场景", "提示框", JOptionPane.INFORMATION_MESSAGE);
                 }
             }
         });
 
-        PlotItem.addActionListener(new ActionListener() {
+        HistItemI.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 int row    = table0.getSelectedRow();
                 int column = table0.getSelectedColumn();
@@ -652,16 +747,24 @@ public class AnalysisPanel extends javax.swing.JPanel {
             }
         });
 
-        pasteItem.addActionListener(new ActionListener() {
-            @Override
+        HistItemII.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(null, "开发中...", "提示框", JOptionPane.INFORMATION_MESSAGE);
+                int selectedRow = table0.getSelectedRow();
+                //int selectedRow1= table1.getSelectedRow();
+                if (selectedRow >= 0){// && selectedRow1 >= 0) {
+                    String asset = (String) table0.getValueAt(selectedRow, 0);
+//                    String sc_label   = (String) table1.getValueAt(selectedRow1, 1);
+//                    System.out.println(selectedId + "  " + sc_label);
+                    GenerateSummary(asset);
+                }else{
+                    JOptionPane.showMessageDialog(null, "请选择场景", "提示框", JOptionPane.INFORMATION_MESSAGE);
+                }
             }
         });
         // Add menu items to the popup menu
         rightClickMenu.add(DetailItem);
-        rightClickMenu.add(PlotItem);
-        rightClickMenu.add(pasteItem);
+        rightClickMenu.add(HistItemI);
+        rightClickMenu.add(HistItemII);
         return rightClickMenu;
     }
 
@@ -677,7 +780,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 //                String SC_Label= (String) table2.getValueAt(row, 5);
                 final String[] ShowItem = new String[1];
                 if (column==3 )
-                    ShowItem[0] =  "Price";
+                    ShowItem[0] = "Price";
                 else if (column==4)
                     ShowItem[0]="OI";
                 else if (column==5)
@@ -696,9 +799,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     private void showEmbeddedTable(String Asset) {
         LoadPnlScData(Asset);
-//        LoadTradeAccumlator(TradeID);
-//        LoadFutureData(TradeID);
-//        LoadOptionDelta(TradeID);
+
     }
 
     //向JFrame中添加JScrollPane按钮
