@@ -99,7 +99,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 LoadPNLData();
-                LoadSCData();
+                LoadSCData(currentDate);
                 loadButton.setText("刷新场景分析");
                 loadButton.setEnabled(true);
             }
@@ -149,6 +149,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         //右键菜单
         table0.setComponentPopupMenu(createRightClickPNLMenu());
         table2.setComponentPopupMenu(createRightClickSCMenu());
+        table4.setComponentPopupMenu(createRightClickSCMenuII());
     }
 
     public void InitData(){
@@ -157,7 +158,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         stField.setText(currentDate);
         etField.setText(currentDate);
         LoadPNLData();
-        LoadSCData();
+        LoadSCData(currentDate);
         loadButton.setText("刷新场景分析");
         loadButton.setEnabled(true);
     }
@@ -176,7 +177,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                         GetMaxDate();
                         InitAccountCmb();
                         LoadPNLData();
-                        LoadSCData();
+                        LoadSCData(currentDate);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -200,7 +201,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
                         LoadPNLData();
-                        LoadSCData();
+                        LoadSCData(currentDate);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -309,11 +310,11 @@ public class AnalysisPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL汇总数据
-    private void LoadSCData() {
+    private void LoadSCData(String StartDate) {
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
 //      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap";;
-        String StartDate_str = "2024-09-01";//currentDate;
+        String StartDate_str = StartDate;//"2024-09-01";//currentDate;
 
         String query  = "SELECT Asset, sum(dPrice) as dPrice,"+
                 " sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
@@ -804,6 +805,23 @@ public class AnalysisPanel extends javax.swing.JPanel {
         return rightClickMenu;
     }
 
+    
+    private JPopupMenu createRightClickSCMenuII() {
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem PlotItem   = new JMenuItem("品种排行");
+
+        PlotItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = table4.getSelectedRow();
+                String StartDate   = (String) table4.getValueAt(row, 0);
+                LoadSCData(StartDate);
+            }
+        });
+        rightClickMenu.add(PlotItem);
+        return rightClickMenu;
+    }
+
+    
     private void showEmbeddedTable(String Asset) {
         LoadPnlScData(Asset);
 
