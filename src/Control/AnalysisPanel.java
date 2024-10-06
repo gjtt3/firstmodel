@@ -134,17 +134,17 @@ public class AnalysisPanel extends javax.swing.JPanel {
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         constraints.weightx=0.2;
         MakePanel(scrollPanel1,this,gbaglayout,constraints);
-        constraints.gridwidth=1;    //重新设置gridwidth的值
+        constraints.gridwidth=2;    //重新设置gridwidth的值
 
         MakePanel(scrollPanel2,this,gbaglayout,constraints);
         constraints.gridwidth=GridBagConstraints.REMAINDER;
         MakePanel(scrollPanel3,this,gbaglayout,constraints);
-        constraints.gridwidth=1;
+        constraints.gridwidth=2;
 
         MakePanel(scrollPanel4,this,gbaglayout,constraints);
         constraints.gridwidth=GridBagConstraints.REMAINDER;
         MakePanel(scrollPanel5,this,gbaglayout,constraints);
-        constraints.gridwidth=1;
+        constraints.gridwidth=2;
 
         //右键菜单
         table0.setComponentPopupMenu(createRightClickPNLMenu());
@@ -313,14 +313,15 @@ public class AnalysisPanel extends javax.swing.JPanel {
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
 //      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap";;
-        String StartDate_str = currentDate;
+        String StartDate_str = "2024-09-01";//currentDate;
 
-        String query  = "SELECT Asset, sum(dPrice) as dPrice,sum(dOI) as dOI,sum(Volume) as sum_Volume"+
-                " FROM "+ dbSchema +".markcap " +
-                " where Date>='"+StartDate_str+"' GROUP BY Asset";
+        String query  = "SELECT Asset, sum(dPrice) as dPrice,"+
+                " sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
+                " sum(dOI*Price) as CapFlow FROM "+ dbSchema +".markcap " +
+                " where Date>='"+StartDate_str+"' GROUP BY Asset ORDER BY CapFlow";
 
 
-        String[] Title = {"品种","价变","仓变","交易量"};
+        String[] Title = {"品种","价变","仓变","交易量","资金进出"};
         tableModel1.setRowCount(0);
         tableModel1.setColumnIdentifiers(Title);
         ResultSet resultSet = this.conn.Query(query);
@@ -784,9 +785,15 @@ public class AnalysisPanel extends javax.swing.JPanel {
                 else if (column==4)
                     ShowItem[0]="OI";
                 else if (column==5)
-                    ShowItem[0]="MarkCap";
+                    ShowItem[0]="dOI";
                 else if (column==6)
+                    ShowItem[0]="Volume";
+                else if (column==7)
+                    ShowItem[0]="MarkCap";
+                else if (column==8)
                     ShowItem[0]="Jing_Corr";
+                else if (column==9)
+                    ShowItem[0]="CapitalFlow";
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();

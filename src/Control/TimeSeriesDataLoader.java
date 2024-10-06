@@ -70,11 +70,16 @@ public class TimeSeriesDataLoader {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         List<Double> values2= new ArrayList<>();
-
-        String query = "SELECT Date,Price,"+ShowItem
+        List<Double> values3= new ArrayList<>();
+        String ShowItem0 = ShowItem;
+        if (ShowItem=="CapitalFlow"){
+            ShowItem0 = "dOI*Price as CapitalFlow";
+        }
+        String query = "SELECT Date,Price,Jing_Corr,"+ShowItem0
                 + " FROM "+ Schema +".markcap where Asset='"+Asset
                 +"' ORDER BY Date";
         String ShowItem2 = "Price";
+        String ShowItem3 = "Jing_Corr";
         System.out.println(query);
         ResultSet resultSet = conn.Query(query);
         if (resultSet == null)
@@ -83,10 +88,12 @@ public class TimeSeriesDataLoader {
             while (resultSet.next()) {
                 Timestamp timestamp = resultSet.getTimestamp("Date");
                 double value = resultSet.getDouble(ShowItem);
-                double value2= resultSet.getDouble(ShowItem2);                
+                double value2= resultSet.getDouble(ShowItem2); 
+                double value3= resultSet.getDouble(ShowItem3);                
                 timestamps.add(timestamp);
                 values.add(value);
-                values2.add(value2);                
+                values2.add(value2);   
+                values3.add(value3);                
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -94,7 +101,7 @@ public class TimeSeriesDataLoader {
             conn.ReleaseStatement();
         }
         //TimeSeriesPlotter.plotTimeSeries(timestamps, values, Asset, ShowItem);
-        TimeSeriesPlotter.plotTimeSeries_2D2(timestamps, values,values2,Asset,ShowItem);
+        TimeSeriesPlotter.plotTimeSeries_3D(timestamps, values,values2,values3,Asset,ShowItem,ShowItem2,ShowItem3);
         //MultipleTimeSeriesExample.plotTimeSeries_2D("Multiple Time Series Chart Example",timestamps,values,values2);
         //example.setSize(800, 600);
         //example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
