@@ -130,7 +130,7 @@ public class PnlPanel extends JPanel {
         constraints.gridwidth=1;
         MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.2;
+        constraints.weightx=0.4;
         MakePanel(scrollPanel1,this,gbaglayout,constraints);
 
         constraints.gridwidth=1;    //重新设置gridwidth的值

@@ -56,7 +56,7 @@ public class AstriaFrame extends JFrame {
             }
 
         });
-        setBounds(100,100,1400,1200);    //设置容器大小
+        setBounds(200,100,1600,1200);    //设置容器大小
         setVisible(true);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }

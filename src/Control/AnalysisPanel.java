@@ -132,7 +132,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         constraints.gridwidth=1;
         MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.2;
+        constraints.weightx=0.3;
         MakePanel(scrollPanel1,this,gbaglayout,constraints);
         constraints.gridwidth=2;    //重新设置gridwidth的值
 
@@ -332,12 +332,22 @@ public class AnalysisPanel extends javax.swing.JPanel {
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
-            Object[] row = new Object[columnCount];
+            Object[] row    = new Object[columnCount];
+            String[] columnTypes = new String[columnCount];
+            String[] columnNames = new String[columnCount];
+            for (int i = 1; i <= columnCount; i++) {
+                columnNames[i-1] = metaData.getColumnName(i);
+                columnTypes[i-1] = metaData.getColumnTypeName(i);
+            }
             while (resultSet.next()) {
                 for (int i = 1; i <= columnCount; i++) {
                     //row = new Object[2];
                     //row[0] = rowIndex;
                     row[i-1] = resultSet.getObject(i);
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i-1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+
                 }
                 tableModel1.addRow(row);
                 //rowIndex++;
