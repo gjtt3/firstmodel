@@ -43,7 +43,7 @@ public class AstriaFrame extends JFrame {
         add(tabbedPane);
         
         marketanalysis= new AnalysisPanel();
-        tabbedPane.addTab("市场分析",null,marketanalysis,"市场分析");
+        tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
         tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
         add(tabbedPane);
 

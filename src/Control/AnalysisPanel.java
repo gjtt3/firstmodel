@@ -8,6 +8,8 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+import java.util.Comparator;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -21,6 +23,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
+
 
 public class AnalysisPanel extends javax.swing.JPanel {
     private JButton loadButton;
@@ -98,8 +101,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
             public void actionPerformed(ActionEvent e) {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
-                LoadPNLData();
-                LoadSCData(currentDate);
+                AssetSummary();
+                AssetRanking(currentDate);
                 loadButton.setText("刷新场景分析");
                 loadButton.setEnabled(true);
             }
@@ -120,6 +123,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
         table3 = new JTable(tableModel3);
         table4 = new JTable(tableModel4);
         table5 = new JTable(tableModel5);
+
+        TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tableModel1);
+        table1.setRowSorter(sorter);
+
         JScrollPane scrollPanel0 = new JScrollPane(table0);
         JScrollPane scrollPanel1 = new JScrollPane(table1);
         JScrollPane scrollPanel2 = new JScrollPane(table2);
@@ -129,10 +136,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
         constraints.weightx=0.8;    // 指定组件的分配区域
         constraints.weighty=1;
-        constraints.gridwidth=1;
+        constraints.gridwidth=2;
         MakePanel(scrollPanel0,this,gbaglayout,constraints);    //调用方法，添加按钮组件
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.3;
+        constraints.weightx=0.4;
         MakePanel(scrollPanel1,this,gbaglayout,constraints);
         constraints.gridwidth=2;    //重新设置gridwidth的值
 
@@ -157,8 +164,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
         InitAccountCmb();
         stField.setText(currentDate);
         etField.setText(currentDate);
-        LoadPNLData();
-        LoadSCData(currentDate);
+        AssetSummary();
+        AssetRanking(currentDate);
         loadButton.setText("刷新场景分析");
         loadButton.setEnabled(true);
     }
@@ -176,8 +183,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
                         GetMaxDate();
                         InitAccountCmb();
-                        LoadPNLData();
-                        LoadSCData(currentDate);
+                        AssetSummary();
+                        AssetRanking(currentDate);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -200,8 +207,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        LoadPNLData();
-                        LoadSCData(currentDate);
+                        AssetSummary();
+                        AssetRanking(currentDate);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -214,7 +221,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     //获取PNL表中最大日期
     private void GetMaxDate() {
-        String query = "SELECT MAX(Date) as max_date FROM "+ dbSchema +".markcap";
+        String query = "SELECT MAX(Date) as max_date FROM "+ dbSchema +".markcap2";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -236,7 +243,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     private void GetAccount(){
         listAccounts = new ArrayList<>();
-        String query   = " SELECT distinct Asset FROM "+ dbSchema +".markcap";
+        String query   = " SELECT distinct Asset FROM "+ dbSchema +".markcap2";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -253,15 +260,15 @@ public class AnalysisPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL数据
-    private void LoadPNLData(){
+    private void AssetSummary(){
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
-        String[] stringArray = {"品种", "交易所", "日期", "指数价格", "仓位", "市值", "相关性"};
+        String[] stringArray = {"品种", "交易所", "日期", "多空指标", "指数价格", "仓位", "市值", "相关性"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
-        String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
+        String columns  = "Asset,Exchange,Date,Indicator,Price,OI,markcap,Jing_Corr";
 
-        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap where Date >= '" + currentDate + "'";
+        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap2 where Date >= '" + currentDate + "'";
         //if(!account.equalsIgnoreCase("ALL")){
         //    query += " and account = '" + account + "'";
         //}
@@ -310,19 +317,18 @@ public class AnalysisPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL汇总数据
-    private void LoadSCData(String StartDate) {
+    private void AssetRanking(String StartDate) {
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
-//      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap";;
+//      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap2";;
         String StartDate_str = StartDate;//"2024-09-01";//currentDate;
 
-        String query  = "SELECT Asset, sum(dPrice) as dPrice,"+
-                " sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
-                " sum(dOI*Price) as CapFlow FROM "+ dbSchema +".markcap " +
-                " where Date>='"+StartDate_str+"' GROUP BY Asset ORDER BY CapFlow";
+        String query  = "SELECT Asset, avg(Indicator)*100 as Indicator,avg(Jing_Corr) as mean_Jing, sum(dPrice) as dPrice,"+
+                " sum(dOI) as dOI,sum(Volume) as sum_Volume,sum(dOI)/avg(OI)*100 as pct_dOI,"+
+                " sum(dOI*Price) as CapFlow FROM "+ dbSchema +".markcap2 " +
+                " where Date>='"+StartDate_str+"' GROUP BY Asset ORDER BY Indicator";
 
-
-        String[] Title = {"品种","价变","仓变","交易量","资金进出"};
+        String[] Title = {"品种","多空指标","相关性","价变","仓变(千)","交易量(百万)","仓变幅度","资金进出(千元)"};
         tableModel1.setRowCount(0);
         tableModel1.setColumnIdentifiers(Title);
         ResultSet resultSet = this.conn.Query(query);
@@ -367,7 +373,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         String query  = "SELECT sum(dPrice) as dPrice,sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
                 " avg(Jing_Corr) as avg_Jing_corr,avg(Lynn_Corr) as avg_Lynn_corr," +
                 " sum(dOI*Price) as sum_CapFlow"+
-                " FROM "+ dbSchema +".markcap " +
+                " FROM "+ dbSchema +".markcap2 " +
                 " where Asset = '" + Asset + "' and Date>='"+StartDate_str+"'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
@@ -378,10 +384,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
     //TODO:目前场景分析只有累计期权有
     private void LoadPnlScData(String Asset){
         tableModel2.setRowCount(0);
-        String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
-        String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,MarkCap,Jing_Corr," +
+        String columns  = "Asset,Exchange,Date,Price,OI,markcap,Jing_Corr";
+        String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,Indicator*100 as Indicator,markcap,Jing_Corr," +
                 " dOI*Price as CapitalFlow, Character1 as p_value1,Character2 as p_value2"+
-                " FROM "+ dbSchema +".markcap " +
+                " FROM "+ dbSchema +".markcap2 " +
                 " where Asset = '" + Asset + "' and Date>'2020-01-01'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
@@ -429,10 +435,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     private void GenerateSummary(String Asset){
         tableModel4.setRowCount(0);
-        //String columns  = "Asset,Exchange,Date,Price,OI,MarkCap,Jing_Corr";
-        //String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,MarkCap,Jing_Corr," +
+        //String columns  = "Asset,Exchange,Date,Price,OI,markcap2,Jing_Corr";
+        //String query  = "SELECT Asset,Exchange,Date,Price,OI,dOI,Volume,markcap,Jing_Corr," +
         //        " dOI*Price as CapitalFlow, Character1 as p_value1,Character2 as p_value2"+
-        //        " FROM "+ dbSchema +".markcap " +
+        //        " FROM "+ dbSchema +".markcap2 " +
         //        " where Asset = '" + Asset + "' and Date>'2020-01-01'";
         //System.out.println(query);
         //ResultSet resultSet = this.conn.Query(query);
@@ -498,220 +504,13 @@ public class AnalysisPanel extends javax.swing.JPanel {
             }}
     }
 
-    //加载TradeAccumlator数据
-    private void LoadTradeAccumlator(String TradeID){
-        String[] Title = {"Name","Value"};
-        tableModel3.setRowCount(0);
-        tableModel3.setColumnIdentifiers(Title);
-        String columns = "trade_id,account,premium_type,"
-                + "premium,trade_date,contract,"
-                + "start_date,end_date,obs_days,deal_type,strike,"
-                + "init_price,quantity,leverage";
-        String query  = "SELECT DISTINCT "+columns+ " FROM "+ dbSchema +".trade_accumulator where trade_id = '"+TradeID+"'";
-        System.out.println(query);
-        ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        try{
-            ResultSetMetaData metaData = resultSet.getMetaData();
-            int columnCount = metaData.getColumnCount();
-            String[] columnNames= new String[columnCount];
-            String[] columnTypes= new String[columnCount];
-            for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1]= metaData.getColumnName(i);
-                columnTypes[i-1]= metaData.getColumnTypeName(i);
-            }
-            while (resultSet.next()) {
-                Object[] row;
-                for (int i = 1; i <= columnCount; i++) {
-                    row = new Object[2];
-                    row[0] = columnNames[i-1];
-
-                    if (columnTypes[i-1]=="DOUBLE" && resultSet.getObject(i)!=null){
-                        row[1] = String.format("%.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else{
-                        row[1] = resultSet.getObject(i);
-                    }      tableModel3.addRow(row);
-                }
-            }
-            TableFormat(table3, Title.length,true);
-        }catch(SQLException e){
-            System.out.println(e.getMessage());
-        }finally {
-            this.conn.ReleaseStatement();
-        }
-    }
-
-    private void LoadFutureData(String TradeID){
-        String[] Title = {"Date","Instrument","Strategy","Quantity","均价"};
-        tableModel4.setRowCount(0);
-        tableModel4.setColumnIdentifiers(Title);
-
-        String query_hedge  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM "+ dbSchema +".trade_future "
-                        +" where trade_id like '%"+TradeID+"%' and strategy='hedge'";
-        System.out.println(query_hedge);
-        ResultSet resultSet_hedge = this.conn.Query(query_hedge);
-        if (resultSet_hedge == null)
-            return;
-        String query_settle  = "SELECT DISTINCT account,date,strategy,instrument,price,quantity FROM "+ dbSchema +".trade_future "
-                +" where trade_id like '%"+TradeID+"%' and strategy='settle'";
-        System.out.println(query_settle);
-        ResultSet resultSet_settle = this.conn.Query(query_settle);
-        if (resultSet_settle == null)
-            return;
-        try{
-            ResultSetMetaData metaData_hedge= resultSet_hedge.getMetaData();
-            int columnCount_hedge = metaData_hedge.getColumnCount();
-            String[] columnNames_hedge = new String[columnCount_hedge];
-            String[] columnTypes_hedge = new String[columnCount_hedge];
-            for (int i = 1; i <= columnCount_hedge; i++) {
-                columnNames_hedge[i-1]= metaData_hedge.getColumnName(i);
-                columnTypes_hedge[i-1]= metaData_hedge.getColumnTypeName(i);
-            }
-            double sum1 = 0;
-            double sum2 = 0;
-            Date EndDate = null;
-            String Strategy = null;
-            String Instrument = null;
-           if(resultSet_hedge.isBeforeFirst()){
-               while (resultSet_hedge.next()) {
-                   Object[] row3 = new Object[columnCount_hedge];
-                   for (int i = 1; i <= columnCount_hedge; i++) {
-                       if (columnTypes_hedge[i-1] == "DOUBLE" && resultSet_hedge.getObject(i) != null)
-                           row3[i - 1] = String.format("%.0f", resultSet_hedge.getObject(i));
-                       else
-                           row3[i - 1] = resultSet_hedge.getObject(i);
-                   }
-                   sum1 += resultSet_hedge.getDouble("price")*resultSet_hedge.getDouble("quantity");
-                   sum2 += resultSet_hedge.getDouble("quantity");
-                   Strategy = resultSet_hedge.getString("strategy");
-                   EndDate    = resultSet_hedge.getDate("date");
-                   Instrument = resultSet_hedge.getString("instrument");
-               }
-               double wav = sum1/sum2;
-               tableModel4.addRow(new Object[]{EndDate,Instrument,Strategy,sum2,wav});
-           }
-
-            ResultSetMetaData metaData_settle= resultSet_settle.getMetaData();
-            int columnCount_settle = metaData_hedge.getColumnCount();
-            String[] columnNames_settle = new String[columnCount_settle];
-            String[] columnTypes_settle = new String[columnCount_settle];
-            for (int i = 1; i <= columnCount_settle; i++) {
-                columnNames_settle[i-1]= metaData_settle.getColumnName(i);
-                columnTypes_settle[i-1]= metaData_settle.getColumnTypeName(i);
-            }
-
-            if(resultSet_settle.isBeforeFirst()){
-                while (resultSet_settle.next()) {
-                    sum1 += resultSet_settle.getDouble("price")*resultSet_settle.getDouble("quantity");
-                    sum2 += resultSet_settle.getDouble("quantity");
-                    Strategy = resultSet_settle.getString("strategy");
-                    EndDate    = resultSet_settle.getDate("date");
-                    Instrument = resultSet_settle.getString("instrument");
-                }
-                double wav = sum1/sum2;
-                tableModel4.addRow(new Object[]{EndDate,Instrument,Strategy,sum2,wav});
-            }
-
-           TableFormat(table4, Title.length,true);
-        }catch (SQLException e){
-            System.out.println(e.getMessage());
-        }finally {
-            this.conn.ReleaseStatement();
-        }
-    }
-
-    //加载OptionDelta
-    private void LoadOptionDelta(String TradeID){
-        tableModel5.setRowCount(0);
-        String columns = "contract";
-        String query = "SELECT " + columns+ ",sum(delta) as option_delta FROM "+ dbSchema +".pnltable where trade_date>='" + currentDate + "' group by "+columns ;
-        System.out.println(query);
-        ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        String columns_future = "instrument";
-        String query_future = "SELECT " + columns_future+ ",sum(quantity) as future_delta FROM "+ dbSchema +".trade_future group by "+columns_future ;
-        System.out.println(query_future);
-        ResultSet resultSet_future = this.conn.Query(query_future);
-        if (resultSet_future == null)
-            return;
-        try{
-            ResultSetMetaData metaData = resultSet.getMetaData();
-            int columnCount = metaData.getColumnCount();
-            String[] columnNames = new String[columnCount];
-            String[] columnTypes = new String[columnCount];
-            for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1]= metaData.getColumnName(i);
-                columnTypes[i-1]= metaData.getColumnTypeName(i);
-            }
-            tableModel5.setRowCount(0);
-            tableModel5.setColumnIdentifiers(columnNames);
-            while (resultSet.next()) {
-                Object[] row = new Object[columnCount];
-                for (int i = 1; i <= columnCount; i++) {
-                    if (resultSet.getObject(i) == null )
-                        continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        row[i - 1] = formattedDate;
-                    }
-                    else{
-                        row[i - 1] = resultSet.getObject(i).toString();
-                    }
-                }
-                tableModel5.addRow(row);
-            }
-
-            ResultSetMetaData metaData_future = resultSet_future.getMetaData();
-            int columnCount_future = metaData_future.getColumnCount();
-            String[] columnNames_future = new String[columnCount_future];
-            String[] columnTypes_future = new String[columnCount_future];
-            for (int i = 1; i <= columnCount_future; i++) {
-                columnNames_future[i-1]= metaData_future.getColumnName(i);
-                columnTypes_future[i-1]= metaData_future.getColumnTypeName(i);
-            }
-            while (resultSet_future.next()) {
-                Object[] row_future = new Object[columnCount_future];
-                for (int i = 1; i <= columnCount_future; i++) {
-                    if (resultSet_future.getObject(i) == null )
-                        continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row_future[i - 1] = String.format("%,.0f", resultSet_future.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet_future.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        row_future[i - 1] = formattedDate;
-                    }
-                    else{
-                        row_future[i - 1] = resultSet_future.getObject(i).toString();
-                    }
-                }
-                tableModel5.addRow(row_future);
-            }
-            TableFormat(table5, columnCount,true);
-        }catch(SQLException e){
-            System.out.println(e.getMessage());
-        }finally {
-            this.conn.ReleaseStatement();
-        }
-    }
-
     private JPopupMenu createRightClickPNLMenu() {
         //Create the popup menu
         JPopupMenu rightClickMenu = new JPopupMenu();
         //Create menu items
-        JMenuItem DetailItem = new JMenuItem("场景分析");
+        JMenuItem DetailItem = new JMenuItem("历史持仓交易细节");
         JMenuItem HistItemI  = new JMenuItem("历史轨迹");
-        JMenuItem HistItemII = new JMenuItem("历史轨迹II");
+        JMenuItem HistItemII = new JMenuItem("历史持仓变化");
         //Add action listeners to menu items
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
@@ -800,15 +599,17 @@ public class AnalysisPanel extends javax.swing.JPanel {
                 else if (column==6)
                     ShowItem[0]="Volume";
                 else if (column==7)
-                    ShowItem[0]="MarkCap";
+                    ShowItem[0]="Indicator";
                 else if (column==8)
-                    ShowItem[0]="Jing_Corr";
+                    ShowItem[0]="markcap";
                 else if (column==9)
+                    ShowItem[0]="Jing_Corr";
+                else if (column==10)
                     ShowItem[0]="CapitalFlow";
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plotMarkCap(dbSchema,Asset,ShowItem[0],conn);});
+                    TDL.plotmarkcap(dbSchema,Asset,ShowItem[0],conn);});
             }
         });
         rightClickMenu.add(PlotItem);
@@ -824,7 +625,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
             public void actionPerformed(ActionEvent e) {
                 int row    = table4.getSelectedRow();
                 String StartDate   = (String) table4.getValueAt(row, 0);
-                LoadSCData(StartDate);
+                AssetRanking(StartDate);
             }
         });
         rightClickMenu.add(PlotItem);

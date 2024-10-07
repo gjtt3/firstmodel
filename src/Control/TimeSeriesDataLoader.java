@@ -66,7 +66,7 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
-    public void plotMarkCap(String Schema,String Asset,String ShowItem,MysqlConnection conn) {
+    public void plotmarkcap(String Schema,String Asset,String ShowItem,MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         List<Double> values2= new ArrayList<>();
@@ -76,7 +76,7 @@ public class TimeSeriesDataLoader {
             ShowItem0 = "dOI*Price as CapitalFlow";
         }
         String query = "SELECT Date,Price,Jing_Corr,"+ShowItem0
-                + " FROM "+ Schema +".markcap where Asset='"+Asset
+                + " FROM "+ Schema +".markcap2 where Asset='"+Asset
                 +"' ORDER BY Date";
         String ShowItem2 = "Price";
         String ShowItem3 = "Jing_Corr";
