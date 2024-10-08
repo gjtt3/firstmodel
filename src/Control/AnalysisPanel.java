@@ -50,9 +50,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private String currentDate;
     private MysqlConnection conn;
     private List<String> listAccounts;
+    private JFrame parentFrame;
 
-    public AnalysisPanel() {
-
+    public AnalysisPanel(JFrame frame) {
+        parentFrame = frame;
     }
 
     public void SetConn(MysqlConnection conn) {

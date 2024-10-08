@@ -4,8 +4,10 @@ import CombineTest.CombineColumnRender;
 import CombineTest.CombineData;
 import CombineTest.CombineTable;
 import utility.ConfigManager;
+import utility.ExcelExporter;
 import utility.MysqlConnection;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -16,6 +18,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
+import java.io.File;
+import java.io.IOException;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -45,8 +49,10 @@ public class DaliyPnlPanel extends JPanel {
     private MysqlConnection conn;
     private List<String> listAccounts;
 
-    public DaliyPnlPanel() {
+    private JFrame parentFrame;
 
+    public DaliyPnlPanel(JFrame frame) {
+        parentFrame = frame;
     }
 
     public void SetConn(MysqlConnection conn) {
@@ -248,6 +254,8 @@ public class DaliyPnlPanel extends JPanel {
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -371,7 +379,7 @@ public class DaliyPnlPanel extends JPanel {
     private JPopupMenu createRightClickMenu() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem DetailItem = new JMenuItem("交易细节");
-        JMenuItem pasteItem  = new JMenuItem("Paste");
+        JMenuItem ExportItem  = new JMenuItem("导出");
 
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
@@ -388,14 +396,23 @@ public class DaliyPnlPanel extends JPanel {
             }
         });
 
-        pasteItem.addActionListener(new ActionListener() {
+        ExportItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                JOptionPane.showMessageDialog(null, "开发中...", "提示框", JOptionPane.INFORMATION_MESSAGE);
+                FileDialog fd = new FileDialog(parentFrame, "保存", FileDialog.SAVE);
+                fd.setLocation(500, 350);
+                fd.setVisible(true);
+                String stringfile = fd.getDirectory()+fd.getFile()+".xls";
+                try {
+                    ExcelExporter export = new ExcelExporter();
+                    export.exportTable(tableCombine, new File(stringfile));
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                }
             }
         });
 
         rightClickMenu.add(DetailItem);
-        rightClickMenu.add(pasteItem);
+        rightClickMenu.add(ExportItem);
         return rightClickMenu;
     }
 

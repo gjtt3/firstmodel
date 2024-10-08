@@ -10,7 +10,7 @@ import java.util.List;
 public class TimeSeriesDataLoader {
     public static void main(String[] args) {
         TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-        TDL.plot();
+//        TDL.plot();
     };
 
     public void plot(String TradeID,String ShowItem) {

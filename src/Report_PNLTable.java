@@ -197,8 +197,8 @@ public class Report_PNLTable extends JFrame {
         });
 
         // Add menu items to the popup menu
-        rightClickMenu.add(cutItem);
-        rightClickMenu.add(copyItem);
+//        rightClickMenu.add(cutItem);
+//        rightClickMenu.add(copyItem);
         rightClickMenu.add(pasteItem);
 
         return rightClickMenu;

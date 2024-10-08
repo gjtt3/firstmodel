@@ -44,9 +44,10 @@ public class PnlPanel extends JPanel {
     private String currentData;
     private MysqlConnection conn;
     private List<String> listAccounts;
+    private JFrame parentFrame;
 
-    public PnlPanel() {
-
+    public PnlPanel(JFrame frame) {
+        parentFrame = frame;
     }
 
     public void SetConn(MysqlConnection conn) {

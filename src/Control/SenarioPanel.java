@@ -46,9 +46,10 @@ public class SenarioPanel extends javax.swing.JPanel {
     private String currentData;
     private MysqlConnection conn;
     private List<String> listAccounts;
+    private JFrame parentFrame;
 
-    public SenarioPanel() {
-
+    public SenarioPanel(JFrame frame) {
+        parentFrame = frame;
     }
 
     public void SetConn(MysqlConnection conn) {

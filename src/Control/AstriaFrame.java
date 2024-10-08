@@ -23,16 +23,16 @@ public class AstriaFrame extends JFrame {
         setTitle("Astria_V1.0.1.0");
         JTabbedPane tabbedPane=new JTabbedPane();
 
-        pnlPanel = new PnlPanel();
+        pnlPanel = new PnlPanel(this);
         tabbedPane.addTab("持仓损益风险报告",null, pnlPanel,"持仓损益风险报告");
         tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
         
-        senarioPanel = new SenarioPanel();
+        senarioPanel = new SenarioPanel(this);
         tabbedPane.addTab("持仓损益场景分析",null,senarioPanel,"持仓损益场景分析");
         tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
         add(tabbedPane);
         
-        daliyPnlPanel= new DaliyPnlPanel();
+        daliyPnlPanel= new DaliyPnlPanel(this);
         tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
         tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
         add(tabbedPane);
@@ -42,7 +42,7 @@ public class AstriaFrame extends JFrame {
         tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
         add(tabbedPane);
         
-        marketanalysis= new AnalysisPanel();
+        marketanalysis= new AnalysisPanel(this);
         tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
         tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
         add(tabbedPane);
