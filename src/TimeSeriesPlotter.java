@@ -53,4 +53,5 @@ public class TimeSeriesPlotter {
         frame.pack();
         frame.setVisible(true);
     }
+
 }

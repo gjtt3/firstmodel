@@ -1,5 +1,7 @@
 package Control;
 
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
 import utility.MysqlConnection;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -66,7 +68,7 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
-    public void plotmarkcap(String Schema,String Asset,String ShowItem,MysqlConnection conn) {
+    public void plotmarkcap(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         List<Double> values2= new ArrayList<>();
@@ -88,6 +90,44 @@ public class TimeSeriesDataLoader {
             while (resultSet.next()) {
                 Timestamp timestamp = resultSet.getTimestamp("Date");
                 double value = resultSet.getDouble(ShowItem);
+                double value2= resultSet.getDouble(ShowItem2);
+                double value3= resultSet.getDouble(ShowItem3);
+                timestamps.add(timestamp);
+                values.add(value);
+                values2.add(value2);
+                values3.add(value3);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        TimeSeriesPlotter.plotTimeSeries_3D(timestamps, values,values2,values3,Asset,ShowItem,ShowItem2,ShowItem3);
+    }
+
+    public List<ChartPanel> plotmarkcap_ChartPanel(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
+        List<ChartPanel> chartPanels = new ArrayList<>();
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        List<Double> values2= new ArrayList<>();
+        List<Double> values3= new ArrayList<>();
+        String ShowItem0 = ShowItem;
+        if (ShowItem=="CapitalFlow"){
+            ShowItem0 = "dOI*Price as CapitalFlow";
+        }
+        String query = "SELECT Date,Price,Jing_Corr,"+ShowItem0
+                + " FROM "+ Schema +".markcap2 where Asset='"+Asset
+                +"' ORDER BY Date";
+        String ShowItem2 = "Price";
+        String ShowItem3 = "Jing_Corr";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return chartPanels;
+        try {
+            while (resultSet.next()) {
+                Timestamp timestamp = resultSet.getTimestamp("Date");
+                double value = resultSet.getDouble(ShowItem);
                 double value2= resultSet.getDouble(ShowItem2); 
                 double value3= resultSet.getDouble(ShowItem3);                
                 timestamps.add(timestamp);
@@ -100,12 +140,9 @@ public class TimeSeriesDataLoader {
         }finally {
             conn.ReleaseStatement();
         }
-        //TimeSeriesPlotter.plotTimeSeries(timestamps, values, Asset, ShowItem);
-        TimeSeriesPlotter.plotTimeSeries_3D(timestamps, values,values2,values3,Asset,ShowItem,ShowItem2,ShowItem3);
-        //MultipleTimeSeriesExample.plotTimeSeries_2D("Multiple Time Series Chart Example",timestamps,values,values2);
-        //example.setSize(800, 600);
-        //example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        //example.setVisible(true);       
+        chartPanels.add(TimeSeriesPlotter.plotTimeSeries_3D_CapitalFlow(timestamps, values,values2,Asset,ShowItem,ShowItem2));
+        chartPanels.add(TimeSeriesPlotter.plotTimeSeries_3D_Corr(timestamps,values2,values3,Asset,ShowItem2,ShowItem3));
+        return chartPanels;
     }
 
 }

@@ -1,5 +1,7 @@
 package Control;
 
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
 import utility.ConfigManager;
 import utility.MysqlConnection;
 
@@ -9,6 +11,7 @@ import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+import java.text.DecimalFormat;
 import java.util.Comparator;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -33,19 +36,17 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private JTextField stField;
     private JTextField etField;
 
+    private JPanel panel_CapitalFlow;
+    private JPanel panel_Corr;
     private JTable table0;
     private JTable table1;
     private JTable table2;
-    private JTable table3;
     private JTable table4;
-    private JTable table5;
 
     private DefaultTableModel tableModel0;
     private DefaultTableModel tableModel1;
     private DefaultTableModel tableModel2;
-    private DefaultTableModel tableModel3;
     private DefaultTableModel tableModel4;
-    private DefaultTableModel tableModel5;
 
     private String currentDate;
     private MysqlConnection conn;
@@ -69,6 +70,10 @@ public class AnalysisPanel extends javax.swing.JPanel {
         constraints.gridwidth = GridBagConstraints.REMAINDER;    //结束行
 
         //添加输入框、按钮
+        JLabel stlable = new JLabel("Start:");
+        stField = new JTextField(18);
+        JLabel etlable = new JLabel("End:");
+        etField = new JTextField(18);
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
         JLabel userlable = new JLabel("用户:");
         userCmb = new JComboBox();
@@ -79,20 +84,11 @@ public class AnalysisPanel extends javax.swing.JPanel {
         accountCmb = new JComboBox();
         accountCmb.setSize(200,20);
         accountCmb.addItem("ALL");
-
-        JLabel stlable = new JLabel("Start:");
-        stField = new JTextField(18);
-        JLabel etlable = new JLabel("End:");
-        etField = new JTextField(18);
         loadButton = new JButton("刷新场景分析");
         inputPanel.add(userlable);
         inputPanel.add(userCmb);
         inputPanel.add(accountlable);
         inputPanel.add(accountCmb);
-//        inputPanel.add(stlable);
-//        inputPanel.add(stField);
-//        inputPanel.add(etlable);
-//        inputPanel.add(etField);
         inputPanel.add(loadButton);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
@@ -115,15 +111,11 @@ public class AnalysisPanel extends javax.swing.JPanel {
         tableModel0 = new DefaultTableModel();
         tableModel1 = new DefaultTableModel();
         tableModel2 = new DefaultTableModel();
-        tableModel3 = new DefaultTableModel();
         tableModel4 = new DefaultTableModel();
-        tableModel5 = new DefaultTableModel();
         table0 = new JTable(tableModel0);
         table1 = new JTable(tableModel1);
         table2 = new JTable(tableModel2);
-        table3 = new JTable(tableModel3);
         table4 = new JTable(tableModel4);
-        table5 = new JTable(tableModel5);
 
         TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tableModel1);
         table1.setRowSorter(sorter);
@@ -131,9 +123,13 @@ public class AnalysisPanel extends javax.swing.JPanel {
         JScrollPane scrollPanel0 = new JScrollPane(table0);
         JScrollPane scrollPanel1 = new JScrollPane(table1);
         JScrollPane scrollPanel2 = new JScrollPane(table2);
-        JScrollPane scrollPanel3 = new JScrollPane(table3);
+        panel_CapitalFlow = new JPanel();
+        panel_CapitalFlow.setBorder(BorderFactory.createEtchedBorder());
+        panel_CapitalFlow.setLayout(new BoxLayout(panel_CapitalFlow, BoxLayout.Y_AXIS));
         JScrollPane scrollPanel4 = new JScrollPane(table4);
-        JScrollPane scrollPanel5 = new JScrollPane(table5);
+        panel_Corr = new JPanel();
+        panel_Corr.setBorder(BorderFactory.createEtchedBorder());
+        panel_Corr.setLayout(new BoxLayout(panel_Corr, BoxLayout.Y_AXIS));
 
         constraints.weightx=0.8;    // 指定组件的分配区域
         constraints.weighty=1;
@@ -146,12 +142,12 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
         MakePanel(scrollPanel2,this,gbaglayout,constraints);
         constraints.gridwidth=GridBagConstraints.REMAINDER;
-        MakePanel(scrollPanel3,this,gbaglayout,constraints);
+        MakeJPanel(panel_CapitalFlow,this,gbaglayout,constraints);
         constraints.gridwidth=2;
 
         MakePanel(scrollPanel4,this,gbaglayout,constraints);
         constraints.gridwidth=GridBagConstraints.REMAINDER;
-        MakePanel(scrollPanel5,this,gbaglayout,constraints);
+        MakeJPanel(panel_Corr,this,gbaglayout,constraints);
         constraints.gridwidth=2;
 
         //右键菜单
@@ -294,7 +290,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     if (resultSet.getObject(i) == null )
                         continue;
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i - 1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i))); //decimalFormat.format(rs.getObject(i));
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
@@ -352,7 +348,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     //row[0] = rowIndex;
                     row[i-1] = resultSet.getObject(i);
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i-1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i-1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i)));
                     }
 
                 }
@@ -380,7 +376,6 @@ public class AnalysisPanel extends javax.swing.JPanel {
         ResultSet resultSet = this.conn.Query(query);
         return resultSet;
     }
-
 
     //TODO:目前场景分析只有累计期权有
     private void LoadPnlScData(String Asset){
@@ -412,7 +407,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     if (resultSet.getObject(i) == null )
                         continue;
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i - 1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i)));
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
@@ -483,7 +478,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                         if (tmpResult.getObject(i) == null )
                             continue;
                         if ((columnTypes[i]=="DOUBLE"||columnTypes[i]=="DECIMAL" )){
-                            row[i] = String.format("%,.0f", tmpResult.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                            row[i] = Integer.parseInt(String.format("%.0f", tmpResult.getObject(i)));
                         }
                         else if ((columnTypes[i]=="DATETIME" )){
                             Date tmpDate = tmpResult.getDate(columnNames[i]);
@@ -609,15 +604,23 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     ShowItem[0]="CapitalFlow";
 
                 SwingUtilities.invokeLater(() -> {
+                    panel_CapitalFlow.removeAll();
+                    panel_Corr.removeAll();
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plotmarkcap(dbSchema,Asset,ShowItem[0],conn);});
+                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem[0],conn);
+                    if (chartPanels.size()>0){
+                        panel_CapitalFlow.add(chartPanels.get(0));
+                        panel_Corr.add(chartPanels.get(1));
+                    }
+                    parentFrame.setVisible(true);
+                    //TDL.plotmarkcap(dbSchema,Asset,ShowItem[0],conn);
+                });
             }
         });
         rightClickMenu.add(PlotItem);
         return rightClickMenu;
     }
 
-    
     private JPopupMenu createRightClickSCMenuII() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem PlotItem   = new JMenuItem("品种排行");
@@ -633,7 +636,6 @@ public class AnalysisPanel extends javax.swing.JPanel {
         return rightClickMenu;
     }
 
-    
     private void showEmbeddedTable(String Asset) {
         LoadPnlScData(Asset);
 
@@ -641,6 +643,12 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     //向JFrame中添加JScrollPane按钮
     public void MakePanel(JScrollPane pane,JPanel panel,GridBagLayout gridBagLayout,GridBagConstraints constraints) {
+        gridBagLayout.setConstraints(pane,constraints);
+        panel.add(pane);
+    }
+
+    //向JFrame中添加JPane按钮
+    public void MakeJPanel(JPanel pane,JPanel panel,GridBagLayout gridBagLayout,GridBagConstraints constraints) {
         gridBagLayout.setConstraints(pane,constraints);
         panel.add(pane);
     }

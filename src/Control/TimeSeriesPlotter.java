@@ -68,8 +68,7 @@ public class TimeSeriesPlotter {
     
 
     public static void plotTimeSeries_2D2(List<Timestamp> timestamps,
-         List<Double> values1,List<Double> values2,String TradeID,String ShowItem,String ShowItem2) 
-    {
+         List<Double> values1,List<Double> values2,String TradeID,String ShowItem,String ShowItem2) {
         String Title =TradeID;
         //super(Title);
 
@@ -251,28 +250,90 @@ public class TimeSeriesPlotter {
         //frame.getContentPane().add(new ChartPanel(chart3));
         frame.pack();
         frame.setVisible(true);
-    }    
+    }
 
-    private JFreeChart createTimeSeriesChart(String title, TimeSeries series) {
+    public static ChartPanel plotTimeSeries_3D_CapitalFlow(List<Timestamp> timestamps,
+                                         List<Double> values,List<Double> values2,
+                                         String TradeID,String ShowItem,String ShowItem2) {
+        // Create a time series
+        TimeSeries series = new TimeSeries(ShowItem);
+        TimeSeries series2= new TimeSeries("Price");
+
+        for (int i = 0; i < timestamps.size(); i++) {
+            series.add(new Second(timestamps.get(i)), values.get(i));
+            series2.add(new Second(timestamps.get(i)), values2.get(i));
+        }
+
+        // Create a dataset
         TimeSeriesCollection dataset = new TimeSeriesCollection();
+        TimeSeriesCollection dataset2= new TimeSeriesCollection();
+
         dataset.addSeries(series);
+        dataset2.addSeries(series2);
+        // Create the chart
+        JFreeChart chart = ChartFactory.createTimeSeriesChart(
+                TradeID+ ":"+ ShowItem+  " vs "+ ShowItem2,    // Chart title
+                "Date",                 // X-Axis Label
+                ShowItem,                // Y-Axis Label
+                dataset,                // Dataset
+                true,                   // Show legend
+                true,                   // Use tooltips
+                false                   // Configure chart to generate URLs?
+        );
+        NumberAxis axis2 = new NumberAxis(ShowItem2);
+
+        // Customize the plot
+        XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(true, false);
+        XYPlot plot  = (XYPlot) chart.getPlot();
+        plot.setOrientation(PlotOrientation.VERTICAL);
+        plot.setRangeAxis(1, axis2);
+        plot.setDataset(1, dataset2);
+        plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        //plot.setRenderer(renderer);
+        plot.setRenderer(1, renderer2);
+        ChartPanel chartp = new ChartPanel(chart);
+        return chartp;
+    }
+
+    public static ChartPanel plotTimeSeries_3D_Corr(List<Timestamp> timestamps,
+                                         List<Double> values2,List<Double> values3,
+                                         String TradeID,String ShowItem2,String ShowItem3) {
+        // Create a time series
+        TimeSeries series2= new TimeSeries("Price");
+        TimeSeries series3= new TimeSeries("Jing_Corr");
+
+        for (int i = 0; i < timestamps.size(); i++) {
+            series2.add(new Second(timestamps.get(i)), values2.get(i));
+            series3.add(new Second(timestamps.get(i)), values3.get(i));
+        }
+
+        // Create a dataset
+        TimeSeriesCollection dataset2= new TimeSeriesCollection();
+        TimeSeriesCollection dataset3= new TimeSeriesCollection();
+        dataset2.addSeries(series2);
+        dataset3.addSeries(series3);
 
         JFreeChart chart = ChartFactory.createTimeSeriesChart(
-                title,                 // Chart title
-                "Date",                // X-axis label
-                "Value",               // Y-axis label
-                dataset,               // Dataset
-                false,                 // Show legend
-                true,                  // Tooltips
-                false                  // URLs
+                TradeID+ ":"+ ShowItem3+  " vs "+ ShowItem2,    // Chart title
+                "Date",                 // X-Axis Label
+                ShowItem3,                // Y-Axis Label
+                dataset3,                // Dataset
+                true,                   // Show legend
+                true,                   // Use tooltips
+                false                   // Configure chart to generate URLs?
         );
 
-        // Customize the plot (optional)
-        XYPlot plot = chart.getXYPlot();
-        DateAxis axis = (DateAxis) plot.getDomainAxis();
-        axis.setDateFormatOverride(new SimpleDateFormat("HH:mm:ss"));
-
-        return chart;
+        NumberAxis axis2 = new NumberAxis(ShowItem2);
+        // Customize the plot
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        XYPlot plot  = (XYPlot) chart.getPlot();
+        plot.setOrientation(PlotOrientation.VERTICAL);
+        plot.setRangeAxis(1, axis2);
+        plot.setDataset(1, dataset2);
+        plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
+        plot.setRenderer(1, renderer2);
+        ChartPanel chartp = new ChartPanel(chart);
+        return chartp;
     }
-    
 }
