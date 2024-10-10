@@ -26,6 +26,8 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 
 public class AnalysisPanel extends javax.swing.JPanel {
@@ -152,6 +154,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
         //右键菜单
         table0.setComponentPopupMenu(createRightClickPNLMenu());
+        table1.setComponentPopupMenu(createRightClickSCMenuIII());        
         table2.setComponentPopupMenu(createRightClickSCMenu());
         table4.setComponentPopupMenu(createRightClickSCMenuII());
     }
@@ -438,23 +441,25 @@ public class AnalysisPanel extends javax.swing.JPanel {
         //        " where Asset = '" + Asset + "' and Date>'2020-01-01'";
         //System.out.println(query);
         //ResultSet resultSet = this.conn.Query(query);
-        String[] date = new String[8];
+        String[] date = new String[10];
         Vector<ResultSet> ResultAGG = new Vector<>();
-        date[0] = "2024-09-23";//currentDate ;//.minusDays(7);
-        date[1] = "2024-09-15";
-        date[2] = "2024-09-01";
-        date[3] = "2024-08-01";        
-        date[4] = "2024-07-01";        
-        date[5] = "2024-06-01"; 
-        date[6] = "2024-05-01";        
-        date[7] = "2024-04-01";         
+        date[0] = "2024-10-07";//currentDate ;//.minusDays(7);
+        date[1] = "2024-09-30";//currentDate ;//.minusDays(7);
+        date[2] = "2024-09-23";//currentDate ;//.minusDays(7);
+        date[3] = "2024-09-15";
+        date[4] = "2024-09-01";
+        date[5] = "2024-08-01";        
+        date[6] = "2024-07-01";        
+        date[7] = "2024-06-01"; 
+        date[8] = "2024-05-01";        
+        date[9] = "2024-04-01";         
               
-        for (int i =0;i<=7;i++){
+        for (int i =0;i<=9;i++){
             ResultSet tmpResult = ExtractHistData(Asset,date[i]);
             ResultAGG.add(tmpResult);
         }
         //ResultSet resultSet = ExtractHistData(Asset,date[0]);
-        for (int j = 1;j<=8;j++){
+        for (int j = 1;j<=9;j++){
             ResultSet tmpResult = ResultAGG.get(j-1);
             if (tmpResult == null)
                 return;
@@ -635,6 +640,38 @@ public class AnalysisPanel extends javax.swing.JPanel {
         rightClickMenu.add(PlotItem);
         return rightClickMenu;
     }
+
+    private JPopupMenu createRightClickSCMenuIII() {
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem PlotItem   = new JMenuItem("品种排行");
+
+        //PlotItem.addActionListener(new ActionListener() {
+        //    public void actionPerformed(ActionEvent e) {
+        table1.addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                int row        = table1.getSelectedRow();
+                String Asset   = (String) table1.getValueAt(row, 0);
+                SwingUtilities.invokeLater(() -> {
+                    panel_CapitalFlow.removeAll();
+                    panel_Corr.removeAll();
+                    TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
+                    String ShowItem0 = "OI";
+                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem0,conn);
+                    if (chartPanels.size()>0){
+                        panel_CapitalFlow.add(chartPanels.get(0));
+                        panel_Corr.add(chartPanels.get(1));
+                    }
+                    parentFrame.setVisible(true);
+                    //TDL.plotmarkcap(dbSchema,Asset,ShowItem[0],conn);
+            });
+
+            }
+        });
+        rightClickMenu.add(PlotItem);
+        return rightClickMenu;
+    }
+
 
     private void showEmbeddedTable(String Asset) {
         LoadPnlScData(Asset);
