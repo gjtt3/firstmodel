@@ -257,7 +257,7 @@ public class TimeSeriesPlotter {
                                          String TradeID,String ShowItem,String ShowItem2) {
         // Create a time series
         TimeSeries series = new TimeSeries(ShowItem);
-        TimeSeries series2= new TimeSeries("Price");
+        TimeSeries series2= new TimeSeries(ShowItem2);
 
         for (int i = 0; i < timestamps.size(); i++) {
             series.add(new Second(timestamps.get(i)), values.get(i));
@@ -298,27 +298,27 @@ public class TimeSeriesPlotter {
 
     public static ChartPanel plotTimeSeries_3D_Corr(List<Timestamp> timestamps,
                                          List<Double> values2,List<Double> values3,
-                                         String TradeID,String ShowItem2,String ShowItem3) {
+                                         String TradeID,String ShowItem1,String ShowItem2) {
         // Create a time series
-        TimeSeries series2= new TimeSeries("Price");
-        TimeSeries series3= new TimeSeries("Jing_Corr");
+        TimeSeries series1= new TimeSeries(ShowItem1);
+        TimeSeries series2= new TimeSeries(ShowItem2);
 
         for (int i = 0; i < timestamps.size(); i++) {
-            series2.add(new Second(timestamps.get(i)), values2.get(i));
-            series3.add(new Second(timestamps.get(i)), values3.get(i));
+            series1.add(new Second(timestamps.get(i)), values2.get(i));
+            series2.add(new Second(timestamps.get(i)), values3.get(i));
         }
 
         // Create a dataset
+        TimeSeriesCollection dataset1= new TimeSeriesCollection();
         TimeSeriesCollection dataset2= new TimeSeriesCollection();
-        TimeSeriesCollection dataset3= new TimeSeriesCollection();
+        dataset1.addSeries(series1);
         dataset2.addSeries(series2);
-        dataset3.addSeries(series3);
 
         JFreeChart chart = ChartFactory.createTimeSeriesChart(
-                TradeID+ ":"+ ShowItem3+  " vs "+ ShowItem2,    // Chart title
+                TradeID+ ":"+ ShowItem1+  " vs "+ ShowItem2,    // Chart title
                 "Date",                 // X-Axis Label
-                ShowItem3,                // Y-Axis Label
-                dataset3,                // Dataset
+                ShowItem1,                // Y-Axis Label
+                dataset1,                // Dataset
                 true,                   // Show legend
                 true,                   // Use tooltips
                 false                   // Configure chart to generate URLs?

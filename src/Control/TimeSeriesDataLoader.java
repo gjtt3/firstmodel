@@ -145,5 +145,48 @@ public class TimeSeriesDataLoader {
         return chartPanels;
     }
 
+    
+    public List<ChartPanel> plotspread_ChartPanel(String Schema, String Asset1,String Asset2, String ShowItem, MysqlConnection conn) {
+        List<ChartPanel> chartPanels = new ArrayList<>();
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        List<Double> values2= new ArrayList<>();
+        List<Double> values3= new ArrayList<>();
+        String ShowItem0 = ShowItem;
+        if (ShowItem=="CapitalFlow"){
+            ShowItem0 = "dOI*Price as CapitalFlow";
+        }
+        String query = "SELECT date,comp,indicator1,indicator2 "
+                + " FROM "+ Schema +".markcap_2d where asset1='"+Asset1
+                +"' and asset2 ='"+Asset2+"' ORDER BY date";
+        String ShowItem1 = "Comp";
+        String ShowItem2 = "Ind-Spread";
+        String ShowItem3 = "Ind-Spread";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        String Spread = Asset1 + " - " + Asset2; 
+        if (resultSet == null)
+            return chartPanels;
+        try {
+            while (resultSet.next()) {
+                Timestamp timestamp = resultSet.getTimestamp("Date");
+                double value = resultSet.getDouble(ShowItem1);
+                double value2= resultSet.getDouble("indicator1"); 
+                double value3= resultSet.getDouble("indicator2");                
+                timestamps.add(timestamp);
+                values.add(value);
+                values2.add(value2-value3);   
+                values3.add(value2-value3);                
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        chartPanels.add(TimeSeriesPlotter.plotTimeSeries_3D_CapitalFlow(timestamps, values,values2,Spread,ShowItem1,ShowItem2));
+        chartPanels.add(TimeSeriesPlotter.plotTimeSeries_3D_Corr(timestamps,values,values3,Asset1,ShowItem1,ShowItem3));
+        return chartPanels;
+    }
+
 }
 

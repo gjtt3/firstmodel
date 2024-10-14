@@ -10,6 +10,7 @@ public class AstriaFrame extends JFrame {
     private DaliyPnlPanel daliyPnlPanel;
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
+    private StrategyPanel strategyanalysis;
 
     private MysqlConnection conn;
 
@@ -48,6 +49,12 @@ public class AstriaFrame extends JFrame {
         add(tabbedPane);
 
 
+        strategyanalysis= new StrategyPanel(this);
+        tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
+        tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
+        add(tabbedPane);
+
+
         //Frame关闭事件             
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
@@ -66,6 +73,7 @@ public class AstriaFrame extends JFrame {
         senarioPanel.InitUI();
         daliyPnlPanel.InitUI();
         marketanalysis.InitUI();        
+        strategyanalysis.InitUI();                
     }
 
     private void InitData(){
@@ -81,6 +89,9 @@ public class AstriaFrame extends JFrame {
 
         marketanalysis.SetConn(this.conn);
         marketanalysis.InitData();
+
+        strategyanalysis.SetConn(this.conn);
+        strategyanalysis.InitData();
 
 
     }
