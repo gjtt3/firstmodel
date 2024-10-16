@@ -105,7 +105,7 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries_3D(timestamps, values,values2,values3,Asset,ShowItem,ShowItem2,ShowItem3);
     }
 
-    public List<ChartPanel> plotmarkcap_ChartPanel(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
+    public List<ChartPanel> plotmarkcap_ChartPanel(String Schema, String Asset, String ShowItem, String StartDate,MysqlConnection conn) {
         List<ChartPanel> chartPanels = new ArrayList<>();
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
@@ -117,6 +117,7 @@ public class TimeSeriesDataLoader {
         }
         String query = "SELECT Date,Price,Jing_Corr,"+ShowItem0
                 + " FROM "+ Schema +".markcap2 where Asset='"+Asset
+                + "' and Date>='"+StartDate
                 +"' ORDER BY Date";
         String ShowItem2 = "Price";
         String ShowItem3 = "Jing_Corr";

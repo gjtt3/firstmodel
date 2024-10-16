@@ -37,6 +37,8 @@ public class AnalysisPanel extends javax.swing.JPanel {
     private JComboBox accountCmb;
     private JTextField stField;
     private JTextField etField;
+    private JTextField dateField;
+
 
     private JPanel panel_CapitalFlow;
     private JPanel panel_Corr;
@@ -82,6 +84,9 @@ public class AnalysisPanel extends javax.swing.JPanel {
         userCmb.setSize(200,20);
         InitUserCmb();
 
+        JLabel datelable = new JLabel("日期:");
+        dateField = new JTextField(18);
+
         JLabel accountlable = new JLabel("账户:");
         accountCmb = new JComboBox();
         accountCmb.setSize(200,20);
@@ -92,6 +97,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         inputPanel.add(accountlable);
         inputPanel.add(accountCmb);
         inputPanel.add(loadButton);
+        inputPanel.add(dateField);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
         add(inputPanel);
@@ -162,6 +168,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
     public void InitData(){
         GetMaxDate();
         InitAccountCmb();
+        dateField.setText(currentDate);
         stField.setText(currentDate);
         etField.setText(currentDate);
         AssetSummary();
@@ -586,6 +593,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
         PlotItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
+                String StartDate = dateField.getText().toString();
                 int row    = table2.getSelectedRow();
                 int column = table2.getSelectedColumn();
                 String Asset   = (String) table2.getValueAt(row, 0);
@@ -612,7 +620,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     panel_CapitalFlow.removeAll();
                     panel_Corr.removeAll();
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem[0],conn);
+                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem[0],StartDate,conn);
                     if (chartPanels.size()>0){
                         panel_CapitalFlow.add(chartPanels.get(0));
                         panel_Corr.add(chartPanels.get(1));
@@ -650,6 +658,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         table1.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
+                String StartDate = dateField.getText().toString();
                 int row        = table1.getSelectedRow();
                 String Asset   = (String) table1.getValueAt(row, 0);
                 SwingUtilities.invokeLater(() -> {
@@ -657,7 +666,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     panel_Corr.removeAll();
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
                     String ShowItem0 = "OI";
-                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem0,conn);
+                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem0,StartDate,conn);
                     if (chartPanels.size()>0){
                         panel_CapitalFlow.add(chartPanels.get(0));
                         panel_Corr.add(chartPanels.get(1));

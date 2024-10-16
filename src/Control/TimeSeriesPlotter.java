@@ -19,7 +19,9 @@ import java.text.SimpleDateFormat;
 import java.util.List;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Stroke;
 import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.data.xy.XYSeries;
@@ -328,10 +330,19 @@ public class TimeSeriesPlotter {
         // Customize the plot
         XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
         XYPlot plot  = (XYPlot) chart.getPlot();
+        Stroke dashed = new BasicStroke(
+            2.0f,                      // Line width
+            BasicStroke.CAP_BUTT,      // End-cap style
+            BasicStroke.JOIN_BEVEL,    // Join style
+            0.0f,                      // Miter limit
+            new float[]{10.0f, 6.0f},  // Dash pattern
+            0.0f                       // Dash phase
+        );
         plot.setOrientation(PlotOrientation.VERTICAL);
         plot.setRangeAxis(1, axis2);
         plot.setDataset(1, dataset2);
         plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
+        plot.getRenderer().setSeriesStroke(0, dashed);
         plot.setRenderer(1, renderer2);
         ChartPanel chartp = new ChartPanel(chart);
         return chartp;

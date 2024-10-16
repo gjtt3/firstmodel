@@ -54,6 +54,7 @@ public class StrategyPanel extends javax.swing.JPanel {
     private MysqlConnection conn;
     private List<String> listAccounts;
     private JFrame parentFrame;
+    private String StartDate;
 
     public StrategyPanel(JFrame frame) {
         parentFrame = frame;
@@ -70,7 +71,7 @@ public class StrategyPanel extends javax.swing.JPanel {
         constraints.fill=GridBagConstraints.BOTH;    //组件填充显示区域
         constraints.weightx=0.0;    //恢复默认值
         constraints.gridwidth = GridBagConstraints.REMAINDER;    //结束行
-
+        StartDate = "2020-01-01";
         //添加输入框、按钮
         JLabel stlable = new JLabel("Start:");
         stField = new JTextField(18);
@@ -649,7 +650,7 @@ public class StrategyPanel extends javax.swing.JPanel {
                     panel_Corr.removeAll();
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
                     String ShowItem0 = "OI";
-                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem0,conn);
+                    List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem0,StartDate,conn);
                     if (chartPanels.size()>0){
                         panel_CapitalFlow.add(chartPanels.get(0));
                         panel_Corr.add(chartPanels.get(1));
