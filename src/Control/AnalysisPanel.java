@@ -658,7 +658,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         table1.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                String StartDate = dateField.getText().toString();
+                String StartDate = "2020-01-01"; //dateField.getText().toString();
                 int row        = table1.getSelectedRow();
                 String Asset   = (String) table1.getValueAt(row, 0);
                 SwingUtilities.invokeLater(() -> {
