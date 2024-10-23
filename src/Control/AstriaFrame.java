@@ -11,7 +11,7 @@ public class AstriaFrame extends JFrame {
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
     private StrategyPanel strategyanalysis;
-
+    private BookPanel bookPanel;
     private MysqlConnection conn;
 
     public AstriaFrame() {
@@ -45,15 +45,18 @@ public class AstriaFrame extends JFrame {
         
         marketanalysis= new AnalysisPanel(this);
         tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
-        tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
+        tabbedPane.setMnemonicAt(4,KeyEvent.VK_5);
         add(tabbedPane);
-
 
         strategyanalysis= new StrategyPanel(this);
         tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
-        tabbedPane.setMnemonicAt(4,KeyEvent.VK_3);
+        tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
         add(tabbedPane);
 
+        bookPanel= new BookPanel(this);
+        tabbedPane.addTab("交易簿记",null,bookPanel,"交易簿记");
+        tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
+        add(tabbedPane);
 
         //Frame关闭事件             
         addWindowListener(new WindowAdapter() {
@@ -73,7 +76,8 @@ public class AstriaFrame extends JFrame {
         senarioPanel.InitUI();
         daliyPnlPanel.InitUI();
         marketanalysis.InitUI();        
-        strategyanalysis.InitUI();                
+        strategyanalysis.InitUI();
+        bookPanel.InitUI();
     }
 
     private void InitData(){
@@ -93,7 +97,8 @@ public class AstriaFrame extends JFrame {
         strategyanalysis.SetConn(this.conn);
         strategyanalysis.InitData();
 
-
+        bookPanel.SetConn(this.conn);
+        bookPanel.InitData();
     }
 
 

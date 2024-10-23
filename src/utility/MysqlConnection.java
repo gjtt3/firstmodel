@@ -81,7 +81,7 @@ public class MysqlConnection {
             System.out.println(e.getMessage());
             dbConn = null;
             getConnection();
-            return Update(updateSql);
+            return false;
         }
     }
 
