@@ -159,7 +159,7 @@ public class TimeSeriesPlotter {
         plot.setRangeAxis(1, axis2);
         plot.setDataset(1, dataset2);
         plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
-        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         //plot.setRenderer(renderer);
         plot.setRenderer(1, renderer2);
 
@@ -215,7 +215,7 @@ public class TimeSeriesPlotter {
         plot.setRangeAxis(1, axis2);
         plot.setDataset(1, dataset2);
         plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
-        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         //plot.setRenderer(renderer);
         plot.setRenderer(1, renderer2);
 
@@ -291,7 +291,7 @@ public class TimeSeriesPlotter {
         plot.setRangeAxis(1, axis2);
         plot.setDataset(1, dataset2);
         plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
-        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         //plot.setRenderer(renderer);
         plot.setRenderer(1, renderer2);
         ChartPanel chartp = new ChartPanel(chart);
@@ -328,7 +328,7 @@ public class TimeSeriesPlotter {
 
         NumberAxis axis2 = new NumberAxis(ShowItem2);
         // Customize the plot
-        XYItemRenderer renderer2 = new XYLineAndShapeRenderer();
+        XYItemRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         XYPlot plot  = (XYPlot) chart.getPlot();
         Stroke dashed = new BasicStroke(
             2.0f,                      // Line width
