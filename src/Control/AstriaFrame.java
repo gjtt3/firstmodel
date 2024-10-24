@@ -13,27 +13,30 @@ public class AstriaFrame extends JFrame {
     private StrategyPanel strategyanalysis;
     private BookPanel bookPanel;
     private MysqlConnection conn;
+    private String user_role;
 
-    public AstriaFrame() {
-       InitUI();
-       InitPanel();
-       InitData();
+    public AstriaFrame(MysqlConnection conn,String user_role) {
+        this.conn = conn;
+        this.user_role = user_role;
+        InitUI();
+        InitPanel();
+        InitData();
     }
 
     private void InitUI() {
         setTitle("Astria_V1.0.1.0");
         JTabbedPane tabbedPane=new JTabbedPane();
 
-        pnlPanel = new PnlPanel(this);
+        pnlPanel = new PnlPanel(this, this.user_role);
         tabbedPane.addTab("持仓损益风险报告",null, pnlPanel,"持仓损益风险报告");
         tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
         
-        senarioPanel = new SenarioPanel(this);
+        senarioPanel = new SenarioPanel(this, this.user_role);
         tabbedPane.addTab("持仓损益场景分析",null,senarioPanel,"持仓损益场景分析");
         tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
         add(tabbedPane);
         
-        daliyPnlPanel= new DaliyPnlPanel(this);
+        daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
         tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
         tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
         add(tabbedPane);
@@ -43,17 +46,17 @@ public class AstriaFrame extends JFrame {
         tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
         add(tabbedPane);
         
-        marketanalysis= new AnalysisPanel(this);
+        marketanalysis= new AnalysisPanel(this, this.user_role);
         tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
         tabbedPane.setMnemonicAt(4,KeyEvent.VK_5);
         add(tabbedPane);
 
-        strategyanalysis= new StrategyPanel(this);
+        strategyanalysis= new StrategyPanel(this, this.user_role);
         tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
         tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
         add(tabbedPane);
 
-        bookPanel= new BookPanel(this);
+        bookPanel= new BookPanel(this, this.user_role);
         tabbedPane.addTab("交易簿记",null,bookPanel,"交易簿记");
         tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
         add(tabbedPane);
@@ -81,7 +84,6 @@ public class AstriaFrame extends JFrame {
     }
 
     private void InitData(){
-        this.conn = new MysqlConnection();
         pnlPanel.SetConn(this.conn);
         pnlPanel.InitData();
 
@@ -100,7 +102,4 @@ public class AstriaFrame extends JFrame {
         bookPanel.SetConn(this.conn);
         bookPanel.InitData();
     }
-
-
-
 }

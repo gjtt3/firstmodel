@@ -47,9 +47,11 @@ public class SenarioPanel extends javax.swing.JPanel {
     private MysqlConnection conn;
     private List<String> listAccounts;
     private JFrame parentFrame;
+    private String user_role;
 
-    public SenarioPanel(JFrame frame) {
+    public SenarioPanel(JFrame frame,String user_role) {
         parentFrame = frame;
+        this.user_role = user_role;
     }
 
     public void SetConn(MysqlConnection conn) {
@@ -163,8 +165,9 @@ public class SenarioPanel extends javax.swing.JPanel {
     }
 
     private void  InitUserCmb(){
-        for (int i = 0; i < ConfigManager.GetConfigManager().userList.size(); i++){
-            userCmb.addItem(ConfigManager.GetConfigManager().userList.get(i));
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role);
+        for (int i = 0; i < userList.size(); i++){
+            userCmb.addItem(userList.get(i));
         }
         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
         userCmb.addItemListener(new ItemListener(){

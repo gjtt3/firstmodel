@@ -72,10 +72,11 @@ public class BookPanel extends JPanel {
     private List<String> listParentTradeID;
     private MysqlConnection conn;
     private JFrame parentFrame;
-    private String loginUser;
+    private String user_role;
 
-    public BookPanel(JFrame frame) {
+    public BookPanel(JFrame frame,String user_role) {
         parentFrame = frame;
+        this.user_role = user_role;
     }
 
     public void SetConn(MysqlConnection conn) {
@@ -132,14 +133,14 @@ public class BookPanel extends JPanel {
         JScrollPane scrollPanel01 = new JScrollPane(tableFutureTrade);
         constraints.weighty=1;
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
-        constraints.weightx=0.3;
+        constraints.weightx=0.6;
         MakePanel(scrollPanel01,this,gbaglayout,constraints);
 
-        JPanel bookPanel = new JPanel(new GridLayout(2,2,10,10));
+        JPanel bookPanel = new JPanel(new GridLayout(1,2,10,10));
         //JPanel bookPanel = new JPanel();
         constraints.gridwidth=1;
         MakeJPanel(bookPanel,this,gbaglayout,constraints);
-        constraints.gridwidth=1;
+        constraints.weightx=0.4;
         InitBookPanel(bookPanel);
         //右键菜单
         tableFutureTrade.setComponentPopupMenu(createRightClickMenu());
@@ -158,8 +159,9 @@ public class BookPanel extends JPanel {
     }
 
     private void  InitUserCmb(){
-        for (int i = 0; i < ConfigManager.GetConfigManager().bookingUserList.size(); i++){
-            userCmb.addItem(ConfigManager.GetConfigManager().bookingUserList.get(i));
+        List<String> userBookList = ConfigManager.GetConfigManager().getBookUserList(this.user_role);
+        for (int i = 0; i < userBookList.size(); i++){
+            userCmb.addItem(userBookList.get(i));
         }
         dbSchema = ConfigManager.GetConfigManager().bookingUserMap.get(userCmb.getSelectedItem().toString());
         userCmb.addItemListener(new ItemListener(){
@@ -180,8 +182,9 @@ public class BookPanel extends JPanel {
     }
 
     private void InitbookUserCmb(){
-        for (int i = 0; i < ConfigManager.GetConfigManager().bookingUserList.size(); i++){
-            bookUserCmb.addItem(ConfigManager.GetConfigManager().bookingUserList.get(i));
+        List<String> userBookList = ConfigManager.GetConfigManager().getBookUserList(this.user_role);
+        for (int i = 0; i < userBookList.size(); i++){
+            bookUserCmb.addItem(userBookList.get(i));
         }
         dbBookSchema = ConfigManager.GetConfigManager().bookingUserMap.get(bookUserCmb.getSelectedItem().toString());
         bookUserCmb.addItemListener(new ItemListener(){
@@ -192,7 +195,7 @@ public class BookPanel extends JPanel {
                         dbBookSchema = ConfigManager.GetConfigManager().bookingUserMap.get(bookUserCmb.getSelectedItem().toString());
                         InitbookAccountCmb();
                         InitParentTradeCmb();
-                        GenrateTradeID();
+                        GenrateTradeID(true);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -214,7 +217,7 @@ public class BookPanel extends JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        GenrateTradeID();
+                        GenrateTradeID(true);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -243,7 +246,7 @@ public class BookPanel extends JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        GenrateTradeID();
+                        GenrateTradeID(true);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -263,7 +266,7 @@ public class BookPanel extends JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
-                        GenrateTradeID();
+                        GenrateTradeID(true);
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -277,12 +280,8 @@ public class BookPanel extends JPanel {
         Panel panelContent = new Panel();
         panelContent.setBackground(Color.lightGray);
         Panel panelEmpty1 = new Panel();
-        Panel panelEmpty2 = new Panel();
-        Panel panelEmpty3 = new Panel();
         bookPanel.add(panelContent,BorderLayout.CENTER);
         bookPanel.add(panelEmpty1,BorderLayout.CENTER);
-        bookPanel.add(panelEmpty2,BorderLayout.CENTER);
-        bookPanel.add(panelEmpty3,BorderLayout.CENTER);
 
         GridBagLayout gbl=new GridBagLayout();
         GridBagConstraints gbc=new GridBagConstraints();
@@ -330,17 +329,17 @@ public class BookPanel extends JPanel {
         bookDateField.getDocument().addDocumentListener(new DocumentListener(){
             public void changedUpdate(DocumentEvent e){
                 System.out.println("Attribute Changed" + bookDateField.getText());
-                GenrateTradeID();
+                GenrateTradeID(true);
             }
 
             public void insertUpdate(DocumentEvent e){
                 System.out.println("Text Inserted:" + bookDateField.getText());
-                GenrateTradeID();
+                GenrateTradeID(false);
             }
 
             public void removeUpdate(DocumentEvent e){
                 System.out.println("Text removed:" + bookDateField.getText());
-                GenrateTradeID();
+                GenrateTradeID(true);
             }
         });
         Add_Component(panelContent,gbl,bookDateField,gbc,5,1,1,1,0,0);
@@ -498,7 +497,7 @@ public class BookPanel extends JPanel {
 
     private int GetTradeCount(String account, String date){
         int count = 1;
-        String query   = "SELECT count(*) as count FROM "+ dbBookSchema +".booktest where account = '"+ account +"' and  left(date,10) = '"+ date +"';";
+        String query   = "SELECT count(*) as count FROM "+ dbBookSchema +".trade_future where account = '"+ account +"' and  left(date,10) = '"+ date +"';";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -525,7 +524,7 @@ public class BookPanel extends JPanel {
         String query = "";
         query   = "select client_id,account,parent_id,trade_id,date_format(date,'%Y-%m-%d') as date,\n" +
                 "strategy,instrument,b_s,price,lots,quantity,fee,premium_received_paid,remark,update_time \n" +
-                "from "+ dbSchema +".booktest where left(date,10) <= '" + date + "' and left(date,10) >= '"+ start +"' order by date";
+                "from "+ dbSchema +".trade_future where left(date,10) <= '" + date + "' and left(date,10) >= '"+ start +"' order by date";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -570,7 +569,9 @@ public class BookPanel extends JPanel {
         }
     }
 
-    private void GenrateTradeID(){
+    private void GenrateTradeID(Boolean flag){
+        if(!flag)
+            return;
         String strBookDate = bookDateField.getText().toString();
         DateFormat s2d = new SimpleDateFormat("yyyy-MM-dd");
         Date bookDate = null;
@@ -700,7 +701,7 @@ public class BookPanel extends JPanel {
             }
         }
 
-        String query = "replace into "+ dbBookSchema +".booktest \n" +
+        String query = "replace into "+ dbBookSchema +".trade_future \n" +
                 "(client_id,account,account_id,trade_id,trade_full_id,parent_id,date,strategy,instrument,b_s,price,\n" +
                 "lots,quantity,fee,premium_received_paid,trans_no,remark,creator,create_time,updater,update_time,deleted,tenant_id)\n" +
                 "values \n" +
@@ -708,14 +709,14 @@ public class BookPanel extends JPanel {
                 "'"+ tradeFullId_value +"','"+ parentId_value +"','"+ tradeDate_value +"',\n" +
                 "'"+ strategy_value +"','"+ instrument_value +"','"+ direction_value +"','"+ price_value +"',\n" +
                 "'"+ lots_value +"','"+ quantity_value +"','"+ fees_value +"','"+ paid_value +"',\n" +
-                "'0','"+ remark_value +"','"+ loginUser +"',now(),'"+ loginUser +"',\n" +
+                "'0','"+ remark_value +"','"+ user_role +"',now(),'"+ user_role +"',\n" +
                 "now(),0,'1')";
         System.out.println(query);
         Boolean result = this.conn.Update(query);
         if (result)
         {
             JOptionPane.showConfirmDialog(null, "提交成功！", "信息框", JOptionPane.DEFAULT_OPTION);
-            GenrateTradeID();
+            GenrateTradeID(true);
             LoadFutureTradingData();
         }
         else
@@ -805,7 +806,7 @@ public class BookPanel extends JPanel {
             }
         }
 
-        String query = "replace into "+ dbBookSchema +".booktest \n" +
+        String query = "replace into "+ dbBookSchema +".trade_future \n" +
                 "(client_id,account,account_id,trade_id,parent_id,date,strategy,instrument,b_s,price,\n" +
                 "lots,quantity,fee,premium_received_paid,trans_no,remark,creator,create_time,updater,update_time,deleted,tenant_id)\n" +
                 "values \n" +
@@ -813,13 +814,13 @@ public class BookPanel extends JPanel {
                 "'"+ parentId_value +"','"+ tradeDate_value +"',\n" +
                 "'"+ strategy_value +"','"+ instrument_value +"','"+ direction_value +"','"+ price_value +"',\n" +
                 "'"+ lots_value +"','"+ quantity_value +"','"+ fees_value +"','"+ paid_value +"',\n" +
-                "'0','"+ remark_value +"','"+ loginUser +"',now(),'"+ loginUser +"',\n" +
+                "'0','"+ remark_value +"','"+ user_role +"',now(),'"+ user_role +"',\n" +
                 "now(),0,'1')";
         System.out.println(query);
         Boolean result = this.conn.Update(query);
         if (result) {
             JOptionPane.showConfirmDialog(null, "提交成功！", "信息框", JOptionPane.DEFAULT_OPTION);
-            GenrateTradeID();
+            GenrateTradeID(true);
             LoadFutureTradingData();
         }
         else
@@ -895,7 +896,7 @@ public class BookPanel extends JPanel {
                 if (flag != 0)
                     return;
 
-                String deleteSql = "delete from "+ dbBookSchema +".booktest \n" +
+                String deleteSql = "delete from "+ dbBookSchema +".trade_future \n" +
                         "where client_id = '"+ client +"'\n" +
                         "and account = '"+ account +"'\n" +
                         "and trade_id = '"+ TradeID +"'\n" +
