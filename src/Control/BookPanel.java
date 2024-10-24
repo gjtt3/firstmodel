@@ -136,7 +136,7 @@ public class BookPanel extends JPanel {
         constraints.weightx=0.6;
         MakePanel(scrollPanel01,this,gbaglayout,constraints);
 
-        JPanel bookPanel = new JPanel(new GridLayout(1,2,10,10));
+        JPanel bookPanel = new JPanel(new GridLayout(1,1,10,10));
         //JPanel bookPanel = new JPanel();
         constraints.gridwidth=1;
         MakeJPanel(bookPanel,this,gbaglayout,constraints);
@@ -279,9 +279,9 @@ public class BookPanel extends JPanel {
     private void InitBookPanel(JPanel bookPanel){
         Panel panelContent = new Panel();
         panelContent.setBackground(Color.lightGray);
-        Panel panelEmpty1 = new Panel();
-        bookPanel.add(panelContent,BorderLayout.CENTER);
-        bookPanel.add(panelEmpty1,BorderLayout.CENTER);
+        //Panel panelEmpty1 = new Panel();
+        bookPanel.add(panelContent,BorderLayout.EAST);
+        //bookPanel.add(panelEmpty1,BorderLayout.CENTER);
 
         GridBagLayout gbl=new GridBagLayout();
         GridBagConstraints gbc=new GridBagConstraints();
