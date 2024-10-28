@@ -23,6 +23,8 @@ public class ConfigManager {
     public List<String> bookingUserParamList_YZ;
     public List<String> bookingDirectionList;
     public List<String> bookingStrategyList;
+
+    public String str_userConfig;
     public ConfigManager() {
         jdbcUrl = "jdbc:mysql://114.55.94.104:3306/fsp_uat";
         dbUserName = "root";
@@ -76,6 +78,8 @@ public class ConfigManager {
 
         bookingUserParamList_YZ= new ArrayList<>();
         bookingUserParamList_YZ.add("雨哲");
+
+        str_userConfig = "userconfig.txt";
     }
 
     public static ConfigManager GetConfigManager(){

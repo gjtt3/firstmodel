@@ -1,10 +1,12 @@
 package Control;
 
+import utility.ConfigManager;
 import utility.MysqlConnection;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.*;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -84,6 +86,14 @@ public class LoginFrame extends JFrame {
                 }
                 if(!user_role.isEmpty() || user_role == null){
                     AstriaFrame astria = new AstriaFrame(conn,user_role);
+                    try (BufferedWriter bw = new BufferedWriter(new FileWriter(ConfigManager.GetConfigManager().str_userConfig))) {
+                        bw.write(username);
+                        bw.newLine();
+                        bw.write(password);
+                    }catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+
                     mainFrame.dispose();
                 }else{
                     JOptionPane.showConfirmDialog(null, "用户名、密码错误！", "警示框", JOptionPane.DEFAULT_OPTION);
@@ -98,6 +108,29 @@ public class LoginFrame extends JFrame {
             }
         });
         mainContainer.add(buttonPanel, "South");
+
+        File file = new File(ConfigManager.GetConfigManager().str_userConfig);
+        String str_userName = "";
+        String str_password = "";
+        if(file.exists()){
+            try (BufferedReader br = new BufferedReader(new FileReader(ConfigManager.GetConfigManager().str_userConfig))) {
+                String line;
+                int count = 0;
+                while ((line = br.readLine()) != null) {
+                    System.out.println(line);
+                    if (count == 0) {
+                        str_userName = line;
+                    }else if (count == 1) {
+                        str_password = line;
+                    }
+                    count++;
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        txt_username.setText(str_userName);
+        txt_password.setText(str_password);
     }
 
     private void InitData(){
