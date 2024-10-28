@@ -6,6 +6,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.io.*;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -65,40 +67,7 @@ public class LoginFrame extends JFrame {
 
         login_btn.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent event){
-                String username = txt_username.getText();
-                String password = String.valueOf(txt_password.getPassword());
-                String query = "SELECT user_role FROM fsp_uat.astria_users where user_name = '"+ username +"' and user_pwd = '"+ password +"'";
-                System.out.println(query);
-                ResultSet resultSet = conn.Query(query);
-                if (resultSet == null){
-                    JOptionPane.showConfirmDialog(null, "用户名、密码错误！", "警示框", JOptionPane.DEFAULT_OPTION);
-                    return;
-                }
-                String user_role = "";
-                try{
-                    while (resultSet.next()) {
-                        user_role = resultSet.getString("user_role");
-                    }
-                }catch(SQLException e){
-                    System.out.println(e.getMessage());
-                }finally {
-                    conn.ReleaseStatement();
-                }
-                if(!user_role.isEmpty() || user_role == null){
-                    AstriaFrame astria = new AstriaFrame(conn,user_role);
-                    try (BufferedWriter bw = new BufferedWriter(new FileWriter(ConfigManager.GetConfigManager().str_userConfig))) {
-                        bw.write(username);
-                        bw.newLine();
-                        bw.write(password);
-                    }catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-
-                    mainFrame.dispose();
-                }else{
-                    JOptionPane.showConfirmDialog(null, "用户名、密码错误！", "警示框", JOptionPane.DEFAULT_OPTION);
-                }
-
+                Login();
             }
         });
 
@@ -107,6 +76,23 @@ public class LoginFrame extends JFrame {
                 mainFrame.dispose();
             }
         });
+
+        txt_username.addKeyListener(new KeyAdapter(){
+            public void keyTyped(KeyEvent e){
+                if (e.getKeyChar() == KeyEvent.VK_ENTER){
+                    Login();
+                }
+            }
+        });
+
+        txt_password.addKeyListener(new KeyAdapter(){
+            public void keyTyped(KeyEvent e){
+                if (e.getKeyChar() == KeyEvent.VK_ENTER){
+                    Login();
+                }
+            }
+        });
+
         mainContainer.add(buttonPanel, "South");
 
         File file = new File(ConfigManager.GetConfigManager().str_userConfig);
@@ -135,5 +121,43 @@ public class LoginFrame extends JFrame {
 
     private void InitData(){
         this.conn = new MysqlConnection();
+    }
+
+    private void Login(){
+        login_btn.setEnabled(false);
+        String username = txt_username.getText();
+        String password = String.valueOf(txt_password.getPassword());
+        String query = "SELECT user_role FROM fsp_uat.astria_users where user_name = '"+ username +"' and user_pwd = '"+ password +"'";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null){
+            JOptionPane.showConfirmDialog(null, "用户名、密码错误！", "警示框", JOptionPane.DEFAULT_OPTION);
+            login_btn.setEnabled(true);
+            return;
+        }
+        String user_role = "";
+        try{
+            while (resultSet.next()) {
+                user_role = resultSet.getString("user_role");
+            }
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            conn.ReleaseStatement();
+        }
+        if(!user_role.isEmpty() || user_role == null){
+            AstriaFrame astria = new AstriaFrame(conn,user_role);
+            try (BufferedWriter bw = new BufferedWriter(new FileWriter(ConfigManager.GetConfigManager().str_userConfig))) {
+                bw.write(username);
+                bw.newLine();
+                bw.write(password);
+            }catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            mainFrame.dispose();
+        }else{
+            JOptionPane.showConfirmDialog(null, "用户名、密码错误！", "警示框", JOptionPane.DEFAULT_OPTION);
+            login_btn.setEnabled(true);
+        }
     }
 }
