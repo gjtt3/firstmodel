@@ -24,7 +24,7 @@ public class AstriaFrame extends JFrame {
     }
 
     private void InitUI() {
-        setTitle("Astria_V1.0.1.0");
+        setTitle("Astria_V1.0.5.0");
         JTabbedPane tabbedPane=new JTabbedPane();
 
         pnlPanel = new PnlPanel(this, this.user_role);
