@@ -41,24 +41,24 @@ public class AstriaFrame extends JFrame {
         tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
         add(tabbedPane);
         
-        cashFlowPanel= new JPanel(false);
-        tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
-        tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
-        add(tabbedPane);
+//        cashFlowPanel= new JPanel(false);
+//        tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
+//        tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
+//        add(tabbedPane);
         
         marketanalysis= new AnalysisPanel(this, this.user_role);
         tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
-        tabbedPane.setMnemonicAt(4,KeyEvent.VK_5);
+        tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
         add(tabbedPane);
 
         strategyanalysis= new StrategyPanel(this, this.user_role);
         tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
-        tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
+        tabbedPane.setMnemonicAt(4,KeyEvent.VK_5);
         add(tabbedPane);
 
         bookPanel= new BookPanel(this, this.user_role);
         tabbedPane.addTab("交易簿记",null,bookPanel,"交易簿记");
-        tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
+        tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
         add(tabbedPane);
 
         //Frame关闭事件             

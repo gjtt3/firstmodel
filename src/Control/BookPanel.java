@@ -671,10 +671,6 @@ public class BookPanel extends JPanel {
             error_msg = "无效的入场价";
         }
 
-        String direction_value = bookDirectionCmb.getSelectedItem().toString();
-        if (user_value.equals("LM"))
-            direction_value = ConfigManager.GetConfigManager().bookingDirectionMap.get(bookDirectionCmb.getSelectedItem().toString());
-
         if (bookDirectionCmb.getSelectedItem().toString().equals("卖"))
             double_direction_value = -1;
 
@@ -698,8 +694,14 @@ public class BookPanel extends JPanel {
         }
 
         String strategy_value = bookStrategyCmb.getSelectedItem().toString();
-        if (bookStrategyRadio.isSelected())
+        if (bookStrategyRadio.isSelected()){
+            user_value = "LM2";
             strategy_value = bookStrategyField.getText();
+        }
+
+        String direction_value = bookDirectionCmb.getSelectedItem().toString();
+        if (user_value.equals("LM"))
+            direction_value = ConfigManager.GetConfigManager().bookingDirectionMap.get(bookDirectionCmb.getSelectedItem().toString());
 
         String remark_value = bookRemarkField.getText();
         String parentId_value = bookParentTradeCmb.getSelectedItem().toString();

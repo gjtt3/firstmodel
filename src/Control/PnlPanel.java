@@ -163,7 +163,7 @@ public class PnlPanel extends JPanel {
     }
 
     private void  InitUserCmb(){
-        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role);
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,false);
         for (int i = 0; i < userList.size(); i++){
             userCmb.addItem(userList.get(i));
         }
