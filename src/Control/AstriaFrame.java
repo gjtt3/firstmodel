@@ -12,6 +12,7 @@ public class AstriaFrame extends JFrame {
     private JPanel cashFlowPanel;
     private StrategyPanel strategyanalysis;
     private BookPanel bookPanel;
+    private MMPanel mmpanel;
     private MysqlConnection conn;
     private String user_role;
 
@@ -52,7 +53,7 @@ public class AstriaFrame extends JFrame {
         add(tabbedPane);
 
         strategyanalysis= new StrategyPanel(this, this.user_role);
-        tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
+        tabbedPane.addTab("策略分析",null,strategyanalysis,"");
         tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
         add(tabbedPane);
 
@@ -61,6 +62,12 @@ public class AstriaFrame extends JFrame {
         tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
         add(tabbedPane);
 
+        mmpanel= new MMPanel(this, this.user_role);
+        tabbedPane.addTab("报价界面",null,mmpanel,"报价界面");
+        tabbedPane.setMnemonicAt(7,KeyEvent.VK_6);
+        add(tabbedPane);
+
+        
         //Frame关闭事件             
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
@@ -81,6 +88,7 @@ public class AstriaFrame extends JFrame {
         marketanalysis.InitUI();        
         strategyanalysis.InitUI();
         bookPanel.InitUI();
+        mmpanel.InitUI();
     }
 
     private void InitData(){
@@ -101,5 +109,9 @@ public class AstriaFrame extends JFrame {
 
         bookPanel.SetConn(this.conn);
         bookPanel.InitData();
+
+        mmpanel.SetConn(this.conn);
+        mmpanel.InitData();
+
     }
 }
