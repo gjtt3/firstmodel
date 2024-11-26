@@ -56,7 +56,7 @@ public class MMPanel extends javax.swing.JPanel {
     private JFrame parentFrame;
     private String StartDate;
     private String user_role;
-
+    // present spread option quotes
     public MMPanel(JFrame frame,String user_role) {
         parentFrame = frame;
         this.user_role = user_role;
