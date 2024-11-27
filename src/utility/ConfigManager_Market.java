@@ -21,10 +21,12 @@ public class ConfigManager_Market {
         dbUserMap = new HashMap<>();
         dbUserMap.put("绿盟", "fsp_uat");
         dbUserMap.put("雨哲", "fsp_uat2");
+        dbUserMap.put("清特", "fsp_uat3");
 
         userList = new ArrayList<>();
         userList.add("绿盟");
         userList.add("雨哲");
+        userList.add("清特");
     }
 
     public static ConfigManager_Market GetConfigManager(){

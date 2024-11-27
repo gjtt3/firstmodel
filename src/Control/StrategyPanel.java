@@ -34,9 +34,7 @@ public class StrategyPanel extends javax.swing.JPanel {
     private JButton loadButton;
     private JComboBox userCmb;
     private String dbSchema;
-    private JComboBox accountCmb;
-    private JTextField stField;
-    private JTextField etField;
+    private JTextField dateField;
 
     private JPanel panel_CapitalFlow;
     private JPanel panel_Corr;
@@ -52,7 +50,6 @@ public class StrategyPanel extends javax.swing.JPanel {
 
     private String currentDate;
     private MysqlConnection conn;
-    private List<String> listAccounts;
     private JFrame parentFrame;
     private String StartDate;
     private String user_role;
@@ -75,25 +72,18 @@ public class StrategyPanel extends javax.swing.JPanel {
         constraints.gridwidth = GridBagConstraints.REMAINDER;    //结束行
         StartDate = "2020-01-01";
         //添加输入框、按钮
-        JLabel stlable = new JLabel("Start:");
-        stField = new JTextField(18);
-        JLabel etlable = new JLabel("End:");
-        etField = new JTextField(18);
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
         JLabel userlable = new JLabel("用户:");
         userCmb = new JComboBox();
         userCmb.setSize(200,20);
         InitUserCmb();
-
-        JLabel accountlable = new JLabel("账户:");
-        accountCmb = new JComboBox();
-        accountCmb.setSize(200,20);
-        accountCmb.addItem("ALL");
+        JLabel datelable = new JLabel("日期:");
+        dateField = new JTextField(18);
         loadButton = new JButton("刷新场景分析");
         inputPanel.add(userlable);
         inputPanel.add(userCmb);
-        inputPanel.add(accountlable);
-        inputPanel.add(accountCmb);
+        inputPanel.add(datelable);
+        inputPanel.add(dateField);
         inputPanel.add(loadButton);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
@@ -104,7 +94,7 @@ public class StrategyPanel extends javax.swing.JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 AssetSummary();
-                AssetRanking(currentDate);
+                AssetRanking(false,"");
                 loadButton.setText("刷新场景分析");
                 loadButton.setEnabled(true);
             }
@@ -164,17 +154,15 @@ public class StrategyPanel extends javax.swing.JPanel {
 
     public void InitData(){
         GetMaxDate();
-        InitAccountCmb();
-        stField.setText(currentDate);
-        etField.setText(currentDate);
+        dateField.setText(currentDate);
         AssetSummary();
-        AssetRanking(currentDate);
+        AssetRanking(false,"");
         loadButton.setText("刷新场景分析");
         loadButton.setEnabled(true);
     }
 
     private void  InitUserCmb(){
-        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role);
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,true);
         for (int i = 0; i < userList.size(); i++){
             userCmb.addItem(userList.get(i));
         }
@@ -186,9 +174,8 @@ public class StrategyPanel extends javax.swing.JPanel {
                         System.out.println("选中" + event.getItem());
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
                         GetMaxDate();
-                        InitAccountCmb();
                         AssetSummary();
-                        AssetRanking(currentDate);
+                        AssetRanking(false,"");
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -196,31 +183,6 @@ public class StrategyPanel extends javax.swing.JPanel {
                 }
             }
         });
-    }
-
-    private void InitAccountCmb() {
-        accountCmb.removeAllItems();
-        GetAccount();
-        accountCmb.addItem("ALL");
-        for (int i = 0; i < listAccounts.size();i++){
-            accountCmb.addItem(listAccounts.get(i));
-        }
-
-        accountCmb.addItemListener(new ItemListener(){
-            public void itemStateChanged(ItemEvent event) {
-                switch (event.getStateChange()){
-                    case ItemEvent.SELECTED:
-                        System.out.println("选中" + event.getItem());
-                        AssetSummary();
-                        AssetRanking(currentDate);
-                        break;
-                    case ItemEvent.DESELECTED:
-                        //System.out.println("取消选中"+event.getItem());
-                        break;
-                }
-            }
-        });
-
     }
 
     //获取PNL表中最大日期
@@ -245,37 +207,16 @@ public class StrategyPanel extends javax.swing.JPanel {
         }
     }
 
-    private void GetAccount(){
-        listAccounts = new ArrayList<>();
-        String query   = " SELECT distinct Strategy FROM "+ dbSchema +".markcap_2D";
-        System.out.println(query);
-        ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        try{
-            while (resultSet.next()) {
-                listAccounts.add(resultSet.getString("Asset"));
-            }
-        }catch(SQLException e){
-            System.out.println(e.getMessage());
-        }finally {
-            this.conn.ReleaseStatement();
-        }
-    }
-
     //加载最新PNL数据
     private void AssetSummary(){
-        String account = accountCmb.getSelectedItem().toString();
-        System.out.println(account + " " + dbSchema);
+        String date = dateField.getText().toString();
+        System.out.println(dbSchema);
         String[] stringArray = {"策略", "品种1", "品种2", "策略指数","多空指数","价格1", "价格2", "多空指数1", "多空指数2", "相关性1", "相关性2","分位数1", "分位数2"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "strategy,asset1,asset2,comp,p_comp,price1,price2,indicator1*100,indicator2*100,jing_corr1,jing_corr2,p_jcorr1,p_jcorr2";
 
-        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap_2D where date >= '" + currentDate + "'";
-        //if(!account.equalsIgnoreCase("ALL")){
-        //    query += " and account = '" + account + "'";
-        //}
+        String query   = "SELECT "+columns+ " FROM "+ dbSchema +".markcap_2D where date >= '" + date + "'";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -321,12 +262,11 @@ public class StrategyPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL汇总数据
-    private void AssetRanking(String StartDate) {
-        String account = accountCmb.getSelectedItem().toString();
-        System.out.println(account + " " + dbSchema);
-//      String query = "SELECT DISTINCT Asset FROM "+ dbSchema +".markcap2";;
-        String StartDate_str = StartDate;//"2024-09-01";//currentDate;
-
+    private void AssetRanking(Boolean userDefineDate,String strDate) {
+        System.out.println(dbSchema);
+        String StartDate_str = dateField.getText().toString();
+        if(userDefineDate)
+            StartDate_str = strDate;
         String query  = "SELECT Asset, avg(Indicator)*100 as Indicator,avg(Jing_Corr) as mean_Jing, sum(dPrice) as dPrice,"+
                 " sum(dOI) as dOI,sum(Volume) as sum_Volume,sum(dOI)/avg(OI)*100 as pct_dOI,"+
                 " sum(dOI*Price) as CapFlow FROM "+ dbSchema +".markcap2 " +
@@ -351,8 +291,6 @@ public class StrategyPanel extends javax.swing.JPanel {
             }
             while (resultSet.next()) {
                 for (int i = 1; i <= columnCount; i++) {
-                    //row = new Object[2];
-                    //row[0] = rowIndex;
                     row[i-1] = resultSet.getObject(i);
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
                         row[i-1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i)));
@@ -372,8 +310,7 @@ public class StrategyPanel extends javax.swing.JPanel {
     }
 
     private ResultSet ExtractHistData(String Asset, String StartDate){
-        //SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
-        String StartDate_str = StartDate; //formatter.format(StartDate);
+        String StartDate_str = StartDate;
         String query  = "SELECT sum(dPrice) as dPrice,sum(dOI) as dOI,sum(Volume) as sum_Volume,"+
                 " avg(Jing_Corr) as avg_Jing_corr,avg(Lynn_Corr) as avg_Lynn_corr," +
                 " sum(dOI*Price) as sum_CapFlow"+
@@ -630,7 +567,7 @@ public class StrategyPanel extends javax.swing.JPanel {
             public void actionPerformed(ActionEvent e) {
                 int row    = table4.getSelectedRow();
                 String StartDate   = (String) table4.getValueAt(row, 0);
-                AssetRanking(StartDate);
+                AssetRanking(true,StartDate);
             }
         });
         rightClickMenu.add(PlotItem);
@@ -646,7 +583,9 @@ public class StrategyPanel extends javax.swing.JPanel {
         table1.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                int row        = table1.getSelectedRow();
+                int row = table1.getSelectedRow();
+                if (row<0 || row>=table1.getRowCount())
+                    return;
                 String Asset   = (String) table1.getValueAt(row, 0);
                 SwingUtilities.invokeLater(() -> {
                     panel_CapitalFlow.removeAll();

@@ -314,11 +314,28 @@ public class BookPanel extends JPanel {
                     bookAccountCmb.setEnabled(true);
                     bookAccountField.setEnabled(false);
                 }
+                GenrateTradeID(true);
             }
         });
         Add_Component(panelContent,gbl,bookAccountRadio,gbc,2,1,1,1,0,0);
 
         bookAccountField = new JTextField(18);
+        bookAccountField.getDocument().addDocumentListener(new DocumentListener(){
+            public void changedUpdate(DocumentEvent e){
+                System.out.println("Attribute Changed" + bookAccountField.getText());
+                GenrateTradeID(true);
+            }
+
+            public void insertUpdate(DocumentEvent e){
+                System.out.println("Text Inserted:" + bookAccountField.getText());
+                GenrateTradeID(true);
+            }
+
+            public void removeUpdate(DocumentEvent e){
+                System.out.println("Text removed:" + bookAccountField.getText());
+                GenrateTradeID(true);
+            }
+        });
         bookAccountField.setEnabled(false);
         Add_Component(panelContent,gbl,bookAccountField,gbc,3,1,1,1,0,0);
 
@@ -400,6 +417,7 @@ public class BookPanel extends JPanel {
                     bookStrategyCmb.setEnabled(true);
                     bookStrategyField.setEnabled(false);
                 }
+                GenrateTradeID(true);
             }
         });
         Add_Component(panelContent,gbl,bookStrategyRadio,gbc,2,5,1,1,0,0);
@@ -547,7 +565,7 @@ public class BookPanel extends JPanel {
                     if (resultSet.getObject(i) == null )
                         continue;
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
@@ -598,14 +616,21 @@ public class BookPanel extends JPanel {
             throw new RuntimeException(e);
         }
 
-        if(bookUserCmb.getSelectedItem().toString() == "绿盟"){
+        if(bookUserCmb.getSelectedItem().toString() == "绿盟" && !bookStrategyRadio.isSelected()){
             String parentid = bookParentTradeCmb.getSelectedItem().toString();
             strFullTrade = "Acc-" + parentid;
             trade_id = "Acc-" + parentid + "-" + strdate_lm;
-            if (!bookStrategyRadio.isSelected() && bookStrategyCmb.getSelectedItem().toString() == "hedge")
+            if (bookStrategyCmb.getSelectedItem().toString() == "hedge")
                 trade_id += "-hedge";
-            else if (!bookStrategyRadio.isSelected() && bookStrategyCmb.getSelectedItem().toString() == "settle")
+            else if (bookStrategyCmb.getSelectedItem().toString() == "settle")
                 trade_id += "-settleClose";
+        }else if(bookUserCmb.getSelectedItem().toString() == "绿盟" && bookStrategyRadio.isSelected()){
+            String straccount = "";
+            if (bookAccountRadio.isSelected())
+                straccount = bookAccountField.getText();
+            else
+                straccount = bookAccountCmb.getSelectedItem().toString();
+            trade_id = straccount + "-" + strdate_yz + "-" + GetTradeCount(straccount,strBookDate);
         }else if (bookUserCmb.getSelectedItem().toString() == "雨哲"){
             String straccount = "";
             if (bookAccountRadio.isSelected())
@@ -646,10 +671,6 @@ public class BookPanel extends JPanel {
             error_msg = "无效的入场价";
         }
 
-        String direction_value = bookDirectionCmb.getSelectedItem().toString();
-        if (user_value.equals("LM"))
-            direction_value = ConfigManager.GetConfigManager().bookingDirectionMap.get(bookDirectionCmb.getSelectedItem().toString());
-
         if (bookDirectionCmb.getSelectedItem().toString().equals("卖"))
             double_direction_value = -1;
 
@@ -658,8 +679,7 @@ public class BookPanel extends JPanel {
         }catch (NumberFormatException e){
             error_msg = "无效的手数";
         }
-        lots_value = double_direction_value * lots_value;
-        quantity_value = lots_value * multi_value;
+        quantity_value = double_direction_value * lots_value * multi_value;
 
         try{
             fees_value = Double.parseDouble(bookFeesField.getText());
@@ -674,8 +694,14 @@ public class BookPanel extends JPanel {
         }
 
         String strategy_value = bookStrategyCmb.getSelectedItem().toString();
-        if (bookStrategyRadio.isSelected())
+        if (bookStrategyRadio.isSelected()){
+            user_value = "LM2";
             strategy_value = bookStrategyField.getText();
+        }
+
+        String direction_value = bookDirectionCmb.getSelectedItem().toString();
+        if (user_value.equals("LM"))
+            direction_value = ConfigManager.GetConfigManager().bookingDirectionMap.get(bookDirectionCmb.getSelectedItem().toString());
 
         String remark_value = bookRemarkField.getText();
         String parentId_value = bookParentTradeCmb.getSelectedItem().toString();
@@ -763,8 +789,7 @@ public class BookPanel extends JPanel {
         }catch (NumberFormatException e){
             error_msg = "无效的手数";
         }
-        lots_value = double_direction_value * lots_value;
-        quantity_value = multi_value * lots_value;
+        quantity_value = double_direction_value * multi_value * lots_value;
 
         try{
             fees_value = Double.parseDouble(bookFeesField.getText());

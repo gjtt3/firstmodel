@@ -21,8 +21,13 @@ public class ConfigManager {
     public List<String> bookingUserParamList_LM;
     public List<String> userParamList_YZ;
     public List<String> bookingUserParamList_YZ;
+    public List<String> userParamList_QT;
+    public List<String> bookingUserParamList_QT;
+    public List<String> userParamList_Market;
     public List<String> bookingDirectionList;
     public List<String> bookingStrategyList;
+
+    public String str_userConfig;
     public ConfigManager() {
         jdbcUrl = "jdbc:mysql://114.55.94.104:3306/fsp_uat";
         dbUserName = "root";
@@ -31,11 +36,13 @@ public class ConfigManager {
         dbUserMap = new HashMap<>();
         dbUserMap.put("绿盟", "fsp_uat");
         dbUserMap.put("雨哲", "fsp_uat2");
+        dbUserMap.put("清特", "fsp_uat3");
         dbUserMap.put("市场", "fsp_uat3");
 
         bookingUserMap= new HashMap<>();
         bookingUserMap.put("绿盟", "fsp_uat");
         bookingUserMap.put("雨哲", "fsp_uat2");
+        bookingUserMap.put("清特", "fsp_uat3");
 
         bookingDirectionMap= new HashMap<>();
         bookingDirectionMap.put("买", "buy");
@@ -44,6 +51,7 @@ public class ConfigManager {
         userValueMap= new HashMap<>();
         userValueMap.put("绿盟", "LM");
         userValueMap.put("雨哲", "YZ");
+        userValueMap.put("清特", "QT");
 
         bookingDirectionList = new ArrayList<>();
         bookingDirectionList.add("买");
@@ -57,25 +65,35 @@ public class ConfigManager {
         userParamList_ALL =  new ArrayList<>();
         userParamList_ALL.add("绿盟");
         userParamList_ALL.add("雨哲");
-        userParamList_ALL.add("市场");
+        userParamList_ALL.add("清特");
 
         bookingUserParamList_ALL= new ArrayList<>();
         bookingUserParamList_ALL.add("绿盟");
         bookingUserParamList_ALL.add("雨哲");
+        bookingUserParamList_ALL.add("清特");
 
         userParamList_LM =  new ArrayList<>();
         userParamList_LM.add("绿盟");
-        userParamList_LM.add("市场");
 
         bookingUserParamList_LM= new ArrayList<>();
         bookingUserParamList_LM.add("绿盟");
 
         userParamList_YZ =  new ArrayList<>();
         userParamList_YZ.add("雨哲");
-        userParamList_YZ.add("市场");
 
         bookingUserParamList_YZ= new ArrayList<>();
         bookingUserParamList_YZ.add("雨哲");
+
+        userParamList_QT =  new ArrayList<>();
+        userParamList_QT.add("清特");
+
+        bookingUserParamList_QT= new ArrayList<>();
+        bookingUserParamList_QT.add("清特");
+
+        userParamList_Market= new ArrayList<>();
+        userParamList_Market.add("市场");
+
+        str_userConfig = "userconfig.txt";
     }
 
     public static ConfigManager GetConfigManager(){
@@ -85,13 +103,18 @@ public class ConfigManager {
         return configManager;
     }
 
-    public List<String> getUserList(String userRole){
+    public List<String> getUserList(String userRole,Boolean marketFlag){
+        if(marketFlag)
+            return userParamList_Market;
+
         if(userRole.equalsIgnoreCase("ALL"))
             return userParamList_ALL;
         else if(userRole.equalsIgnoreCase("LM"))
             return userParamList_LM;
         else if(userRole.equalsIgnoreCase("YZ"))
             return userParamList_YZ;
+        else if(userRole.equalsIgnoreCase("QT"))
+            return userParamList_QT;
         else
             return null;
     }
@@ -103,6 +126,8 @@ public class ConfigManager {
             return bookingUserParamList_LM;
         else if(userRole.equalsIgnoreCase("YZ"))
             return bookingUserParamList_YZ;
+        else if(userRole.equalsIgnoreCase("QT"))
+            return bookingUserParamList_QT;
         else
             return null;
     }
