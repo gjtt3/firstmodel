@@ -270,7 +270,7 @@ public class MMPanel extends javax.swing.JPanel {
         String[] stringArray = {"标的一", "标的二", "期权类别", "到期日","行权价","买价","卖价"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
-        String columns  = "c.leg1,c.leg2,c.option_type,c.maturity,c.strike,p.bid,p.ask";
+        String columns  = "c.leg1,c.leg2,c.option_type,p.expiry,p.strike,p.bid,p.ask";
 
         String query   = "SELECT "+columns+ " FROM market_maker.setup_spreadoption2d c "+
                         "JOIN market_maker.quote_spreadoption2d p ON c.quote_id = p.quote_id ORDER BY c.maturity";
