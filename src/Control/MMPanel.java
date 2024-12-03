@@ -111,7 +111,7 @@ public class MMPanel extends javax.swing.JPanel {
         String columns  = "c.leg1,c.leg2,c.w1,c.w2,c.option_type,DATE_FORMAT(p.expiry,'%Y-%m-%d') as expiry,p.marketspread,p.strike,ROUND(p.bid,2) as bid,ROUND(p.ask,2) as ask,DATE_FORMAT(p.validtill,'%Y-%m-%d %H:%i:%s') as validtill";
 
         String query   = "SELECT "+columns+ " FROM market_maker.setup_spreadoption2d c "+
-                        "JOIN market_maker.quote_spreadoption2d p ON c.quote_id = p.quote_id ORDER BY c.maturity";
+                "JOIN market_maker.quote_spreadoption2d p ON c.quote_id = p.quote_id ORDER BY c.maturity";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
