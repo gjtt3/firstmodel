@@ -1,0 +1,49 @@
+package Control;
+
+import utility.MysqlConnection;
+import javax.swing.*;
+import java.awt.event.*;
+
+public class QuotationFrame extends JFrame  {
+    private MMPanel mmpanel;
+    private MysqlConnection conn;
+
+    public QuotationFrame() {
+        this.conn = new MysqlConnection();
+        InitUI();
+        InitPanel();
+        InitData();
+    }
+
+    private void InitUI() {
+        setTitle("AstriaQuotation_V1.0.1.0");
+        JTabbedPane tabbedPane=new JTabbedPane();
+
+        mmpanel= new MMPanel(this, "ALL");
+        tabbedPane.addTab("报价界面",null,mmpanel,"报价界面");
+        tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
+        add(tabbedPane);
+
+        //Frame关闭事件
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                super.windowClosing(e);
+                conn.ReleaseConnection();
+            }
+
+        });
+        setBounds(200,100,1600,1200);    //设置容器大小
+        setVisible(true);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    private void InitPanel() {
+        mmpanel.InitUI();
+    }
+
+    private void InitData(){
+        mmpanel.SetConn(this.conn);
+        mmpanel.InitData();
+
+    }
+}
