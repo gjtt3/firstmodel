@@ -267,10 +267,10 @@ public class MMPanel extends javax.swing.JPanel {
     private void AssetSummary(){
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(account + " " + dbSchema);
-        String[] stringArray = {"标的一", "标的二", "期权类别", "到期日","入场价差","行权价","买价","卖价"};
+        String[] stringArray = {"标的一", "标的二", "期权类别", "到期日","入场价差","行权价","买价","卖价","报价有效期"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
-        String columns  = "c.leg1,c.leg2,c.option_type,p.expiry,p.marketspread,p.strike,p.bid,p.ask";
+        String columns  = "c.leg1,c.leg2,c.option_type,p.expiry,p.marketspread,p.strike,p.bid,p.ask,p.validtill";
 
         String query   = "SELECT "+columns+ " FROM market_maker.setup_spreadoption2d c "+
                         "JOIN market_maker.quote_spreadoption2d p ON c.quote_id = p.quote_id ORDER BY c.maturity";
