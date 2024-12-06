@@ -104,21 +104,11 @@ public class MMPanel extends javax.swing.JPanel {
     }
 
     //加载最新PNL数据
-<<<<<<< HEAD
-    private void AssetSummary(){
-        String account = accountCmb.getSelectedItem().toString();
-        System.out.println(account + " " + dbSchema);
-        String[] stringArray = {"标的一", "标的二", "期权类别", "到期日","入场价差","行权价","买价","卖价","报价有效期"};
-        tableModel0.setRowCount(0);
-        tableModel0.setColumnIdentifiers(stringArray);
-        String columns  = "c.leg1,c.leg2,c.option_type,p.expiry,p.marketspread,p.strike,p.bid,p.ask,p.validtill";
-=======
     private void GetQuotation(){
         String[] stringArray = {"标的一", "标的二","标的一系数", "标的二系数", "期权类别", "到期日","入场价差","行权价","买价","卖价","报价有效期"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "c.leg1,c.leg2,c.w1,c.w2,c.option_type,DATE_FORMAT(p.expiry,'%Y-%m-%d') as expiry,p.marketspread,p.strike,ROUND(p.bid,2) as bid,ROUND(p.ask,2) as ask,DATE_FORMAT(p.validtill,'%Y-%m-%d %H:%i:%s') as validtill";
->>>>>>> 03b7b21de5b23e7a2d7924c57b7c37ffa99ab766
 
         String query   = "SELECT "+columns+ " FROM market_maker.setup_spreadoption2d c "+
                 "JOIN market_maker.quote_spreadoption2d p ON c.quote_id = p.quote_id ORDER BY c.maturity";
