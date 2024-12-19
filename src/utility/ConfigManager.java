@@ -26,7 +26,10 @@ public class ConfigManager {
     public List<String> userParamList_Market;
     public List<String> bookingDirectionList;
     public List<String> bookingStrategyList;
-
+    public String QTACC_roleStr;
+    public String QTACC_DBStr;
+    public String QTACC_DataAccount;
+    public String QTACC_DataStrategy;
     public String str_userConfig;
     public ConfigManager() {
         jdbcUrl = "jdbc:mysql://114.55.94.104:3306/fsp_uat";
@@ -94,6 +97,11 @@ public class ConfigManager {
         userParamList_Market.add("市场");
 
         str_userConfig = "userconfig.txt";
+
+        QTACC_roleStr = "QT_ACC";
+        QTACC_DBStr = "fsp_uat2";
+        QTACC_DataAccount = "75300296";
+        QTACC_DataStrategy = "ACC";
     }
 
     public static ConfigManager GetConfigManager(){
@@ -116,7 +124,7 @@ public class ConfigManager {
         else if(userRole.equalsIgnoreCase("QT"))
             return userParamList_QT;
         else
-            return null;
+            return new ArrayList<>();
     }
 
     public List<String> getBookUserList(String userRole){
@@ -129,8 +137,20 @@ public class ConfigManager {
         else if(userRole.equalsIgnoreCase("QT"))
             return bookingUserParamList_QT;
         else
-            return null;
+            return new ArrayList<>();
     }
+
+    public String getQtAccRole(){
+        return QTACC_roleStr;
+    }
+
+    public String getQtAccDB(){
+        return QTACC_DBStr;
+    }
+
+    public String getQtAccAccount(){return QTACC_DataAccount;}
+
+    public String getQtAccDataStrategy(){return QTACC_DataStrategy;}
 }
 
 

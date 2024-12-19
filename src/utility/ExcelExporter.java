@@ -19,6 +19,8 @@ public class ExcelExporter {
         bWriter.newLine();
         for(int i=0; i< model.getRowCount(); i++) {
             for(int j=0; j < model.getColumnCount(); j++) {
+                if (model.getValueAt(i,j) == null)
+                    continue;
                 bWriter.write(model.getValueAt(i,j).toString());
                 bWriter.write("\t");
             }
