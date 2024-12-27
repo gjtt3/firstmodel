@@ -49,7 +49,7 @@ public class QTACCPanel extends JPanel {
     private MysqlConnection conn;
     private JFrame parentFrame;
     private String user_role;
-    private String strCurrentDate;
+    private String strCurrentTradeId;
 
     public QTACCPanel(JFrame frame,String user_role) {
         parentFrame = frame;
@@ -84,7 +84,6 @@ public class QTACCPanel extends JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
-                GetCurrentDate();
                 LoadQTAccTradeData();
                 loadButton.setText("刷新数据");
                 loadButton.setEnabled(true);
@@ -106,9 +105,23 @@ public class QTACCPanel extends JPanel {
         tableAccDailyReport = new JTable(tableModelAccDailyReport);
         JScrollPane scrollPanel03 = new JScrollPane(tableAccDailyReport);
 
+        JSplitPane vSplitPaneTradeSettle = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+        vSplitPaneTradeSettle.setDividerSize(1);
+        vSplitPaneTradeSettle.setDividerLocation(20);
+        vSplitPaneTradeSettle.addComponentListener(new ComponentAdapter() {
+            public void componentResized(ComponentEvent e) {
+                vSplitPaneTradeSettle.setDividerLocation(20);
+            }
+        });
+
+        JPanel tradeSettlementPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:代持或现金结算，右键保存选中行");
+        tradeSettlementPanel.add(tradeSettlementlable);
         tableModelAccTradeSettlement = new DefaultTableModel();
         tableAccTradeSettlement = new JTable(tableModelAccTradeSettlement);
         JScrollPane scrollPanel04 = new JScrollPane(tableAccTradeSettlement);
+        vSplitPaneTradeSettle.setTopComponent(tradeSettlementPanel);
+        vSplitPaneTradeSettle.setBottomComponent(scrollPanel04);
 
         JSplitPane hSplitPane = new JSplitPane();
         hSplitPane.setDividerSize(5);
@@ -147,26 +160,19 @@ public class QTACCPanel extends JPanel {
         vSplitPane.setOneTouchExpandable(true);
         vSplitPane.setContinuousLayout(true);
         hSplitPane.setLeftComponent(vSplitPane);
-        hSplitPane.setRightComponent(scrollPanel04);
+        hSplitPane.setRightComponent(vSplitPaneTradeSettle);
 
         //右键菜单
         tableAccTrade.setComponentPopupMenu(createRightClickMenuTrade());
         tableAccHeadline.setComponentPopupMenu(createRightClickMenuHeadline());
         tableAccDailyReport.setComponentPopupMenu(createRightClickMenuDailyReport());
+        tableAccTradeSettlement.setComponentPopupMenu(createRightClickMenuTradeSettlement());
     }
 
     public void InitData(){
-        GetCurrentDate();
         LoadQTAccTradeData();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
-    }
-
-    //获取PNL表中最大日期
-    private void GetCurrentDate() {
-        LocalDate currentDate = LocalDate.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        strCurrentDate = currentDate.format(formatter);
     }
 
     private void LoadQTAccTradeData(){
@@ -368,6 +374,22 @@ public class QTACCPanel extends JPanel {
         }
     }
 
+    private boolean SaveTradeSettlementType(String settlementDate,String tradeId,String settlementType){
+        String stMode = "physical";
+        if (settlementType.equals("现金结算"))
+            stMode = "financial";
+
+        String query = "update "+ this.dbSchema +".tradesettlement set settlement = '"+ stMode + "',update_time = now()\n" +
+                "where trade_id = '" + tradeId +"' and left(date,10) = '"+ settlementDate +"'";
+        System.out.println(query);
+        Boolean result = this.conn.Update(query);
+        if (result)
+            JOptionPane.showConfirmDialog(null, "提交成功！", "信息框", JOptionPane.DEFAULT_OPTION);
+        else
+            JOptionPane.showConfirmDialog(null, "提交失败", "警示框", JOptionPane.DEFAULT_OPTION);
+
+        return result;
+    }
 
     //向JFrame中添加JScrollPane按钮
     public void MakePanel(JComponent pane,JPanel panel,GridBagLayout gridBagLayout,GridBagConstraints constraints) {
@@ -401,11 +423,11 @@ public class QTACCPanel extends JPanel {
                 int column = tableAccTrade.getSelectedColumn();
                 if (row < 0 || column < 0 || row >= tableAccTrade.getRowCount() || column >= tableAccTrade.getColumnCount() )
                     return;
-                String tradeId = (String) tableAccTrade.getValueAt(row, 0);
-                System.out.println(tradeId);
-                LoadQTAccHeadlineData(tradeId);
-                LoadQTAccDailyReportData(tradeId);
-                LoadQTAccTradeSettlement(tradeId);
+                strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
+                System.out.println(strCurrentTradeId);
+                LoadQTAccHeadlineData(strCurrentTradeId);
+                LoadQTAccDailyReportData(strCurrentTradeId);
+                LoadQTAccTradeSettlement(strCurrentTradeId);
             }
         });
         ExportItem.addActionListener(new ActionListener() {
@@ -472,6 +494,41 @@ public class QTACCPanel extends JPanel {
         });
 
         rightClickMenu.add(ExportItem);
+        return rightClickMenu;
+    }
+
+    private JPopupMenu createRightClickMenuTradeSettlement(){
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem refreshItem  = new JMenuItem("刷新");
+        JMenuItem saveItem  = new JMenuItem("保存选中行");
+        refreshItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                System.out.println(strCurrentTradeId);
+                LoadQTAccHeadlineData(strCurrentTradeId);
+                LoadQTAccDailyReportData(strCurrentTradeId);
+                LoadQTAccTradeSettlement(strCurrentTradeId);
+            }
+        });
+        saveItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableAccTradeSettlement.getSelectedRow();
+                int column = tableAccTradeSettlement.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableAccTradeSettlement.getRowCount() || column >= tableAccTradeSettlement.getColumnCount() )
+                    return;
+                String settlementDate = ((String) tableAccTradeSettlement.getValueAt(row, 0)).trim();
+                String tradeId = ((String) tableAccTradeSettlement.getValueAt(row, 1)).trim();
+                String settlementType = ((String) tableAccTradeSettlement.getValueAt(row, 5)).trim();
+
+                if (settlementType.equals("代持") || settlementType.equals("现金结算")){
+                    SaveTradeSettlementType(settlementDate,tradeId,settlementType);
+                }else{
+                    String error_msg = "结算模式：" + settlementType + "无效！";
+                    JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
+                }
+            }
+        });
+        rightClickMenu.add(refreshItem);
+        rightClickMenu.add(saveItem);
         return rightClickMenu;
     }
 }
