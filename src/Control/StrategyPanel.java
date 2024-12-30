@@ -5,6 +5,11 @@ import org.jfree.chart.JFreeChart;
 import utility.ConfigManager;
 import utility.MysqlConnection;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
@@ -18,7 +23,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
-import java.sql.Date;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -383,25 +389,26 @@ public class StrategyPanel extends javax.swing.JPanel {
         //        " where Asset = '" + Asset + "' and Date>'2020-01-01'";
         //System.out.println(query);
         //ResultSet resultSet = this.conn.Query(query);
-        String[] date = new String[10];
+        String[] date = new String[8];
         Vector<ResultSet> ResultAGG = new Vector<>();
-        date[0] = "2024-10-07";//currentDate ;//.minusDays(7);
-        date[1] = "2024-09-30";//currentDate ;//.minusDays(7);
-        date[2] = "2024-09-23";//currentDate ;//.minusDays(7);
-        date[3] = "2024-09-15";
-        date[4] = "2024-09-01";
-        date[5] = "2024-08-01";        
-        date[6] = "2024-07-01";        
-        date[7] = "2024-06-01"; 
-        date[8] = "2024-05-01";        
-        date[9] = "2024-04-01";         
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate CDate = LocalDate.parse(currentDate, formatter);
+        
+        date[0] = CDate.minusDays(7).format(formatter);
+        date[1] = CDate.minusDays(14).format(formatter);
+        date[2] = CDate.minusMonths(1).format(formatter);
+        date[3] = CDate.minusMonths(2).format(formatter);
+        date[4] = CDate.minusMonths(3).format(formatter);
+        date[5] = CDate.minusMonths(4).format(formatter); 
+        date[6] = CDate.minusMonths(5).format(formatter);
+        date[7] = CDate.minusMonths(6).format(formatter);
               
-        for (int i =0;i<=9;i++){
+        for (int i =0;i<=7;i++){
             ResultSet tmpResult = ExtractHistData(Asset,date[i]);
             ResultAGG.add(tmpResult);
         }
         //ResultSet resultSet = ExtractHistData(Asset,date[0]);
-        for (int j = 1;j<=9;j++){
+        for (int j = 1;j<=7;j++){
             ResultSet tmpResult = ResultAGG.get(j-1);
             if (tmpResult == null)
                 return;

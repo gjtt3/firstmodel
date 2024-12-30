@@ -23,6 +23,8 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
@@ -377,25 +379,26 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
     private void GenerateSummary(String Asset){
         tableModel4.setRowCount(0);
-        String[] date = new String[10];
+        String[] date = new String[8];
         Vector<ResultSet> ResultAGG = new Vector<>();
-        date[0] = "2024-10-07";
-        date[1] = "2024-09-30";
-        date[2] = "2024-09-23";
-        date[3] = "2024-09-15";
-        date[4] = "2024-09-01";
-        date[5] = "2024-08-01";        
-        date[6] = "2024-07-01";        
-        date[7] = "2024-06-01"; 
-        date[8] = "2024-05-01";        
-        date[9] = "2024-04-01";         
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate CDate = LocalDate.parse(currentDate, formatter);
+        
+        date[0] = CDate.minusDays(7).format(formatter);
+        date[1] = CDate.minusDays(14).format(formatter);
+        date[2] = CDate.minusMonths(1).format(formatter);
+        date[3] = CDate.minusMonths(2).format(formatter);
+        date[4] = CDate.minusMonths(3).format(formatter);
+        date[5] = CDate.minusMonths(4).format(formatter); 
+        date[6] = CDate.minusMonths(5).format(formatter);
+        date[7] = CDate.minusMonths(6).format(formatter);     
               
-        for (int i =0;i<=9;i++){
+        for (int i =0;i<=7;i++){
             ResultSet tmpResult = ExtractHistData(Asset,date[i]);
             ResultAGG.add(tmpResult);
         }
         //ResultSet resultSet = ExtractHistData(Asset,date[0]);
-        for (int j = 1;j<=9;j++){
+        for (int j = 1;j<=7;j++){
             ResultSet tmpResult = ResultAGG.get(j-1);
             if (tmpResult == null)
                 return;
