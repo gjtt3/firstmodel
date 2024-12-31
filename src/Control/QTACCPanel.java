@@ -85,6 +85,11 @@ public class QTACCPanel extends JPanel {
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
                 LoadQTAccTradeData();
+                if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()) {
+                    LoadQTAccHeadlineData(strCurrentTradeId);
+                    LoadQTAccDailyReportData(strCurrentTradeId);
+                    LoadQTAccTradeSettlement(strCurrentTradeId);
+                }
                 loadButton.setText("刷新数据");
                 loadButton.setEnabled(true);
             }
