@@ -294,6 +294,8 @@ public class TimeSeriesPlotter {
         XYItemRenderer renderer2 = new XYLineAndShapeRenderer(true, false);
         //plot.setRenderer(renderer);
         plot.setRenderer(1, renderer2);
+        DateAxis axisD = (DateAxis) plot.getDomainAxis();
+        axisD.setDateFormatOverride(new SimpleDateFormat("MM-dd-yyyy"));
         ChartPanel chartp = new ChartPanel(chart);
         return chartp;
     }
@@ -344,7 +346,36 @@ public class TimeSeriesPlotter {
         plot.mapDatasetToRangeAxis(1, 1); // Map dataset 2 to y-axis 2
         plot.getRenderer().setSeriesStroke(0, dashed);
         plot.setRenderer(1, renderer2);
+        DateAxis axisD = (DateAxis) plot.getDomainAxis();
+        axisD.setDateFormatOverride(new SimpleDateFormat("MM-dd-yyyy"));
         ChartPanel chartp = new ChartPanel(chart);
+
+        chartp.addChartMouseListener(new org.jfree.chart.ChartMouseListener() {
+            @Override
+            public void chartMouseClicked(org.jfree.chart.ChartMouseEvent event) {
+                // Handle mouse click if needed
+            }
+
+            @Override
+            public void chartMouseMoved(org.jfree.chart.ChartMouseEvent event) {
+                // Show date and value on hover
+                org.jfree.chart.entity.ChartEntity entity = event.getEntity();
+                if (entity instanceof org.jfree.chart.entity.XYItemEntity) {
+                    org.jfree.chart.entity.XYItemEntity itemEntity = (org.jfree.chart.entity.XYItemEntity) entity;
+
+                    // Get dataset and index
+                    TimeSeriesCollection dataset = (TimeSeriesCollection) itemEntity.getDataset();
+                    int seriesIndex = itemEntity.getSeriesIndex();
+                    int itemIndex = itemEntity.getItem();
+
+                    // Get date and value
+                    Number value = dataset.getSeries(seriesIndex).getValue(itemIndex);
+                    Comparable date = dataset.getSeries(seriesIndex).getTimePeriod(itemIndex);
+
+                    System.out.println("Date: " + date + ", Value: " + value);
+                }
+            }
+        });
         return chartp;
     }
 }

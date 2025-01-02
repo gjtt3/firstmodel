@@ -298,7 +298,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                 for (int i = 1; i <= columnCount; i++) {
                     row[i-1] = resultSet.getObject(i);
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i-1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i)));
+                        row[i-1] = Long.parseLong(String.format("%.0f", resultSet.getObject(i)));
                     }
 
                 }
@@ -525,7 +525,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
 
         PlotItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                String StartDate = dateField.getText().toString();
+                
                 int row    = table2.getSelectedRow();
                 int column = table2.getSelectedColumn();
                 String Asset   = (String) table2.getValueAt(row, 0);
@@ -552,6 +552,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
                     panel_CapitalFlow.removeAll();
                     panel_Corr.removeAll();
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
+                    String StartDate = dateField.getText().toString();
                     List<ChartPanel> chartPanels = TDL.plotmarkcap_ChartPanel(dbSchema,Asset,ShowItem[0],StartDate,conn);
                     if (chartPanels.size()>0){
                         panel_CapitalFlow.add(chartPanels.get(0));
@@ -590,7 +591,7 @@ public class AnalysisPanel extends javax.swing.JPanel {
         table1.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                String StartDate = "2020-01-01"; //dateField.getText().toString();
+                String StartDate = dateField.getText().toString();
                 int row        = table1.getSelectedRow();
                 if (row<0 || row>=table1.getRowCount())
                     return;

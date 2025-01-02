@@ -299,7 +299,7 @@ public class StrategyPanel extends javax.swing.JPanel {
                 for (int i = 1; i <= columnCount; i++) {
                     row[i-1] = resultSet.getObject(i);
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i-1] = Integer.parseInt(String.format("%.0f", resultSet.getObject(i)));
+                        row[i-1] = Long.parseLong(String.format("%.0f", resultSet.getObject(i)));
                     }
 
                 }

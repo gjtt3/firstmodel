@@ -343,6 +343,7 @@ public class QTACCPanel extends JPanel {
                 tableModelAccDailyReport.addRow(row);
             }
             TableFormat(tableAccDailyReport, columnCount,true);
+            tableAccDailyReport.setDefaultRenderer(Object.class, new HighlightRenderer());
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -574,4 +575,25 @@ public class QTACCPanel extends JPanel {
         rightClickMenu.add(saveItem);
         return rightClickMenu;
     }
+    
+    static class HighlightRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                                                       boolean isSelected, boolean hasFocus,
+                                                       int row, int column) {
+            // Get the default rendering component
+            Component cell = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+            // Highlight condition (for example, highlight Age > 30)
+            if (column == 2 && (int) value > 30) {
+                cell.setBackground(Color.YELLOW); // Highlight color
+            } else {
+                cell.setBackground(Color.WHITE); // Default color
+            }
+
+            return cell;
+        }
+    }
+
+
 }
