@@ -544,6 +544,24 @@ public class QTACCPanel extends JPanel {
                 String tradeId = ((String) tableAccTradeSettlement.getValueAt(row, 1)).trim();
                 String settlementType = ((String) tableAccTradeSettlement.getValueAt(row, 5)).trim();
 
+                SimpleDateFormat ft = new SimpleDateFormat("yyyy-MM-dd");
+                try{
+                    Date date_update = ft.parse(settlementDate);
+                    Date currentDate = new Date();
+                    String current_Str = ft.format(currentDate);
+                    Date cmp_date = ft.parse(current_Str);
+                    if (date_update.before(cmp_date)){
+                        String error_msg = "无法修改历史数据！";
+                        JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
+                        return;
+                    }
+                }catch(ParseException pe){
+                    pe.printStackTrace();
+                    String error_msg = "结算日无效！";
+                    JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
+                    return;
+                }
+
                 if (settlementType.equals("期货代持") || settlementType.equals("现金轧差")){
                     SaveTradeSettlementType(settlementDate,tradeId,settlementType);
                 }else{
