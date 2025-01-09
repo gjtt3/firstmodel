@@ -183,12 +183,16 @@ public class DaliyPnlPanel extends JPanel {
 
     private void InitAccountCmb() {
         accountCmb.removeAllItems();
-        GetAccount();
-        accountCmb.addItem("ALL");
-        for (int i = 0; i < listAccounts.size();i++){
-            accountCmb.addItem(listAccounts.get(i));
+        if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole()))
+        {
+            accountCmb.addItem(ConfigManager.GetConfigManager().getLMFinanceAccount());
+        }else{
+            GetAccount();
+            accountCmb.addItem("ALL");
+            for (int i = 0; i < listAccounts.size();i++){
+                accountCmb.addItem(listAccounts.get(i));
+            }
         }
-
         accountCmb.addItemListener(new ItemListener(){
             public void itemStateChanged(ItemEvent event) {
                 switch (event.getStateChange()){

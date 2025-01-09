@@ -31,6 +31,8 @@ public class ConfigManager {
     public String QTACC_DataAccount;
     public String QTACC_DataStrategy;
     public String str_userConfig;
+    public String LMFinance_roleStr;
+    public String LMFinance_DataAccount;
     public ConfigManager() {
         jdbcUrl = "jdbc:mysql://114.55.94.104:3306/fsp_uat";
         dbUserName = "root";
@@ -102,6 +104,9 @@ public class ConfigManager {
         QTACC_DBStr = "fsp_uat2";
         QTACC_DataAccount = "75300296";
         QTACC_DataStrategy = "ACC";
+
+        LMFinance_roleStr = "LM_FINANCE";
+        LMFinance_DataAccount = "18110166";
     }
 
     public static ConfigManager GetConfigManager(){
@@ -123,6 +128,8 @@ public class ConfigManager {
             return userParamList_YZ;
         else if(userRole.equalsIgnoreCase("QT"))
             return userParamList_QT;
+        else if(userRole.equalsIgnoreCase("LM_FINANCE"))
+            return userParamList_LM;
         else
             return new ArrayList<>();
     }
@@ -144,11 +151,17 @@ public class ConfigManager {
         return QTACC_roleStr;
     }
 
+    public String getLMFinanceRole(){
+        return LMFinance_roleStr;
+    }
+
     public String getQtAccDB(){
         return QTACC_DBStr;
     }
 
     public String getQtAccAccount(){return QTACC_DataAccount;}
+
+    public String getLMFinanceAccount(){return LMFinance_DataAccount;}
 
     public String getQtAccDataStrategy(){return QTACC_DataStrategy;}
 }

@@ -34,6 +34,10 @@ public class AstriaFrame extends JFrame {
             qtaccPanel = new QTACCPanel(this, this.user_role);
             tabbedPane.addTab("QT累计期权",null, qtaccPanel,"QT累计期权");
             tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
+        }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
+            daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
+            tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
+            tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
         }else{
             pnlPanel = new PnlPanel(this, this.user_role);
             tabbedPane.addTab("持仓损益风险报告",null, pnlPanel,"持仓损益风险报告");
@@ -65,7 +69,7 @@ public class AstriaFrame extends JFrame {
             tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
 
             mmpanel= new MMPanel(this, this.user_role);
-            tabbedPane.addTab("报价界面",null,mmpanel,"报价界面");
+            tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
             tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
 
             qtaccPanel = new QTACCPanel(this, this.user_role);
@@ -89,6 +93,8 @@ public class AstriaFrame extends JFrame {
     private void InitPanel() {
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel.InitUI();
+        }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
+            daliyPnlPanel.InitUI();
         }else{
             pnlPanel.InitUI();
             senarioPanel.InitUI();
@@ -105,6 +111,9 @@ public class AstriaFrame extends JFrame {
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel.SetConn(this.conn);
             qtaccPanel.InitData();
+        }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
+            daliyPnlPanel.SetConn(this.conn);
+            daliyPnlPanel.InitData();
         }else{
             pnlPanel.SetConn(this.conn);
             pnlPanel.InitData();

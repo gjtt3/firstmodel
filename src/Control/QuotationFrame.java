@@ -20,7 +20,7 @@ public class QuotationFrame extends JFrame  {
         JTabbedPane tabbedPane=new JTabbedPane();
 
         mmpanel= new MMPanel(this, "ALL");
-        tabbedPane.addTab("报价界面",null,mmpanel,"报价界面");
+        tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
         tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
         add(tabbedPane);
 
