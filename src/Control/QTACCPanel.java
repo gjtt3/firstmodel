@@ -352,8 +352,8 @@ public class QTACCPanel extends JPanel {
     }
 
     private void LoadQTAccTradeSettlement(String tradeId){
-        String[] stringArray = {"结算日","交易编号","入场价格","行权价","行权数量","行权模式"};
-        String query ="select date,trade_id,init_price,strike,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
+        String[] stringArray = {"结算日","交易编号","收盘价","行权价","行权数量","行权模式"};
+        String query ="select date,trade_id,market_index,strike,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
                 "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
