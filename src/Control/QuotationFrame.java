@@ -6,6 +6,7 @@ import java.awt.event.*;
 
 public class QuotationFrame extends JFrame  {
     private MMPanel mmpanel;
+    private QuotationACCPanel quoAccPanel;
     private MysqlConnection conn;
 
     public QuotationFrame() {
@@ -16,13 +17,17 @@ public class QuotationFrame extends JFrame  {
     }
 
     private void InitUI() {
-        setTitle("AstriaQuotation_V1.0.1.0");
+        setTitle("AstriaQuotation_V1.0.2.0");
         JTabbedPane tabbedPane=new JTabbedPane();
+        add(tabbedPane);
+
+        quoAccPanel= new QuotationACCPanel(this, "ALL");
+        tabbedPane.addTab("累计期权报价",null,quoAccPanel,"累计期权报价");
+        tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
 
         mmpanel= new MMPanel(this, "ALL");
         tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
-        tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
-        add(tabbedPane);
+        tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
 
         //Frame关闭事件
         addWindowListener(new WindowAdapter() {
@@ -38,12 +43,15 @@ public class QuotationFrame extends JFrame  {
     }
 
     private void InitPanel() {
+        quoAccPanel.InitUI();
         mmpanel.InitUI();
     }
 
     private void InitData(){
+        quoAccPanel.SetConn(this.conn);
+        quoAccPanel.InitData();
+
         mmpanel.SetConn(this.conn);
         mmpanel.InitData();
-
     }
 }
