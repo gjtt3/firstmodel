@@ -105,12 +105,11 @@ public class QuotationACCPanel extends javax.swing.JPanel {
 
     //加载最新PNL数据
     private void GetQuotation(){
-        String[] stringArray = {"报价编码", "报价时间","标的合约", "起始日", "到期日", "行权价","标的市场价","敲出价","行权价价差(到市价距离)","敲出价价差(到市价距离)","敲出价-中间价","波动率","期权delta","期权vega","报价有效日"};
+        String[] stringArray = {"报价编码", "报价时间","标的合约", "起始日", "到期日", "行权价价差(到市价距离)","敲出价价差(到市价距离)","报价有效日"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "quote_id,DATE_FORMAT(valtime,'%Y-%m-%d') as valtime,contract,DATE_FORMAT(start_date,'%Y-%m-%d') as start_date,\n" +
-                "DATE_FORMAT(end_date,'%Y-%m-%d') as end_date,strike,mktprice,ko,dStrike,dKO,ko_mid,\n" +
-                "ROUND(sigma,2) as sigma,ROUND(delta,2) as delta,ROUND(vega,2) as vega,DATE_FORMAT(validtill,'%Y-%m-%d %H:%i:%s') as validtill ";
+                "DATE_FORMAT(end_date,'%Y-%m-%d') as end_date,dStrike,dKO,DATE_FORMAT(validtill,'%Y-%m-%d %H:%i:%s') as validtill ";
 
         String query   = "SELECT "+columns+ " FROM market_maker.quote_accumulator;";
         System.out.println(query);
