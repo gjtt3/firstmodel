@@ -253,32 +253,49 @@ public class DaliyPnlPanel extends JPanel {
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
+        String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","累计损益"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query   = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
+            query = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
                     "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
                     "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
-                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital   \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' group by trade_date,account,strategy,contract)\n" +
-                    "union\n" +
+                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital,\n" +
+                    "if(strategy <> if(isnull(LAG(strategy) over(order by trade_date,account,strategy,contract)),'',LAG(strategy) over(order by trade_date,account,strategy,contract)),\n" +
+                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
+                    "where left(trade_date,10) <= '"+ date +"' \n" +
+                    "and sub.account = main.account and sub.strategy = main.strategy \n" +
+                    "group by account,strategy) as DECIMAL(18,2)),'')  as sum_pnl\n" +
+                    "from "+ dbSchema +".pnltable as main \n" +
+                    "where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' \n" +
+                    "group by trade_date,account,strategy,contract)\n" +
+                    "union \n" +
                     "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
-                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '" + date + "' and account = '"+ account +"'\n" +
+                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital ,\n" +
+                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
+                    "where left(trade_date,10) <= '"+ date +"' \n" +
+                    "and sub.account = main.account group by account) as DECIMAL(18,2))  as sum_pnl\n" +
+                    "from "+ dbSchema +".pnltable as main \n" +
+                    "where left(trade_date,10) = '"+ date +"' and account = '"+ account +"'\n" +
                     "group by trade_date)) as subquery\n" +
-                    "order by trade_date,account,strategy,contract\n";
+                    "order by trade_date,account,strategy,contract;";
         }else{
             query   = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
                     "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
                     "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
-                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital    \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' group by trade_date,account,strategy,contract) \n" +
+                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital,\n" +
+                    "if(strategy <> if(isnull(LAG(strategy) over(order by trade_date,account,strategy,contract)),'',LAG(strategy) over(order by trade_date,account,strategy,contract)),\n" +
+                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
+                    "where left(trade_date,10) <= '"+ date + "' \n" +
+                    "and sub.account = main.account and sub.strategy = main.strategy \n" +
+                    "group by account,strategy) as DECIMAL(18,2)) ,'')  as sum_pnl\n" +
+                    "from "+ dbSchema +".pnltable as main where left(trade_date,10) = '"+ date + "' group by trade_date,account,strategy,contract) \n" +
                     "union\n" +
                     "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
-                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '" + date + "' \n" +
+                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital,\n" +
+                    "'' as sum_pnl\n" +
+                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date + "' \n" +
                     "group by trade_date)) as subquery\n" +
-                    "order by trade_date,account,strategy,contract\n";
+                    "order by trade_date,account,strategy,contract";
         }
 
         System.out.println(query);
