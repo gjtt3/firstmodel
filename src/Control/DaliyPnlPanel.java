@@ -46,8 +46,8 @@ public class DaliyPnlPanel extends JPanel {
     private JTable tableDetail;
     private DefaultTableModel tableModelDetail;
 
-    private JTable tableOther;
-    private DefaultTableModel tableModelOther;
+    private JTable tableSum;
+    private DefaultTableModel tableModelSum;
 
     private String currentData;
     private MysqlConnection conn;
@@ -107,6 +107,7 @@ public class DaliyPnlPanel extends JPanel {
                 System.out.println("Loading....");
                 LoadCombineDaliyPNLData();
                 LoadProductDaliyPNLData();
+                LoadPSumPNLData();
                 loadButton.setText("刷新损益");
                 loadButton.setEnabled(true);
             }
@@ -117,17 +118,17 @@ public class DaliyPnlPanel extends JPanel {
         tableModelCombine = new DefaultTableModel();
         tableModelProduct = new DefaultTableModel();
         tableModelDetail = new DefaultTableModel();
-        tableModelOther = new DefaultTableModel();
+        tableModelSum = new DefaultTableModel();
 
         tableCombine = new CombineTable(tableModelCombine);
         tableProduct = new JTable(tableModelProduct);
         tableDetail = new JTable(tableModelDetail);
-        tableOther = new JTable(tableModelOther);
+        tableSum = new JTable(tableModelSum);
 
         JScrollPane scrollPanel0 = new JScrollPane(tableCombine);
         JScrollPane scrollPanel01 = new JScrollPane(tableProduct);
         JScrollPane scrollPanel1 = new JScrollPane(tableDetail);
-        JScrollPane scrollPanel11 = new JScrollPane(tableOther);
+        JScrollPane scrollPanel11 = new JScrollPane(tableSum);
 
         constraints.weightx=0.7;    // 指定组件的分配区域
         constraints.weighty=1;
@@ -152,6 +153,7 @@ public class DaliyPnlPanel extends JPanel {
         dateField.setText(currentData);
         LoadCombineDaliyPNLData();
         LoadProductDaliyPNLData();
+        LoadPSumPNLData();
         loadButton.setText("刷新损益");
         loadButton.setEnabled(true);
     }
@@ -172,6 +174,7 @@ public class DaliyPnlPanel extends JPanel {
                         InitAccountCmb();
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
+                        LoadPSumPNLData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -200,6 +203,7 @@ public class DaliyPnlPanel extends JPanel {
                         System.out.println("选中" + event.getItem());
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
+                        LoadPSumPNLData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -464,6 +468,76 @@ public class DaliyPnlPanel extends JPanel {
                 tableModelDetail.addRow(row);
             }
             TableFormat(tableDetail, columnCount,true);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            this.conn.ReleaseStatement();
+        }
+    }
+
+    private void LoadPSumPNLData(){
+        tableModelSum.setRowCount(0);
+        String date = dateField.getText().toString();
+        String account = accountCmb.getSelectedItem().toString();
+        System.out.println(date);
+        String[] stringArray = {"日期", "账户", "损益"};
+        String query = "";
+        if(!account.equalsIgnoreCase("ALL")){
+            query   = "select trade_date,account,sum_pnl from ((select '汇总' as trade_date,'' as account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl from "+ dbSchema +".pnltable \n" +
+                    "where left(trade_date,10) <= '"+ date +"' and account = '"+ account +"'   )\n" +
+                    "union\n" +
+                    "(select left(trade_date,10) as trade_date,account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl  from "+ dbSchema +".pnltable \n" +
+                    "where left(trade_date,10) <= '"+ date +"' and account = '"+ account +"'   \n" +
+                    "group by trade_date,account)) as sum\n" +
+                    "order by trade_date desc";
+        }else{
+            query   = "select trade_date,account,sum_pnl from ((select '汇总' as trade_date,'' as account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl \n" +
+                    "from "+ dbSchema +".pnltable \n" +
+                    "where left(trade_date,10) <= '"+ date +"')\n" +
+                    "union\n" +
+                    "(select left(trade_date,10) as trade_date,account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl  from "+ dbSchema +".pnltable \n" +
+                    "where left(trade_date,10) <= '"+ date +"'  \n" +
+                    "group by trade_date,account)) as sum\n" +
+                    "order by trade_date desc";
+        }
+
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
+        try{
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            String[] columnNames = new String[columnCount];
+            String[] columnTypes = new String[columnCount];
+
+            for (int i = 1; i <= columnCount; i++) {
+                columnNames[i-1] = metaData.getColumnName(i);
+                columnTypes[i-1] = metaData.getColumnTypeName(i);
+            }
+
+            tableModelSum.setColumnIdentifiers(stringArray);
+            while (resultSet.next()) {
+                Object[] row = new Object[columnCount];
+                for (int i = 1; i <= columnCount; i++) {
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
+                    }
+                    else{
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
+                }
+                tableModelSum.addRow(row);
+            }
+            TableFormat(tableSum, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
