@@ -14,6 +14,7 @@ public class AstriaFrame extends JFrame {
     private StrategyPanel strategyanalysis;
     private BookPanel bookPanel;
     private QuotationACCPanel quoAccPanel;
+    private QuotationSpreadACCPanel quoSpreadAccPanel;
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
     private MysqlConnection conn;
@@ -77,9 +78,13 @@ public class AstriaFrame extends JFrame {
             tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
             tabbedPane.setMnemonicAt(7,KeyEvent.VK_8);
 
+            quoSpreadAccPanel= new QuotationSpreadACCPanel(this, this.user_role);
+            tabbedPane.addTab("价差累计期权报价",null,quoSpreadAccPanel,"价差累计期权报价");
+            tabbedPane.setMnemonicAt(8,KeyEvent.VK_9);
+
             qtaccPanel = new QTACCPanel(this, this.user_role);
             tabbedPane.addTab("QT累计期权",null, qtaccPanel,"QT累计期权");
-            tabbedPane.setMnemonicAt(8,KeyEvent.VK_9);
+            tabbedPane.setMnemonicAt(9,KeyEvent.VK_ADD);
         }
         
         //Frame关闭事件             
@@ -109,6 +114,7 @@ public class AstriaFrame extends JFrame {
             bookPanel.InitUI();
             quoAccPanel.InitUI();
             mmpanel.InitUI();
+            quoSpreadAccPanel.InitUI();
             qtaccPanel.InitUI();
         }
     }
@@ -144,6 +150,9 @@ public class AstriaFrame extends JFrame {
 
             mmpanel.SetConn(this.conn);
             mmpanel.InitData();
+
+            quoSpreadAccPanel.SetConn(this.conn);
+            quoSpreadAccPanel.InitData();
 
             qtaccPanel.SetConn(this.conn);
             qtaccPanel.InitData();

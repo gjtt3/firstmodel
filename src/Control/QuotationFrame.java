@@ -7,6 +7,7 @@ import java.awt.event.*;
 public class QuotationFrame extends JFrame  {
     private MMPanel mmpanel;
     private QuotationACCPanel quoAccPanel;
+    private QuotationSpreadACCPanel quoSpreadAccPanel;
     private MysqlConnection conn;
 
     public QuotationFrame() {
@@ -17,7 +18,7 @@ public class QuotationFrame extends JFrame  {
     }
 
     private void InitUI() {
-        setTitle("AstriaQuotation_V1.0.3.0");
+        setTitle("AstriaQuotation_V1.0.4.0");
         JTabbedPane tabbedPane=new JTabbedPane();
         add(tabbedPane);
 
@@ -27,6 +28,10 @@ public class QuotationFrame extends JFrame  {
 
         mmpanel= new MMPanel(this, "ALL");
         tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
+        tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
+
+        quoSpreadAccPanel= new QuotationSpreadACCPanel(this, "ALL");
+        tabbedPane.addTab("价差累计期权报价",null,quoSpreadAccPanel,"价差累计期权报价");
         tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
 
         //Frame关闭事件
@@ -45,6 +50,7 @@ public class QuotationFrame extends JFrame  {
     private void InitPanel() {
         quoAccPanel.InitUI();
         mmpanel.InitUI();
+        quoSpreadAccPanel.InitUI();
     }
 
     private void InitData(){
@@ -53,5 +59,8 @@ public class QuotationFrame extends JFrame  {
 
         mmpanel.SetConn(this.conn);
         mmpanel.InitData();
+
+        quoSpreadAccPanel.SetConn(this.conn);
+        quoSpreadAccPanel.InitData();
     }
 }
