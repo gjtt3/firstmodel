@@ -18,7 +18,7 @@ public class QuotationFrame extends JFrame  {
     }
 
     private void InitUI() {
-        setTitle("AstriaQuotation_V1.0.4.0");
+        setTitle("AstriaQuotation_V1.0.5.0");
         JTabbedPane tabbedPane=new JTabbedPane();
         add(tabbedPane);
 
