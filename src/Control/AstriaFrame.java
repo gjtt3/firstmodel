@@ -29,7 +29,7 @@ public class AstriaFrame extends JFrame {
     }
 
     private void InitUI() {
-        setTitle("Astria_V1.0.10.0");
+        setTitle("Astria_V1.0.11.0");
         JTabbedPane tabbedPane=new JTabbedPane();
         add(tabbedPane);
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
