@@ -102,7 +102,7 @@ public class ConfigManager {
 
         QTACC_roleStr = "QT_ACC";
         QTACC_DBStr = "fsp_uat2";
-        QTACC_DataAccount = "75300296";
+        QTACC_DataAccount = "MM1";
         QTACC_DataStrategy = "ACC";
 
         LMFinance_roleStr = "LM_FINANCE";
