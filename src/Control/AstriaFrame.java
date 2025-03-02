@@ -17,6 +17,7 @@ public class AstriaFrame extends JFrame {
     private QuotationSpreadACCPanel quoSpreadAccPanel;
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
+    private QTSACCPanel qtsaccPanel;
     private MysqlConnection conn;
     private String user_role;
 
@@ -85,6 +86,11 @@ public class AstriaFrame extends JFrame {
             qtaccPanel = new QTACCPanel(this, this.user_role);
             tabbedPane.addTab("QT累计期权",null, qtaccPanel,"QT累计期权");
             tabbedPane.setMnemonicAt(9,KeyEvent.VK_ADD);
+
+            qtsaccPanel= new QTSACCPanel(this, this.user_role);
+            tabbedPane.addTab("QT价差累计期权",null, qtsaccPanel,"QT价差累计期权");
+            tabbedPane.setMnemonicAt(9,KeyEvent.VK_ADD);
+
         }
         
         //Frame关闭事件             
@@ -116,6 +122,7 @@ public class AstriaFrame extends JFrame {
             mmpanel.InitUI();
             quoSpreadAccPanel.InitUI();
             qtaccPanel.InitUI();
+            qtsaccPanel.InitUI();            
         }
     }
 
@@ -156,6 +163,10 @@ public class AstriaFrame extends JFrame {
 
             qtaccPanel.SetConn(this.conn);
             qtaccPanel.InitData();
+
+            qtsaccPanel.SetConn(this.conn);
+            qtsaccPanel.InitData();
+
         }
     }
 }
