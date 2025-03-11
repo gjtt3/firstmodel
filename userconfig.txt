@@ -1,2 +1,2 @@
-YZ
-YZ_User
+Admin
+Admin_ALL

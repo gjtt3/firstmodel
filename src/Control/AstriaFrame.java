@@ -9,6 +9,7 @@ public class AstriaFrame extends JFrame {
     private PnlPanel pnlPanel;
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
+    private LivePnlPanel livePnlPanel;
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
     private StrategyPanel strategyanalysis;
@@ -57,6 +58,11 @@ public class AstriaFrame extends JFrame {
             daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
             tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
             tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+
+            livePnlPanel= new LivePnlPanel(this, this.user_role);
+            tabbedPane.addTab("损益综合汇报表",null,livePnlPanel,"实时损益汇报表");
+            tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+
 
 //        cashFlowPanel= new JPanel(false);
 //        tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
@@ -120,6 +126,7 @@ public class AstriaFrame extends JFrame {
             pnlPanel.InitUI();
             senarioPanel.InitUI();
             daliyPnlPanel.InitUI();
+            livePnlPanel.InitUI();
             marketanalysis.InitUI();
             strategyanalysis.InitUI();
             bookPanel.InitUI();
@@ -150,6 +157,10 @@ public class AstriaFrame extends JFrame {
 
             daliyPnlPanel.SetConn(this.conn);
             daliyPnlPanel.InitData();
+
+            livePnlPanel.SetConn(this.conn);
+            livePnlPanel.InitData();
+
 
             marketanalysis.SetConn(this.conn);
             marketanalysis.InitData();
