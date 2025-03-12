@@ -325,26 +325,14 @@ public class LivePnlPanel extends JPanel {
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"日期", "品种", "持仓", "资金占用", "今日收益"};
+        String[] stringArray = { "品种","合约","持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query   ="select * from ((select trade_date,UPPER(asset) as asset,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl \n" +
-                    "from "+ dbSchema +".pnltable_live where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' group by trade_date,asset) \n" +
-                    "union \n" +
-                    "(select '' as trade_date,'总计' as asset,'' as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl\n" +
-                    "from "+ dbSchema +".pnltable_live where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' \n" +
-                    "group by trade_date)) as subquery \n" +
-                    "order by trade_date,asset";
+            query = "select account,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
+                    "where dealtype = 'Future' group by account,contract order by account,contract";
         }else{
-            query   = "select * from ((select trade_date,UPPER(asset) as asset,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl \n" +
-                    "from "+ dbSchema +".pnltable_live where left(trade_date,10) = '"+ date +"' group by trade_date,asset) \n" +
-                    "union\n" +
-                    "(select '' as trade_date,'总计' as asset,'' as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl\n" +
-                    "from "+ dbSchema +".pnltable_live where left(trade_date,10) = '"+ date +"' \n" +
-                    "group by trade_date)) as subquery \n" +
-                    "order by trade_date,asset";
+            query = "select account,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
+                    "where dealtype = 'Future' group by account,contract order by account,contract";
         }
 
         System.out.println(query);
