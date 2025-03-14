@@ -34,7 +34,6 @@ public class LivePnlPanel extends JPanel {
     private JComboBox userCmb;
     private String dbSchema;
     private JComboBox accountCmb;
-    private JTextField dateField;
     private JButton loadButton;
 
     private CombineTable tableCombine;
@@ -49,7 +48,6 @@ public class LivePnlPanel extends JPanel {
     private JTable tableSum;
     private DefaultTableModel tableModelSum;
 
-    private String currentData;
     private MysqlConnection conn;
     private List<String> listAccounts;
 
@@ -84,17 +82,12 @@ public class LivePnlPanel extends JPanel {
         accountCmb = new JComboBox();
         accountCmb.setSize(200,20);
         accountCmb.addItem("ALL");
-
-        JLabel datelable = new JLabel("日期:");
-        dateField = new JTextField(18);
         loadButton = new JButton("刷新损益");
 
         inputPanel.add(userlable);
         inputPanel.add(userCmb);
         inputPanel.add(accountlable);
         inputPanel.add(accountCmb);
-        inputPanel.add(datelable);
-        inputPanel.add(dateField);
         inputPanel.add(loadButton);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
@@ -148,9 +141,7 @@ public class LivePnlPanel extends JPanel {
     }
 
     public void InitData(){
-        GetMaxDate();
         InitAccountCmb();
-        dateField.setText(currentData);
         LoadCombineDaliyPNLData();
         LoadProductDaliyPNLData();
         LoadPSumPNLData();
@@ -170,7 +161,6 @@ public class LivePnlPanel extends JPanel {
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
-                        GetMaxDate();
                         InitAccountCmb();
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
@@ -214,25 +204,6 @@ public class LivePnlPanel extends JPanel {
 
     }
 
-    //获取PNL表中最大日期
-    private void GetMaxDate() {
-        String query   = "SELECT MAX(trade_date) as max_date FROM "+ dbSchema +".pnltable_live";
-        ResultSet resultSet = this.conn.Query(query);
-        try{
-            java.sql.Date maxDate = null;
-            if (resultSet.next()) {
-                maxDate = resultSet.getDate("max_date");}
-            SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
-            currentData = formatter.format(maxDate);
-            System.out.println(currentData);
-        }catch(SQLException | NullPointerException e){
-            System.out.println(e.getMessage());
-        }
-        finally {
-            this.conn.ReleaseStatement();
-        }
-    }
-
     private void GetAccount(){
         listAccounts = new ArrayList<>();
         String query   = " SELECT distinct account FROM "+ dbSchema +".pnltable_live";
@@ -254,15 +225,12 @@ public class LivePnlPanel extends JPanel {
 
     //加载最新PNL数据
     private void LoadCombineDaliyPNLData(){
-        String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(date);
-        //String[] stringArray = {"账户", "策略", "合约", "今日损益",  "delta"};
         String[] stringArray = {"账户", "策略",  "今日损益",  "资金占用"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,strategy,sum(total_pnl) as pnl,sum(capital) from "+dbSchema+".pnltable_live \n "+
-                    "group by account,strategy order by account, pnl DESC";
+                    "where account = '"+ account +"' group by account,strategy order by account, pnl DESC";
         }else{
             query = "select account,strategy,sum(total_pnl) as pnl,sum(capital) from "+dbSchema+".pnltable_live \n "+
                     "group by account,strategy order by account, pnl DESC";
@@ -322,14 +290,12 @@ public class LivePnlPanel extends JPanel {
 
     private void LoadProductDaliyPNLData(){
         tableModelProduct.setRowCount(0);
-        String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(date);
         String[] stringArray = { "交易账户","合约","持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
-                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract";
+                    "where dealtype = 'Future' and account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract";
         }else{
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
                     "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract";
@@ -434,14 +400,12 @@ public class LivePnlPanel extends JPanel {
 
     private void LoadPSumPNLData(){
         tableModelSum.setRowCount(0);
-        String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(date);
         String[] stringArray = {"账户","合约","持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable_live \n "+
-            "group by account,contract";
+            "where account = '"+ account +"'  group by account,contract";
             
         }else{
             query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable_live \n "+
