@@ -60,7 +60,7 @@ public class AstriaFrame extends JFrame {
             tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
 
             livePnlPanel= new LivePnlPanel(this, this.user_role);
-            tabbedPane.addTab("损益综合汇报表",null,livePnlPanel,"实时损益汇报表");
+            tabbedPane.addTab("实时头寸损益",null,livePnlPanel,"实时损益汇报表");
             tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
 
 
