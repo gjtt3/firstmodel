@@ -140,7 +140,7 @@ public class LivePnlPanel extends JPanel {
         tableCombine.setComponentPopupMenu(createRightClickMenu());
 
         //右键菜单
-        tableDetail.setComponentPopupMenu(createDetailRightClickMenu());
+        tableDetail.setComponentPopupMenu(RightClickPlot());
     }
 
     public void InitData(){
@@ -522,7 +522,7 @@ public class LivePnlPanel extends JPanel {
     }
 
     //Method to create a right-click (context) menu
-    private JPopupMenu createDetailRightClickMenu() {
+    private JPopupMenu RightClickPlot() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem historyItem = new JMenuItem("历史评分");
 
