@@ -233,7 +233,7 @@ public class QTSACCPanel extends JPanel {
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
@@ -293,7 +293,7 @@ public class QTSACCPanel extends JPanel {
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
@@ -347,7 +347,7 @@ public class QTSACCPanel extends JPanel {
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
@@ -396,7 +396,7 @@ public class QTSACCPanel extends JPanel {
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
                         row[i - 1] = formattedDate;
                     }
@@ -560,7 +560,7 @@ public class QTSACCPanel extends JPanel {
                 String tradeId = ((String) tableAccTradeSettlement.getValueAt(row, 1)).trim();
                 String settlementType = ((String) tableAccTradeSettlement.getValueAt(row, 5)).trim();
 
-                SimpleDateFormat ft = new SimpleDateFormat("yyyy/MM/dd");
+                SimpleDateFormat ft = new SimpleDateFormat("yyyy-MM-dd");
                 try{
                     Date date_update = ft.parse(settlementDate);
                     Date currentDate = new Date();
