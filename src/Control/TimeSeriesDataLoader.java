@@ -68,6 +68,33 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
+    public void plotProductSrore(String product, String ShowItem, MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        // Query to select time series data
+        String query = "SELECT qsdate as date,score FROM investment_research.quantitative_scoring where futurecode = '" + product + "' and qsdate>'2024-01-01'";
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
+        try {
+            while (resultSet.next()) {
+                // Extract timestamp and value from the result set
+                Timestamp timestamp = resultSet.getTimestamp("date");
+                double value = resultSet.getDouble(ShowItem);
+                // Store the data in lists
+                timestamps.add(timestamp);
+                values.add(value);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        // Now you have the data, you can proceed to plot it
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, product, ShowItem);
+    }
+
     public void plotmarkcap(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();

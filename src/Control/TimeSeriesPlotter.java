@@ -30,7 +30,7 @@ import org.jfree.ui.ApplicationFrame;
 
 public class TimeSeriesPlotter {
     public static void plotTimeSeries(List<Timestamp> timestamps,
-     List<Double> values,String TradeID,String ShowItem) {
+     List<Double> values,String showLabel,String ShowItem) {
         // Create a time series
         TimeSeries series = new TimeSeries("历史记录");
 
@@ -44,7 +44,7 @@ public class TimeSeriesPlotter {
 
         // Create the chart
         JFreeChart chart = ChartFactory.createTimeSeriesChart(
-                "Historical "+ ShowItem+  " for Trade:"+ TradeID,    // Chart title
+                "Historical "+ ShowItem+  " for :"+ showLabel,    // Chart title
                 "Time",                 // X-Axis Label
                 "Value",                // Y-Axis Label
                 dataset,                // Dataset
@@ -61,7 +61,7 @@ public class TimeSeriesPlotter {
         //plot.getDomainAxis().setDateFormatOverride(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"));
 
         // Create and display a frame
-        JFrame frame = new JFrame(TradeID);
+        JFrame frame = new JFrame(showLabel);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.getContentPane().add(new ChartPanel(chart));
         frame.pack();

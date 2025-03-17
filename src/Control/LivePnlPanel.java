@@ -138,6 +138,9 @@ public class LivePnlPanel extends JPanel {
         constraints.gridwidth=1;
         //右键菜单
         tableCombine.setComponentPopupMenu(createRightClickMenu());
+
+        //右键菜单
+        tableDetail.setComponentPopupMenu(createDetailRightClickMenu());
     }
 
     public void InitData(){
@@ -347,9 +350,9 @@ public class LivePnlPanel extends JPanel {
 
     private void LoadDaliyPNLDetail(String account,String strategy){
         tableModelDetail.setRowCount(0);
-        String[] stringArray = {"日期", "账户", "策略", "合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
+        String[] stringArray = {"日期", "账户", "策略","品种" ,"合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
 
-        String query = "SELECT A.trade_date,A.account,A.strategy,A.contract,A.trade_id, \n" + //
+        String query = "SELECT A.trade_date,A.account,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
                 "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital,B.score FROM fsp_uat2.pnltable_live as A, \n"+
                 "(select t1.qsdate,t1.futurecode,t1.score from investment_research.quantitative_scoring  t1 JOIN( \n "+
                 "select futurecode, max(qsdate) as max_date from investment_research.quantitative_scoring group by futurecode) t2 \n"+
@@ -515,6 +518,30 @@ public class LivePnlPanel extends JPanel {
 
         rightClickMenu.add(DetailItem);
         rightClickMenu.add(ExportItem);
+        return rightClickMenu;
+    }
+
+    //Method to create a right-click (context) menu
+    private JPopupMenu createDetailRightClickMenu() {
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem historyItem = new JMenuItem("历史评分");
+
+        historyItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableDetail.getSelectedRow();
+                int column = tableDetail.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableDetail.getRowCount() || column >= tableDetail.getColumnCount() )
+                    return;
+                String product  = (String) tableDetail.getValueAt(row, 3);
+                System.out.println(product);
+
+                SwingUtilities.invokeLater(() -> {
+                    TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
+                    TDL.plotProductSrore(product,"Score",conn);});
+            }
+        });
+
+        rightClickMenu.add(historyItem);
         return rightClickMenu;
     }
 
