@@ -533,11 +533,15 @@ public class LivePnlPanel extends JPanel {
                 if (row < 0 || column < 0 || row >= tableDetail.getRowCount() || column >= tableDetail.getColumnCount() )
                     return;
                 String product  = (String) tableDetail.getValueAt(row, 3);
+                String strategy = (String) tableDetail.getValueAt(row, 2);
                 System.out.println(product);
+                System.out.println(strategy);
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    TDL.plotProductSrore(product,"Score",conn);});
+                    //TDL.plotProductScore(product,"score",conn); 
+                    TDL.plotStrategyPNL(strategy,"pnl",conn); 
+                });
             }
         });
 

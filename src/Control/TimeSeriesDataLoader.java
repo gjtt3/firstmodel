@@ -68,7 +68,7 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, TradeID, ShowItem);
     }
 
-    public void plotProductSrore(String product, String ShowItem, MysqlConnection conn) {
+    public void plotProductScore(String product, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         // Query to select time series data
@@ -93,6 +93,35 @@ public class TimeSeriesDataLoader {
         }
         // Now you have the data, you can proceed to plot it
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, product, ShowItem);
+    }
+
+    public void plotStrategyPNL(String Strategy, String ShowItem, MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        // Query to select time series data
+        String query = "SELECT trade_date as date,sum(cumpnl) as pnl FROM fsp_uat2.report1 where strategy = '"
+             + Strategy + "' and trade_date>'2025-01-01' and account ='75300296' group by trade_date";
+
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
+        try {
+            while (resultSet.next()) {
+                // Extract timestamp and value from the result set
+                Timestamp timestamp = resultSet.getTimestamp("date");
+                double value = resultSet.getDouble(ShowItem);
+                // Store the data in lists
+                timestamps.add(timestamp);
+                values.add(value);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        // Now you have the data, you can proceed to plot it
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, Strategy, ShowItem);
     }
 
     public void plotmarkcap(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
