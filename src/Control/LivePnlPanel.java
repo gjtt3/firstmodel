@@ -485,6 +485,8 @@ public class LivePnlPanel extends JPanel {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem DetailItem = new JMenuItem("交易细节");
         JMenuItem ExportItem  = new JMenuItem("导出");
+        JMenuItem PlotItem = new JMenuItem("历史收益轨迹");
+
 
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
@@ -516,8 +518,27 @@ public class LivePnlPanel extends JPanel {
             }
         });
 
+        PlotItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableCombine.getSelectedRow();
+                int column = tableCombine.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                    return;
+                String strategy = (String) tableCombine.getValueAt(row, 1);
+                System.out.println(strategy);
+
+                SwingUtilities.invokeLater(() -> {
+                    TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
+                    //TDL.plotProductScore(product,"score",conn); 
+                    TDL.plotStrategyPNL(strategy,"pnl",conn); 
+                });
+            }
+        });
+
+
         rightClickMenu.add(DetailItem);
         rightClickMenu.add(ExportItem);
+        rightClickMenu.add(PlotItem);        
         return rightClickMenu;
     }
 
