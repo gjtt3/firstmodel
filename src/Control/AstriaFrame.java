@@ -14,6 +14,7 @@ public class AstriaFrame extends JFrame {
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
     private LivePnlPanel livePnlPanel;
+    private ReportPanel reportPanel;    
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
     private StrategyPanel strategyanalysis;
