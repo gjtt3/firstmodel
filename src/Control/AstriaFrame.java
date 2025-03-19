@@ -76,6 +76,11 @@ public class AstriaFrame extends JFrame {
         livePnlPanel.SetConn(conn);
         livePnlPanel.InitData();
 
+        reportPanel = new ReportPanel(this, this.user_role);
+        reportPanel.InitUI();
+        reportPanel.SetConn(conn);
+        reportPanel.InitData();
+
         marketanalysis= new AnalysisPanel(this, this.user_role);
         marketanalysis.InitUI();
         marketanalysis.SetConn(conn);
@@ -120,14 +125,15 @@ public class AstriaFrame extends JFrame {
         mainPanel.add(senarioPanel,"P2");
         mainPanel.add(daliyPnlPanel,"P3");
         mainPanel.add(livePnlPanel,"P4");
-        mainPanel.add(marketanalysis,"P5");
-        mainPanel.add(strategyanalysis,"P6");
-        mainPanel.add(bookPanel,"P7");
-        mainPanel.add(quoAccPanel,"P8");
-        mainPanel.add(mmpanel,"P9");
-        mainPanel.add(quoSpreadAccPanel,"P10");
-        mainPanel.add(qtaccPanel,"P11");
-        mainPanel.add(qtsaccPanel,"P12");
+        mainPanel.add(reportPanel,"P5");
+        mainPanel.add(marketanalysis,"P6");
+        mainPanel.add(strategyanalysis,"P7");
+        mainPanel.add(bookPanel,"P8");
+        mainPanel.add(quoAccPanel,"P9");
+        mainPanel.add(mmpanel,"P10");
+        mainPanel.add(quoSpreadAccPanel,"P11");
+        mainPanel.add(qtaccPanel,"P12");
+        mainPanel.add(qtsaccPanel,"P13");
     }
 
     private void InitUserMenu(){
@@ -176,13 +182,22 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem ReportMenuItem = new JMenuItem("损益总结表");
+        ReportMenuItem.setActionCommand("Report");
+        ReportMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + ReportMenuItem.getText());
+                cardLayout.show(mainPanel, "P5");
+            }
+        });
+
         JMenuItem ProductAnalysisMenuItem = new JMenuItem("品种市场分析");
         ProductAnalysisMenuItem.setMnemonic(KeyEvent.VK_N);
         ProductAnalysisMenuItem.setActionCommand("ProductAnalysis");
         ProductAnalysisMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + ProductAnalysisMenuItem.getText());
-                cardLayout.show(mainPanel, "P5");
+                cardLayout.show(mainPanel, "P6");
             }
         });
 
@@ -191,7 +206,7 @@ public class AstriaFrame extends JFrame {
         StrateyAnalysisMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + StrateyAnalysisMenuItem.getText());
-                cardLayout.show(mainPanel, "P6");
+                cardLayout.show(mainPanel, "P7");
             }
         });
 
@@ -201,7 +216,7 @@ public class AstriaFrame extends JFrame {
         BookingMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + BookingMenuItem.getText());
-                cardLayout.show(mainPanel, "P7");
+                cardLayout.show(mainPanel, "P8");
             }
         });
 
@@ -211,7 +226,7 @@ public class AstriaFrame extends JFrame {
         AccQuoteMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + AccQuoteMenuItem.getText());
-                cardLayout.show(mainPanel, "P8");
+                cardLayout.show(mainPanel, "P9");
             }
         });
 
@@ -220,7 +235,7 @@ public class AstriaFrame extends JFrame {
         SpreadQuoteMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + SpreadQuoteMenuItem.getText());
-                cardLayout.show(mainPanel, "P9");
+                cardLayout.show(mainPanel, "P10");
             }
         });
 
@@ -229,7 +244,7 @@ public class AstriaFrame extends JFrame {
         SpreadAccQuoteMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + SpreadAccQuoteMenuItem.getText());
-                cardLayout.show(mainPanel, "P10");
+                cardLayout.show(mainPanel, "P11");
             }
         });
 
@@ -239,7 +254,7 @@ public class AstriaFrame extends JFrame {
         QTAccMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + QTAccMenuItem.getText());
-                cardLayout.show(mainPanel, "P11");
+                cardLayout.show(mainPanel, "P12");
             }
         });
 
@@ -248,7 +263,7 @@ public class AstriaFrame extends JFrame {
         QTSpreadAccMenuItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + QTSpreadAccMenuItem.getText());
-                cardLayout.show(mainPanel, "P12");
+                cardLayout.show(mainPanel, "P13");
             }
         });
 
@@ -270,7 +285,8 @@ public class AstriaFrame extends JFrame {
             profitMenu.add(PosAnalysisMenuItem);
             profitMenu.add(TotalReportMenuItem);
             profitMenu.add(LiveReportMenuItem);
-
+            profitMenu.add(ReportMenuItem);
+            
             analysisMenu.add(ProductAnalysisMenuItem);
             analysisMenu.add(StrateyAnalysisMenuItem);
 
