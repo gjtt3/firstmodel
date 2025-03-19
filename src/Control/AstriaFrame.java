@@ -3,9 +3,13 @@ package Control;
 import utility.ConfigManager;
 import utility.MysqlConnection;
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.*;
 
 public class AstriaFrame extends JFrame {
+    private CardLayout cardLayout=new CardLayout();
+    private JMenuBar menuBar;
+    private JPanel mainPanel = null;
     private PnlPanel pnlPanel;
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
@@ -22,88 +26,18 @@ public class AstriaFrame extends JFrame {
     private MysqlConnection conn;
     private String user_role;
 
+    private String version = "Astria_V1.0.13.0";
     public AstriaFrame(MysqlConnection conn,String user_role) {
         this.conn = conn;
         this.user_role = user_role;
-        InitUI();
-        InitPanel();
-        InitData();
+        InitMenuUI();
     }
 
-    private void InitUI() {
-        setTitle("Astria_V1.0.13.0");
-        JTabbedPane tabbedPane=new JTabbedPane();
-        add(tabbedPane);
-        if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
-            qtaccPanel = new QTACCPanel(this, this.user_role);
-            tabbedPane.addTab("QT累计期权",null, qtaccPanel,"QT累计期权");
-            tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
-
-            qtsaccPanel= new QTSACCPanel(this, this.user_role);
-            tabbedPane.addTab("QT价差累计期权",null, qtsaccPanel,"QT价差累计期权");
-            tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
-        }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
-            daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
-            tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
-            tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
-        }else{
-            pnlPanel = new PnlPanel(this, this.user_role);
-            tabbedPane.addTab("持仓损益风险报告",null, pnlPanel,"持仓损益风险报告");
-            tabbedPane.setMnemonicAt(0,KeyEvent.VK_1);
-
-            senarioPanel = new SenarioPanel(this, this.user_role);
-            tabbedPane.addTab("持仓损益场景分析",null,senarioPanel,"持仓损益场景分析");
-            tabbedPane.setMnemonicAt(1,KeyEvent.VK_2);
-
-            daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
-            tabbedPane.addTab("损益综合汇报表",null,daliyPnlPanel,"损益综合汇报表");
-            tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
-
-            livePnlPanel= new LivePnlPanel(this, this.user_role);
-            tabbedPane.addTab("实时头寸损益",null,livePnlPanel,"实时损益汇报表");
-            tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
-
-
-//        cashFlowPanel= new JPanel(false);
-//        tabbedPane.addTab("现金流资产负债表",null,cashFlowPanel,"现金流资产负债表");
-//        tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
-//        add(tabbedPane);
-
-            marketanalysis= new AnalysisPanel(this, this.user_role);
-            tabbedPane.addTab("品种市场分析",null,marketanalysis,"市场分析");
-            tabbedPane.setMnemonicAt(3,KeyEvent.VK_4);
-
-            strategyanalysis= new StrategyPanel(this, this.user_role);
-            tabbedPane.addTab("策略分析",null,strategyanalysis,"策略分析");
-            tabbedPane.setMnemonicAt(4,KeyEvent.VK_5);
-
-            bookPanel= new BookPanel(this, this.user_role);
-            tabbedPane.addTab("交易簿记",null,bookPanel,"交易簿记");
-            tabbedPane.setMnemonicAt(5,KeyEvent.VK_6);
-
-            quoAccPanel= new QuotationACCPanel(this, this.user_role);
-            tabbedPane.addTab("累计期权报价",null,quoAccPanel,"累计期权报价");
-            tabbedPane.setMnemonicAt(6,KeyEvent.VK_7);
-
-            mmpanel= new MMPanel(this, this.user_role);
-            tabbedPane.addTab("价差期权报价",null,mmpanel,"价差期权报价");
-            tabbedPane.setMnemonicAt(7,KeyEvent.VK_8);
-
-            quoSpreadAccPanel= new QuotationSpreadACCPanel(this, this.user_role);
-            tabbedPane.addTab("价差累计期权报价",null,quoSpreadAccPanel,"价差累计期权报价");
-            tabbedPane.setMnemonicAt(8,KeyEvent.VK_9);
-
-            qtaccPanel = new QTACCPanel(this, this.user_role);
-            tabbedPane.addTab("QT累计期权",null, qtaccPanel,"QT累计期权");
-            tabbedPane.setMnemonicAt(9,KeyEvent.VK_ADD);
-
-            qtsaccPanel= new QTSACCPanel(this, this.user_role);
-            tabbedPane.addTab("QT价差累计期权",null, qtsaccPanel,"QT价差累计期权");
-            tabbedPane.setMnemonicAt(9,KeyEvent.VK_ADD);
-
-        }
-        
-        //Frame关闭事件             
+    private void InitMenuUI(){
+        setTitle(version);
+        InitUserPanel();
+        InitUserMenu();
+        //Frame关闭事件
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
                 super.windowClosing(e);
@@ -116,76 +50,237 @@ public class AstriaFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }
 
-    private void InitPanel() {
-        if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
-            qtaccPanel.InitUI();
-            qtsaccPanel.InitUI();
-        }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
-            daliyPnlPanel.InitUI();
-        }else{
-            pnlPanel.InitUI();
-            senarioPanel.InitUI();
-            daliyPnlPanel.InitUI();
-            livePnlPanel.InitUI();
-            marketanalysis.InitUI();
-            strategyanalysis.InitUI();
-            bookPanel.InitUI();
-            quoAccPanel.InitUI();
-            mmpanel.InitUI();
-            quoSpreadAccPanel.InitUI();
-            qtaccPanel.InitUI();
-            qtsaccPanel.InitUI();            
-        }
+    private void InitUserPanel(){
+        mainPanel = new JPanel();
+        mainPanel.setLayout(cardLayout);
+        add(mainPanel);
+
+        pnlPanel = new PnlPanel(this, this.user_role);
+        pnlPanel.InitUI();
+        pnlPanel.SetConn(conn);
+        pnlPanel.InitData();
+
+        senarioPanel = new SenarioPanel( this, this.user_role);
+        senarioPanel.InitUI();
+        senarioPanel.SetConn(conn);
+        senarioPanel.InitData();
+
+        daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
+        daliyPnlPanel.InitUI();
+        daliyPnlPanel.SetConn(conn);
+        daliyPnlPanel.InitData();
+
+        livePnlPanel= new LivePnlPanel(this, this.user_role);
+        livePnlPanel.InitUI();
+        livePnlPanel.SetConn(conn);
+        livePnlPanel.InitData();
+
+        marketanalysis= new AnalysisPanel(this, this.user_role);
+        marketanalysis.InitUI();
+        marketanalysis.SetConn(conn);
+        marketanalysis.InitData();
+
+        strategyanalysis= new StrategyPanel(this, this.user_role);
+        strategyanalysis.InitUI();
+        strategyanalysis.SetConn(conn);
+        strategyanalysis.InitData();
+
+        bookPanel= new BookPanel(this, this.user_role);
+        bookPanel.InitUI();
+        bookPanel.SetConn(conn);
+        bookPanel.InitData();
+
+        quoAccPanel= new QuotationACCPanel(this, this.user_role);
+        quoAccPanel.InitUI();
+        quoAccPanel.SetConn(conn);
+        quoAccPanel.InitData();
+
+        mmpanel= new MMPanel(this, this.user_role);
+        mmpanel.InitUI();
+        mmpanel.SetConn(conn);
+        mmpanel.InitData();
+
+        quoSpreadAccPanel= new QuotationSpreadACCPanel(this, this.user_role);
+        quoSpreadAccPanel.InitUI();
+        quoSpreadAccPanel.SetConn(conn);
+        quoSpreadAccPanel.InitData();
+
+        qtaccPanel = new QTACCPanel(this, this.user_role);
+        qtaccPanel.InitUI();
+        qtaccPanel.SetConn(conn);
+        qtaccPanel.InitData();
+
+        qtsaccPanel= new QTSACCPanel(this, this.user_role);
+        qtsaccPanel.InitUI();
+        qtsaccPanel.SetConn(conn);
+        qtsaccPanel.InitData();
+
+        mainPanel.add(pnlPanel,"P1");
+        mainPanel.add(senarioPanel,"P2");
+        mainPanel.add(daliyPnlPanel,"P3");
+        mainPanel.add(livePnlPanel,"P4");
+        mainPanel.add(marketanalysis,"P5");
+        mainPanel.add(strategyanalysis,"P6");
+        mainPanel.add(bookPanel,"P7");
+        mainPanel.add(quoAccPanel,"P8");
+        mainPanel.add(mmpanel,"P9");
+        mainPanel.add(quoSpreadAccPanel,"P10");
+        mainPanel.add(qtaccPanel,"P11");
+        mainPanel.add(qtsaccPanel,"P12");
     }
 
-    private void InitData(){
+    private void InitUserMenu(){
+        menuBar = new JMenuBar();
+        setJMenuBar(menuBar);
+        JMenu profitMenu = new JMenu("损益");
+        JMenu analysisMenu = new JMenu("分析");
+        JMenu bookMenu = new JMenu("交易簿记");
+        JMenu marketMenu = new JMenu("报价");
+        JMenu qtMenu = new JMenu("QT");
+
+        JMenuItem PosReportMenuItem = new JMenuItem("持仓损益风险报告");
+        PosReportMenuItem.setMnemonic(KeyEvent.VK_N);
+        PosReportMenuItem.setActionCommand("PosReport");
+        PosReportMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + PosReportMenuItem.getText());
+                cardLayout.show(mainPanel, "P1");
+            }
+        });
+
+        JMenuItem PosAnalysisMenuItem = new JMenuItem("持仓损益场景分析");
+        PosAnalysisMenuItem.setActionCommand("PosAnalysis");
+        PosAnalysisMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + PosAnalysisMenuItem.getText());
+                cardLayout.show(mainPanel, "P2");
+            }
+        });
+
+        JMenuItem TotalReportMenuItem = new JMenuItem("损益综合汇报表");
+        TotalReportMenuItem.setActionCommand("TotalReport");
+        TotalReportMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + TotalReportMenuItem.getText());
+                cardLayout.show(mainPanel, "P3");
+            }
+        });
+
+        JMenuItem LiveReportMenuItem = new JMenuItem("实时头寸损益");
+        LiveReportMenuItem.setActionCommand("LiveReport");
+        LiveReportMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + LiveReportMenuItem.getText());
+                cardLayout.show(mainPanel, "P4");
+            }
+        });
+
+        JMenuItem ProductAnalysisMenuItem = new JMenuItem("品种市场分析");
+        ProductAnalysisMenuItem.setMnemonic(KeyEvent.VK_N);
+        ProductAnalysisMenuItem.setActionCommand("ProductAnalysis");
+        ProductAnalysisMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + ProductAnalysisMenuItem.getText());
+                cardLayout.show(mainPanel, "P5");
+            }
+        });
+
+        JMenuItem StrateyAnalysisMenuItem = new JMenuItem("策略分析");
+        StrateyAnalysisMenuItem.setActionCommand("StrateyAnalysis");
+        StrateyAnalysisMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + StrateyAnalysisMenuItem.getText());
+                cardLayout.show(mainPanel, "P6");
+            }
+        });
+
+        JMenuItem BookingMenuItem = new JMenuItem("交易簿记");
+        BookingMenuItem.setMnemonic(KeyEvent.VK_N);
+        BookingMenuItem.setActionCommand("Booking");
+        BookingMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + BookingMenuItem.getText());
+                cardLayout.show(mainPanel, "P7");
+            }
+        });
+
+        JMenuItem AccQuoteMenuItem = new JMenuItem("累计期权报价");
+        AccQuoteMenuItem.setMnemonic(KeyEvent.VK_N);
+        AccQuoteMenuItem.setActionCommand("AccQuote");
+        AccQuoteMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + AccQuoteMenuItem.getText());
+                cardLayout.show(mainPanel, "P8");
+            }
+        });
+
+        JMenuItem SpreadQuoteMenuItem = new JMenuItem("价差期权报价");
+        SpreadQuoteMenuItem.setActionCommand("SpreadQuote");
+        SpreadQuoteMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + SpreadQuoteMenuItem.getText());
+                cardLayout.show(mainPanel, "P9");
+            }
+        });
+
+        JMenuItem SpreadAccQuoteMenuItem = new JMenuItem("价差累计期权报价");
+        SpreadAccQuoteMenuItem.setActionCommand("SpreadAccQuote");
+        SpreadAccQuoteMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + SpreadAccQuoteMenuItem.getText());
+                cardLayout.show(mainPanel, "P10");
+            }
+        });
+
+        JMenuItem QTAccMenuItem = new JMenuItem("QT累计期权");
+        QTAccMenuItem.setMnemonic(KeyEvent.VK_N);
+        QTAccMenuItem.setActionCommand("QTAcc");
+        QTAccMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + QTAccMenuItem.getText());
+                cardLayout.show(mainPanel, "P11");
+            }
+        });
+
+        JMenuItem QTSpreadAccMenuItem = new JMenuItem("QT价差累计期权");
+        QTSpreadAccMenuItem.setActionCommand("QTSpreadAcc");
+        QTSpreadAccMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + QTSpreadAccMenuItem.getText());
+                cardLayout.show(mainPanel, "P12");
+            }
+        });
+
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
-            qtaccPanel.SetConn(this.conn);
-            qtaccPanel.InitData();
-
-            qtsaccPanel.SetConn(this.conn);
-            qtsaccPanel.InitData();
+            menuBar.add(qtMenu);
+            qtMenu.add(QTAccMenuItem);
+            qtMenu.add(QTSpreadAccMenuItem);
         }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
-            daliyPnlPanel.SetConn(this.conn);
-            daliyPnlPanel.InitData();
+            menuBar.add(profitMenu);
+            profitMenu.add(TotalReportMenuItem);
         }else{
-            pnlPanel.SetConn(this.conn);
-            pnlPanel.InitData();
+            menuBar.add(profitMenu);
+            menuBar.add(analysisMenu);
+            menuBar.add(bookMenu);
+            menuBar.add(marketMenu);
+            menuBar.add(qtMenu);
 
-            senarioPanel.SetConn(this.conn);
-            senarioPanel.InitData();
+            profitMenu.add(PosReportMenuItem);
+            profitMenu.add(PosAnalysisMenuItem);
+            profitMenu.add(TotalReportMenuItem);
+            profitMenu.add(LiveReportMenuItem);
 
-            daliyPnlPanel.SetConn(this.conn);
-            daliyPnlPanel.InitData();
+            analysisMenu.add(ProductAnalysisMenuItem);
+            analysisMenu.add(StrateyAnalysisMenuItem);
 
-            livePnlPanel.SetConn(this.conn);
-            livePnlPanel.InitData();
+            bookMenu.add(BookingMenuItem);
 
+            marketMenu.add(AccQuoteMenuItem);
+            marketMenu.add(SpreadQuoteMenuItem);
+            marketMenu.add(SpreadAccQuoteMenuItem);
 
-            marketanalysis.SetConn(this.conn);
-            marketanalysis.InitData();
-
-            strategyanalysis.SetConn(this.conn);
-            strategyanalysis.InitData();
-
-            bookPanel.SetConn(this.conn);
-            bookPanel.InitData();
-
-            quoAccPanel.SetConn(this.conn);
-            quoAccPanel.InitData();
-
-            mmpanel.SetConn(this.conn);
-            mmpanel.InitData();
-
-            quoSpreadAccPanel.SetConn(this.conn);
-            quoSpreadAccPanel.InitData();
-
-            qtaccPanel.SetConn(this.conn);
-            qtaccPanel.InitData();
-
-            qtsaccPanel.SetConn(this.conn);
-            qtsaccPanel.InitData();
-
+            qtMenu.add(QTAccMenuItem);
+            qtMenu.add(QTSpreadAccMenuItem);
         }
     }
 }
