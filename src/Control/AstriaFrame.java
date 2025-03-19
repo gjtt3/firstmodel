@@ -10,6 +10,7 @@ public class AstriaFrame extends JFrame {
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
     private LivePnlPanel livePnlPanel;
+    private ReportPanel reportPanel;    
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
     private StrategyPanel strategyanalysis;
@@ -62,6 +63,11 @@ public class AstriaFrame extends JFrame {
             livePnlPanel= new LivePnlPanel(this, this.user_role);
             tabbedPane.addTab("实时头寸损益",null,livePnlPanel,"实时损益汇报表");
             tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+
+            reportPanel = new ReportPanel(this, this.user_role);
+            tabbedPane.addTab("损益汇总",null,reportPanel,"损益总结表");
+            tabbedPane.setMnemonicAt(2,KeyEvent.VK_3);
+
 
 
 //        cashFlowPanel= new JPanel(false);
@@ -127,6 +133,7 @@ public class AstriaFrame extends JFrame {
             senarioPanel.InitUI();
             daliyPnlPanel.InitUI();
             livePnlPanel.InitUI();
+            reportPanel.InitUI();            
             marketanalysis.InitUI();
             strategyanalysis.InitUI();
             bookPanel.InitUI();
@@ -161,6 +168,8 @@ public class AstriaFrame extends JFrame {
             livePnlPanel.SetConn(this.conn);
             livePnlPanel.InitData();
 
+            reportPanel.SetConn(this.conn);
+            reportPanel.InitData();
 
             marketanalysis.SetConn(this.conn);
             marketanalysis.InitData();
