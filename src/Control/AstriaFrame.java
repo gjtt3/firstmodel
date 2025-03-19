@@ -55,95 +55,16 @@ public class AstriaFrame extends JFrame {
         mainPanel = new JPanel();
         mainPanel.setLayout(cardLayout);
         add(mainPanel);
-
-        pnlPanel = new PnlPanel(this, this.user_role);
-        pnlPanel.InitUI();
-        pnlPanel.SetConn(conn);
-        pnlPanel.InitData();
-
-        senarioPanel = new SenarioPanel( this, this.user_role);
-        senarioPanel.InitUI();
-        senarioPanel.SetConn(conn);
-        senarioPanel.InitData();
-
-        daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
-        daliyPnlPanel.InitUI();
-        daliyPnlPanel.SetConn(conn);
-        daliyPnlPanel.InitData();
-
-        livePnlPanel= new LivePnlPanel(this, this.user_role);
-        livePnlPanel.InitUI();
-        livePnlPanel.SetConn(conn);
-        livePnlPanel.InitData();
-
-        reportPanel = new ReportPanel(this, this.user_role);
-        reportPanel.InitUI();
-        reportPanel.SetConn(conn);
-        reportPanel.InitData();
-
-        marketanalysis= new AnalysisPanel(this, this.user_role);
-        marketanalysis.InitUI();
-        marketanalysis.SetConn(conn);
-        marketanalysis.InitData();
-
-        strategyanalysis= new StrategyPanel(this, this.user_role);
-        strategyanalysis.InitUI();
-        strategyanalysis.SetConn(conn);
-        strategyanalysis.InitData();
-
-        bookPanel= new BookPanel(this, this.user_role);
-        bookPanel.InitUI();
-        bookPanel.SetConn(conn);
-        bookPanel.InitData();
-
-        quoAccPanel= new QuotationACCPanel(this, this.user_role);
-        quoAccPanel.InitUI();
-        quoAccPanel.SetConn(conn);
-        quoAccPanel.InitData();
-
-        mmpanel= new MMPanel(this, this.user_role);
-        mmpanel.InitUI();
-        mmpanel.SetConn(conn);
-        mmpanel.InitData();
-
-        quoSpreadAccPanel= new QuotationSpreadACCPanel(this, this.user_role);
-        quoSpreadAccPanel.InitUI();
-        quoSpreadAccPanel.SetConn(conn);
-        quoSpreadAccPanel.InitData();
-
-        qtaccPanel = new QTACCPanel(this, this.user_role);
-        qtaccPanel.InitUI();
-        qtaccPanel.SetConn(conn);
-        qtaccPanel.InitData();
-
-        qtsaccPanel= new QTSACCPanel(this, this.user_role);
-        qtsaccPanel.InitUI();
-        qtsaccPanel.SetConn(conn);
-        qtsaccPanel.InitData();
-
-        mainPanel.add(pnlPanel,"P1");
-        mainPanel.add(senarioPanel,"P2");
-        mainPanel.add(daliyPnlPanel,"P3");
-        mainPanel.add(livePnlPanel,"P4");
-        mainPanel.add(reportPanel,"P5");
-        mainPanel.add(marketanalysis,"P6");
-        mainPanel.add(strategyanalysis,"P7");
-        mainPanel.add(bookPanel,"P8");
-        mainPanel.add(quoAccPanel,"P9");
-        mainPanel.add(mmpanel,"P10");
-        mainPanel.add(quoSpreadAccPanel,"P11");
-        mainPanel.add(qtaccPanel,"P12");
-        mainPanel.add(qtsaccPanel,"P13");
     }
 
     private void InitUserMenu(){
         menuBar = new JMenuBar();
         setJMenuBar(menuBar);
-        JMenu profitMenu = new JMenu("损益");
-        JMenu analysisMenu = new JMenu("分析");
+        JMenu profitMenu = new JMenu("持仓损益");
+        JMenu analysisMenu = new JMenu("市场分析");
         JMenu bookMenu = new JMenu("交易簿记");
-        JMenu marketMenu = new JMenu("报价");
-        JMenu qtMenu = new JMenu("QT");
+        JMenu marketMenu = new JMenu("期权报价");
+        JMenu qtMenu = new JMenu("QT期权报告");
 
         JMenuItem PosReportMenuItem = new JMenuItem("持仓损益风险报告");
         PosReportMenuItem.setMnemonic(KeyEvent.VK_N);
@@ -268,13 +189,112 @@ public class AstriaFrame extends JFrame {
         });
 
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
+            qtaccPanel = new QTACCPanel(this, this.user_role);
+            qtaccPanel.InitUI();
+            qtaccPanel.SetConn(conn);
+            qtaccPanel.InitData();
+
+            qtsaccPanel= new QTSACCPanel(this, this.user_role);
+            qtsaccPanel.InitUI();
+            qtsaccPanel.SetConn(conn);
+            qtsaccPanel.InitData();
+
+            mainPanel.add(qtaccPanel,"P12");
+            mainPanel.add(qtsaccPanel,"P13");
+
             menuBar.add(qtMenu);
             qtMenu.add(QTAccMenuItem);
             qtMenu.add(QTSpreadAccMenuItem);
         }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
+            daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
+            daliyPnlPanel.InitUI();
+            daliyPnlPanel.SetConn(conn);
+            daliyPnlPanel.InitData();
+
+            mainPanel.add(daliyPnlPanel,"P3");
+
             menuBar.add(profitMenu);
             profitMenu.add(TotalReportMenuItem);
         }else{
+            pnlPanel = new PnlPanel(this, this.user_role);
+            pnlPanel.InitUI();
+            pnlPanel.SetConn(conn);
+            pnlPanel.InitData();
+
+            senarioPanel = new SenarioPanel( this, this.user_role);
+            senarioPanel.InitUI();
+            senarioPanel.SetConn(conn);
+            senarioPanel.InitData();
+
+            daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
+            daliyPnlPanel.InitUI();
+            daliyPnlPanel.SetConn(conn);
+            daliyPnlPanel.InitData();
+
+            livePnlPanel= new LivePnlPanel(this, this.user_role);
+            livePnlPanel.InitUI();
+            livePnlPanel.SetConn(conn);
+            livePnlPanel.InitData();
+
+            reportPanel = new ReportPanel(this, this.user_role);
+            reportPanel.InitUI();
+            reportPanel.SetConn(conn);
+            reportPanel.InitData();
+
+            marketanalysis= new AnalysisPanel(this, this.user_role);
+            marketanalysis.InitUI();
+            marketanalysis.SetConn(conn);
+            marketanalysis.InitData();
+
+            strategyanalysis= new StrategyPanel(this, this.user_role);
+            strategyanalysis.InitUI();
+            strategyanalysis.SetConn(conn);
+            strategyanalysis.InitData();
+
+            bookPanel= new BookPanel(this, this.user_role);
+            bookPanel.InitUI();
+            bookPanel.SetConn(conn);
+            bookPanel.InitData();
+
+            quoAccPanel= new QuotationACCPanel(this, this.user_role);
+            quoAccPanel.InitUI();
+            quoAccPanel.SetConn(conn);
+            quoAccPanel.InitData();
+
+            mmpanel= new MMPanel(this, this.user_role);
+            mmpanel.InitUI();
+            mmpanel.SetConn(conn);
+            mmpanel.InitData();
+
+            quoSpreadAccPanel= new QuotationSpreadACCPanel(this, this.user_role);
+            quoSpreadAccPanel.InitUI();
+            quoSpreadAccPanel.SetConn(conn);
+            quoSpreadAccPanel.InitData();
+
+            qtaccPanel = new QTACCPanel(this, this.user_role);
+            qtaccPanel.InitUI();
+            qtaccPanel.SetConn(conn);
+            qtaccPanel.InitData();
+
+            qtsaccPanel= new QTSACCPanel(this, this.user_role);
+            qtsaccPanel.InitUI();
+            qtsaccPanel.SetConn(conn);
+            qtsaccPanel.InitData();
+
+            mainPanel.add(pnlPanel,"P1");
+            mainPanel.add(senarioPanel,"P2");
+            mainPanel.add(daliyPnlPanel,"P3");
+            mainPanel.add(livePnlPanel,"P4");
+            mainPanel.add(reportPanel,"P5");
+            mainPanel.add(marketanalysis,"P6");
+            mainPanel.add(strategyanalysis,"P7");
+            mainPanel.add(bookPanel,"P8");
+            mainPanel.add(quoAccPanel,"P9");
+            mainPanel.add(mmpanel,"P10");
+            mainPanel.add(quoSpreadAccPanel,"P11");
+            mainPanel.add(qtaccPanel,"P12");
+            mainPanel.add(qtsaccPanel,"P13");
+
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
             menuBar.add(bookMenu);
@@ -286,7 +306,7 @@ public class AstriaFrame extends JFrame {
             profitMenu.add(TotalReportMenuItem);
             profitMenu.add(LiveReportMenuItem);
             profitMenu.add(ReportMenuItem);
-            
+
             analysisMenu.add(ProductAnalysisMenuItem);
             analysisMenu.add(StrateyAnalysisMenuItem);
 
