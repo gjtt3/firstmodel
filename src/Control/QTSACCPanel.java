@@ -88,8 +88,8 @@ public class QTSACCPanel extends JPanel {
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
                 LoadQTAccTradeData();
-                if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()) {
-                    LoadQTAccHeadlineData(strCurrentTradeId);
+                LoadQTAccHeadlineData();
+                if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()) {    
                     LoadQTAccDailyReportData(strCurrentTradeId);
                     LoadQTAccTradeSettlement(strCurrentTradeId);
                 }
@@ -195,6 +195,7 @@ public class QTSACCPanel extends JPanel {
 
     public void InitData(){
         LoadQTAccTradeData();
+        LoadQTAccHeadlineData();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
@@ -260,13 +261,18 @@ public class QTSACCPanel extends JPanel {
         }
     }
 
-    private void LoadQTAccHeadlineData(String tradeId){
-        String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,days_to_maturity,case ts.settlement when 'physical' then '期货代持' else '现金轧差' end as settlement,option_value\n" +
-                "FROM "+ this.dbSchema +".headline as h \n" +
-                "join "+ this.dbSchema +".trade_spreadaccumulator as acc on h.trade_id = acc.trade_id \n" +
-                "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
-                "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
+    private void LoadQTAccHeadlineData(){
+        //String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
+        //String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,\n"+
+        //        "headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,\n"+
+        //        "days_to_maturity,case ts.settlement when 'physical' then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement,option_value\n" +
+        //        "FROM "+ this.dbSchema +".headline as h \n" +
+        //        "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id \n" +
+        //        "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
+        //        "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
+        String[] stringArray = {"期货合约","代持均价","代持量"};
+        String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
+                        "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
         System.out.println(query);
         tableModelAccHeadline.setRowCount(0);
         tableModelAccHeadline.setColumnIdentifiers(stringArray);
@@ -466,7 +472,6 @@ public class QTSACCPanel extends JPanel {
                     return;
                 strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
                 System.out.println(strCurrentTradeId);
-                LoadQTAccHeadlineData(strCurrentTradeId);
                 LoadQTAccDailyReportData(strCurrentTradeId);
                 LoadQTAccTradeSettlement(strCurrentTradeId);
             }
@@ -545,7 +550,7 @@ public class QTSACCPanel extends JPanel {
         refreshItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 System.out.println(strCurrentTradeId);
-                LoadQTAccHeadlineData(strCurrentTradeId);
+                //LoadQTAccHeadlineData();
                 LoadQTAccDailyReportData(strCurrentTradeId);
                 LoadQTAccTradeSettlement(strCurrentTradeId);
             }

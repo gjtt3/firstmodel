@@ -88,8 +88,8 @@ public class QTACCPanel extends JPanel {
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
                 LoadQTAccTradeData();
+                LoadQTAccHeadlineData();
                 if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()) {
-                    LoadQTAccHeadlineData(strCurrentTradeId);
                     LoadQTAccDailyReportData(strCurrentTradeId);
                     LoadQTAccTradeSettlement(strCurrentTradeId);
                 }
@@ -123,7 +123,7 @@ public class QTACCPanel extends JPanel {
         });
 
         JPanel tradeSettlementPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
-        JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:期货代持或现金轧差，右键保存选中行");
+        JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:期货代持、现金轧差或每日代持，右键保存选中行");
         tradeSettlementPanel.add(tradeSettlementlable);
         tableModelAccTradeSettlement = new DefaultTableModel();
         tableAccTradeSettlement = new JTable(tableModelAccTradeSettlement);
@@ -179,6 +179,7 @@ public class QTACCPanel extends JPanel {
         vector_SettlementType = new Vector<>();
         vector_SettlementType.add("期货代持");
         vector_SettlementType.add("现金轧差");
+        vector_SettlementType.add("每日代持");        
 
         comboBox_SettlementType = new JComboBox<String>(vector_SettlementType);
         //下拉框监听
@@ -195,6 +196,7 @@ public class QTACCPanel extends JPanel {
 
     public void InitData(){
         LoadQTAccTradeData();
+        LoadQTAccHeadlineData();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
@@ -248,13 +250,19 @@ public class QTACCPanel extends JPanel {
         }
     }
 
-    private void LoadQTAccHeadlineData(String tradeId){
-        String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,days_to_maturity,case ts.settlement when 'physical' then '期货代持' else '现金轧差' end as settlement,option_value\n" +
-                "FROM "+ this.dbSchema +".headline as h \n" +
-                "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id \n" +
-                "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
-                "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
+    private void LoadQTAccHeadlineData(){
+        //String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
+        //String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,\n"+
+        //        "headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,\n"+
+        //        "days_to_maturity,case ts.settlement when 'physical' then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement,option_value\n" +
+        //        "FROM "+ this.dbSchema +".headline as h \n" +
+        //        "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id \n" +
+        //        "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
+        //        "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
+        String[] stringArray = {"期货合约","代持均价","代持量"};
+        String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
+                      "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
+
         System.out.println(query);
         tableModelAccHeadline.setRowCount(0);
         tableModelAccHeadline.setColumnIdentifiers(stringArray);
@@ -301,7 +309,10 @@ public class QTACCPanel extends JPanel {
 
     private void LoadQTAccDailyReportData(String tradeId){
         String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,days_to_maturity,case ts.settlement when 'physical' then '期货代持' else '现金轧差' end as settlement,option_value\n" +
+        String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,\n"+
+                "headline_range,headline_index,daily_volume,settle_volume,h.daily_premium,\n"+
+                "total_premium,h.obs_days,days_to_maturity,case ts.settlement when 'physical' "+
+                "then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement,option_value\n" +
                 "FROM "+ this.dbSchema +".dailyreport as h \n" +
                 "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id\n" +
                 "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
@@ -353,7 +364,8 @@ public class QTACCPanel extends JPanel {
 
     private void LoadQTAccTradeSettlement(String tradeId){
         String[] stringArray = {"结算日","交易编号","收盘价","行权价","行权数量","行权模式"};
-        String query ="select date,trade_id,market_index,strike,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
+        String query ="select date,trade_id,market_index,strike,exc_volume,case settlement \n"+
+                "when 'physical' then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement\n" +
                 "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
@@ -404,6 +416,8 @@ public class QTACCPanel extends JPanel {
         String stMode = "physical";
         if (settlementType.equals("现金轧差"))
             stMode = "financial";
+        if (settlementType.equals("每日代持"))
+            stMode = "physical_uc";            
 
         String query = "update "+ this.dbSchema +".tradesettlement set settlement = '"+ stMode + "',update_time = now()\n" +
                 "where trade_id = '" + tradeId +"' and left(date,10) = '"+ settlementDate +"'";
@@ -451,7 +465,7 @@ public class QTACCPanel extends JPanel {
                     return;
                 strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
                 System.out.println(strCurrentTradeId);
-                LoadQTAccHeadlineData(strCurrentTradeId);
+                //LoadQTAccHeadlineData();
                 LoadQTAccDailyReportData(strCurrentTradeId);
                 LoadQTAccTradeSettlement(strCurrentTradeId);
             }
@@ -530,7 +544,7 @@ public class QTACCPanel extends JPanel {
         refreshItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 System.out.println(strCurrentTradeId);
-                LoadQTAccHeadlineData(strCurrentTradeId);
+                //LoadQTAccHeadlineData();
                 LoadQTAccDailyReportData(strCurrentTradeId);
                 LoadQTAccTradeSettlement(strCurrentTradeId);
             }
@@ -563,7 +577,7 @@ public class QTACCPanel extends JPanel {
                     return;
                 }
 
-                if (settlementType.equals("期货代持") || settlementType.equals("现金轧差")){
+                if (settlementType.equals("期货代持") || settlementType.equals("现金轧差")|| settlementType.equals("每日代持")){
                     SaveTradeSettlementType(settlementDate,tradeId,settlementType);
                 }else{
                     String error_msg = "结算模式：" + settlementType + "无效！";
