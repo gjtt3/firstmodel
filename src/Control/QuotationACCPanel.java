@@ -34,6 +34,7 @@ import java.awt.event.MouseEvent;
 
 
 public class QuotationACCPanel extends javax.swing.JPanel {
+    private JComboBox instrumentCmb;
     private JButton loadButton;
     private JTable table0;
 
@@ -42,6 +43,7 @@ public class QuotationACCPanel extends javax.swing.JPanel {
     private MysqlConnection conn;
     private JFrame parentFrame;
     private String user_role;
+    private List<String> listInstruments;
 
     public QuotationACCPanel(JFrame frame,String user_role) {
         parentFrame = frame;
@@ -62,8 +64,14 @@ public class QuotationACCPanel extends javax.swing.JPanel {
 
         //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel instrumentlable = new JLabel("标的合约:");
+        instrumentCmb = new JComboBox();
+        instrumentCmb.setSize(200,20);
+
         loadButton = new JButton("刷新报价");
         JLabel commentlable = new JLabel("表格支持右键导出,默认2倍杠杆");
+        inputPanel.add(instrumentlable);
+        inputPanel.add(instrumentCmb);
         inputPanel.add(loadButton);
         inputPanel.add(commentlable);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
@@ -98,20 +106,69 @@ public class QuotationACCPanel extends javax.swing.JPanel {
     public void InitData(){
         loadButton.setText("数据加载中....");
         loadButton.setEnabled(false);
+        InitInstrumentCmb();
         GetQuotation();
         loadButton.setText("刷新报价");
         loadButton.setEnabled(true);
     }
 
+    public void InitInstrumentCmb(){
+        instrumentCmb.removeAllItems();
+        GetInstruments();
+        instrumentCmb.addItem("ALL");
+        for (int i = 0; i < listInstruments.size();i++){
+            instrumentCmb.addItem(listInstruments.get(i));
+        }
+
+        instrumentCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                switch (event.getStateChange()){
+                    case ItemEvent.SELECTED:
+                        System.out.println("选中" + event.getItem());
+                        GetQuotation();
+                        break;
+                    case ItemEvent.DESELECTED:
+                        //System.out.println("取消选中"+event.getItem());
+                        break;
+                }
+            }
+        });
+    }
+
+    private void GetInstruments(){
+        listInstruments = new ArrayList<>();
+        String query   = " SELECT distinct contract FROM market_maker.quote_accumulator;";
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
+
+        try{
+            while (resultSet.next()) {
+                listInstruments.add(resultSet.getString("contract"));
+            }
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            this.conn.ReleaseStatement();
+        }
+    }
+
     //加载最新PNL数据
     private void GetQuotation(){
+        String instrument = instrumentCmb.getSelectedItem().toString();
         String[] stringArray = { "报价时间","交易类别","标的合约", "起始日", "到期日", "行权价价差(到市价距离)","敲出价价差(到市价距离)","报价有效期"};
         tableModel0.setRowCount(0);
         tableModel0.setColumnIdentifiers(stringArray);
         String columns  = "DATE_FORMAT(valtime,'%Y-%m-%d') as valtime, (CASE UPPER(dealtype) WHEN 'UKO' THEN '累购' WHEN 'DKO' THEN '累沽' ELSE '其他' END ) as dealtype, contract,DATE_FORMAT(start_date,'%Y-%m-%d') as start_date,\n" +
                 "DATE_FORMAT(end_date,'%Y-%m-%d') as end_date,dStrike,dKO,DATE_FORMAT(validtill,'%Y-%m-%d %H:%i:%s') as validtill";
 
-        String query   = "SELECT "+columns+ " FROM market_maker.quote_accumulator;";
+        String query   = "";
+        if (instrument.equals("ALL")){
+            query = "SELECT "+columns+ " FROM market_maker.quote_accumulator;";
+        }else{
+            query = "SELECT "+columns+ " FROM market_maker.quote_accumulator where contract = '" + instrument + "';";
+        }
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
