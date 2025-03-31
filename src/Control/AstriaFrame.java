@@ -14,6 +14,7 @@ public class AstriaFrame extends JFrame {
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
     private LivePnlPanel livePnlPanel;
+    private OptionAnalysisPanel optionAnalysisPanel;
     private ReportPanel reportPanel;    
     private AnalysisPanel marketanalysis;    
     private JPanel cashFlowPanel;
@@ -188,6 +189,15 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem OptionAnalysisMenuItem = new JMenuItem("期权分析");
+        OptionAnalysisMenuItem.setActionCommand("RiskAnalysis");
+        OptionAnalysisMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + OptionAnalysisMenuItem.getText());
+                cardLayout.show(mainPanel, "P14");
+            }
+        });
+
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel = new QTACCPanel(this, this.user_role);
             qtaccPanel.InitUI();
@@ -236,6 +246,7 @@ public class AstriaFrame extends JFrame {
             livePnlPanel.SetConn(conn);
             livePnlPanel.InitData();
 
+
             reportPanel = new ReportPanel(this, this.user_role);
             reportPanel.InitUI();
             reportPanel.SetConn(conn);
@@ -281,6 +292,14 @@ public class AstriaFrame extends JFrame {
             qtsaccPanel.SetConn(conn);
             qtsaccPanel.InitData();
 
+            optionAnalysisPanel= new OptionAnalysisPanel(this, this.user_role);
+            optionAnalysisPanel.InitUI();
+            optionAnalysisPanel.SetConn(conn);
+            optionAnalysisPanel.InitData();
+
+
+
+
             mainPanel.add(pnlPanel,"P1");
             mainPanel.add(senarioPanel,"P2");
             mainPanel.add(daliyPnlPanel,"P3");
@@ -294,6 +313,7 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(quoSpreadAccPanel,"P11");
             mainPanel.add(qtaccPanel,"P12");
             mainPanel.add(qtsaccPanel,"P13");
+            mainPanel.add(optionAnalysisPanel,"P14");
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -318,6 +338,7 @@ public class AstriaFrame extends JFrame {
 
             qtMenu.add(QTAccMenuItem);
             qtMenu.add(QTSpreadAccMenuItem);
+            qtMenu.add(OptionAnalysisMenuItem);
         }
     }
 }

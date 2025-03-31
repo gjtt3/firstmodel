@@ -560,8 +560,8 @@ public class LivePnlPanel extends JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
-                    //TDL.plotProductScore(product,"score",conn); 
-                    TDL.plotStrategyPNL(strategy,"pnl",conn); 
+                    TDL.plotProductScore(product,"score",conn); 
+                    //TDL.plotStrategyPNL(strategy,"pnl",conn); 
                 });
             }
         });
