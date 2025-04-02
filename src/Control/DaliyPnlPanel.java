@@ -171,6 +171,7 @@ public class DaliyPnlPanel extends JPanel {
                         System.out.println("选中" + event.getItem());
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
                         GetMaxDate();
+                        dateField.setText(currentData);
                         InitAccountCmb();
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
@@ -201,6 +202,7 @@ public class DaliyPnlPanel extends JPanel {
                 switch (event.getStateChange()){
                     case ItemEvent.SELECTED:
                         System.out.println("选中" + event.getItem());
+                        GetMaxDate();
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
                         LoadPSumPNLData();
@@ -257,49 +259,16 @@ public class DaliyPnlPanel extends JPanel {
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"日期", "账户", "策略", "合约", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","累计损益"};
+        String[] stringArray = {"账户", "策略",  "当日损益",  "累积损益"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
-                    "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
-                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital,\n" +
-                    "if(strategy <> if(isnull(LAG(strategy) over(order by trade_date,account,strategy,contract)),'',LAG(strategy) over(order by trade_date,account,strategy,contract)),\n" +
-                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
-                    "where left(trade_date,10) <= '"+ date +"' \n" +
-                    "and sub.account = main.account and sub.strategy = main.strategy \n" +
-                    "group by account,strategy) as DECIMAL(18,2)),'')  as sum_pnl\n" +
-                    "from "+ dbSchema +".pnltable as main \n" +
-                    "where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' \n" +
-                    "group by trade_date,account,strategy,contract)\n" +
-                    "union \n" +
-                    "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
-                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital ,\n" +
-                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
-                    "where left(trade_date,10) <= '"+ date +"' \n" +
-                    "and sub.account = main.account group by account) as DECIMAL(18,2))  as sum_pnl\n" +
-                    "from "+ dbSchema +".pnltable as main \n" +
-                    "where left(trade_date,10) = '"+ date +"' and account = '"+ account +"'\n" +
-                    "group by trade_date)) as subquery\n" +
-                    "order by trade_date,account,strategy,contract;";
+            query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
+                    " where left(trade_date,10) = '"+ date+ "' and status ='live' "+
+                    " group by account, strategy";
         }else{
-            query   = "select * from ((select trade_date,account,strategy,contract,sum(total_pnl) as total_pnl,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,cast(sum(delta1) as DECIMAL(18,2)) as delta1,\n" +
-                    "cast(avg(pnl_index) as DECIMAL(18,2)) as pnl_index,cast(avg(pnl_index1) as DECIMAL(18,2)) as pnl_index1,\n" +
-                    "cast(avg(entry_price) as DECIMAL(18,2)) as entry_price,sum(capital) as capital,\n" +
-                    "if(strategy <> if(isnull(LAG(strategy) over(order by trade_date,account,strategy,contract)),'',LAG(strategy) over(order by trade_date,account,strategy,contract)),\n" +
-                    "cast((select sum(total_pnl) from "+ dbSchema +".pnltable as sub\n" +
-                    "where left(trade_date,10) <= '"+ date + "' \n" +
-                    "and sub.account = main.account and sub.strategy = main.strategy \n" +
-                    "group by account,strategy) as DECIMAL(18,2)) ,'')  as sum_pnl\n" +
-                    "from "+ dbSchema +".pnltable as main where left(trade_date,10) = '"+ date + "' group by trade_date,account,strategy,contract) \n" +
-                    "union\n" +
-                    "(select '' as trade_date,'总计' as account,'' as strategy,'' as contract,sum(total_pnl) as total_pnl,\n" +
-                    "'' as delta,'' as delta1,'' as pnl_index,'' as pnl_index1,'' as entry_price,sum(capital) as capital,\n" +
-                    "'' as sum_pnl\n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date + "' \n" +
-                    "group by trade_date)) as subquery\n" +
-                    "order by trade_date,account,strategy,contract";
+            query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
+                    " where left(trade_date,10) = '"+ date+ "' and status ='live' "+
+                    " group by account, strategy";
         }
 
         System.out.println(query);
@@ -359,26 +328,18 @@ public class DaliyPnlPanel extends JPanel {
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"日期", "品种", "持仓", "资金占用", "今日收益"};
+        String[] stringArray = { "交易账户","合约","持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query   ="select * from ((select trade_date,UPPER(asset) as asset,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' group by trade_date,asset) \n" +
-                    "union \n" +
-                    "(select '' as trade_date,'总计' as asset,'' as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl\n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' and account = '"+ account +"' \n" +
-                    "group by trade_date)) as subquery \n" +
-                    "order by trade_date,asset";
+            query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable \n "+
+                    "where dealtype = 'Future' and left(trade_date,10)='"+ date +"'"+
+                    "group by tradingaccount,"+
+                    "contract order by tradingaccount,contract";
         }else{
-            query   = "select * from ((select trade_date,UPPER(asset) as asset,\n" +
-                    "cast(sum(delta) as DECIMAL(18,2)) as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl \n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' group by trade_date,asset) \n" +
-                    "union\n" +
-                    "(select '' as trade_date,'总计' as asset,'' as delta,sum(capital) as capital ,sum(total_pnl) as total_pnl\n" +
-                    "from "+ dbSchema +".pnltable where left(trade_date,10) = '"+ date +"' \n" +
-                    "group by trade_date)) as subquery \n" +
-                    "order by trade_date,asset";
+            query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable \n "+
+                    "where dealtype = 'Future' and left(trade_date,10)='"+ date +"'"+
+                    "group by tradingaccount,"+
+                    "contract order by tradingaccount,contract";
         }
 
         System.out.println(query);
@@ -425,14 +386,20 @@ public class DaliyPnlPanel extends JPanel {
         }
     }
 
-    private void LoadDaliyPNLDetail(String datetime,String account,String strategy,String contract){
+    private void LoadDaliyPNLDetail(String account,String strategy){
         tableModelDetail.setRowCount(0);
-        String[] stringArray = {"日期", "账户", "策略", "合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
-        String query  = "select trade_date,account,strategy,contract,trade_id, \n" +
-                "total_pnl,delta, delta1,pnl_index, pnl_index1,entry_price, capital  \n" +
-                "from "+ dbSchema +".pnltable where \n" +
-                "trade_date= '"+ datetime +"' and account = '"+ account +"'\n" +
-                " and strategy = '"+ strategy +"' and contract = '" + contract + "'";
+        String date = dateField.getText().toString();
+
+        String[] stringArray = {"日期", "账户", "策略","品种" ,"合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
+
+        String query = "SELECT A.trade_date,A.account,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
+                "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital,B.score FROM fsp_uat2.pnltable as A, \n"+
+                "(select t1.qsdate,t1.futurecode,t1.score from investment_research.quantitative_scoring  t1 JOIN( \n "+
+                "select futurecode, max(qsdate) as max_date from investment_research.quantitative_scoring group by futurecode) t2 \n"+
+                "on t1.futurecode = t2.futurecode and t1.qsdate=t2.max_date) as B \n"  +
+                " where A.asset = B.futurecode and A.account = '"+ account +"' and A.strategy = '"+ strategy + "'"+
+                " and left(A.trade_date,10)='"+ date +"' " ;
+        
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -453,7 +420,7 @@ public class DaliyPnlPanel extends JPanel {
                     if (resultSet.getObject(i) == null )
                         continue;
                     if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        row[i - 1] = String.format("%,.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
                     else if ((columnTypes[i-1]=="DATETIME" )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
@@ -477,28 +444,18 @@ public class DaliyPnlPanel extends JPanel {
 
     private void LoadPSumPNLData(){
         tableModelSum.setRowCount(0);
-        String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
-        System.out.println(date);
-        String[] stringArray = {"日期", "账户", "损益"};
+        String date = dateField.getText().toString();
+
+        String[] stringArray = {"账户","合约","持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query   = "select trade_date,account,sum_pnl from ((select '汇总' as trade_date,'' as account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl from "+ dbSchema +".pnltable \n" +
-                    "where left(trade_date,10) <= '"+ date +"' and account = '"+ account +"'   )\n" +
-                    "union\n" +
-                    "(select left(trade_date,10) as trade_date,account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl  from "+ dbSchema +".pnltable \n" +
-                    "where left(trade_date,10) <= '"+ date +"' and account = '"+ account +"'   \n" +
-                    "group by trade_date,account)) as sum\n" +
-                    "order by trade_date desc";
+            query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable \n "+
+            "where left(trade_date,10)='"+ date +"'  group by account,contract";
+            
         }else{
-            query   = "select trade_date,account,sum_pnl from ((select '汇总' as trade_date,'' as account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl \n" +
-                    "from "+ dbSchema +".pnltable \n" +
-                    "where left(trade_date,10) <= '"+ date +"')\n" +
-                    "union\n" +
-                    "(select left(trade_date,10) as trade_date,account,cast(sum(total_pnl) as DECIMAL(18,2)) as sum_pnl  from "+ dbSchema +".pnltable \n" +
-                    "where left(trade_date,10) <= '"+ date +"'  \n" +
-                    "group by trade_date,account)) as sum\n" +
-                    "order by trade_date desc";
+            query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable \n "+
+            "where left(trade_date,10)='"+ date +"'  group by account,contract";
         }
 
         System.out.println(query);
@@ -571,19 +528,22 @@ public class DaliyPnlPanel extends JPanel {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem DetailItem = new JMenuItem("交易细节");
         JMenuItem ExportItem  = new JMenuItem("导出");
+        JMenuItem PlotItem = new JMenuItem("历史收益轨迹");
+
 
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 int row    = tableCombine.getSelectedRow();
                 int column = tableCombine.getSelectedColumn();
-                if (row < 0 || column < 3 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
                     return;
-                String datetime = (String) tableCombine.getValueAt(row, 0);
-                String account = (String) tableCombine.getValueAt(row, 1);
-                String strategy = (String) tableCombine.getValueAt(row, 2);
-                String contract = (String) tableCombine.getValueAt(row, 3);
-                System.out.println(datetime + " "  + account + " "  + strategy + " " + contract );
-                showEmbeddedTable(datetime,account,strategy,contract);
+                //String datetime = (String) tableCombine.getValueAt(row, 0);
+                String account  = (String) tableCombine.getValueAt(row, 0);
+                String strategy = (String) tableCombine.getValueAt(row, 1);
+                //String contract = (String) tableCombine.getValueAt(row, 3);
+                System.out.println(account + " "  + strategy  );
+
+                showEmbeddedTable(account,strategy);
             }
         });
 
@@ -602,12 +562,32 @@ public class DaliyPnlPanel extends JPanel {
             }
         });
 
+        PlotItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableCombine.getSelectedRow();
+                int column = tableCombine.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                    return;
+                String strategy = (String) tableCombine.getValueAt(row, 1);
+                System.out.println(strategy);
+
+                SwingUtilities.invokeLater(() -> {
+                    TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
+                    //TDL.plotProductScore(product,"score",conn); 
+                    TDL.plotStrategyPNL(strategy,"pnl",conn); 
+                });
+            }
+        });
+
+
         rightClickMenu.add(DetailItem);
         rightClickMenu.add(ExportItem);
+        rightClickMenu.add(PlotItem);        
+
         return rightClickMenu;
     }
 
-    private void showEmbeddedTable(String datetime,String account,String strategy,String contract) {
-        LoadDaliyPNLDetail(datetime,account,strategy,contract);
+    private void showEmbeddedTable(String account,String strategy) {
+        LoadDaliyPNLDetail(account,strategy);
     }
 }
