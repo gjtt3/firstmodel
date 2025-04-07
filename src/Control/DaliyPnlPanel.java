@@ -263,11 +263,11 @@ public class DaliyPnlPanel extends JPanel {
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
-                    " where left(trade_date,10) = '"+ date+ "' and status ='live' "+
+                    " where left(trade_date,10) = '"+ date+ "'"+ // and status ='live' "+
                     " group by account, strategy";
         }else{
             query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
-                    " where left(trade_date,10) = '"+ date+ "' and status ='live' "+
+                    " where left(trade_date,10) = '"+ date+ "'"+ //and status ='live' "+
                     " group by account, strategy";
         }
 
