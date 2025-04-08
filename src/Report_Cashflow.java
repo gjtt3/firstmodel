@@ -140,7 +140,7 @@ public class Report_Cashflow extends JFrame {
         JFrame embeddedFrame = new JFrame("Embedded Table for ID: " + TradeID);
         embeddedFrame.setSize(1200, 600);        
         // Database credentials
-        String jdbcUrl  = "jdbc:mysql://114.55.94.104:3306/fsp_uat"; // Replace with your database URL
+        String jdbcUrl  = "jdbc:mysql://106.14.224.190:3306/fsp_uat"; // Replace with your database URL
         String username = "root"; // Replace with your database username
         String password = "Drkj@123456"; // Replace with your database password
         String columns  = "date,strike,exc_volume,"
@@ -284,7 +284,7 @@ public class Report_Cashflow extends JFrame {
     }
 
     private static Date maxDate(){
-        String jdbcUrl  = "jdbc:mysql://114.55.94.104:3306/fsp_uat"; // Replace with your database URL
+        String jdbcUrl  = "jdbc:mysql://106.14.224.190:3306/fsp_uat"; // Replace with your database URL
         String username = "root"; // Replace with your database username
         String password = "Drkj@123456"; // Replace with your database password
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
@@ -305,7 +305,7 @@ public class Report_Cashflow extends JFrame {
     }
     private void loadData(String RecordDate) {
         // Database credentials
-        String jdbcUrl  = "jdbc:mysql://114.55.94.104:3306/fsp_uat"; // Replace with your database URL
+        String jdbcUrl  = "jdbc:mysql://106.14.224.190:3306/fsp_uat"; // Replace with your database URL
         String username = "root"; // Replace with your database username
         String password = "Drkj@123456"; // Replace with your database password
         //String columns  = "trade_id,trade_date, pnl_index, pnl_index1, delta,"
