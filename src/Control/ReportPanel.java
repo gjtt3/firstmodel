@@ -265,7 +265,7 @@ public class ReportPanel extends JPanel {
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,strategy,sum(currpnl) as pnl,sum(cumpnl) as cpnl,sum(capital) from "+dbSchema+".report1 \n "+
-                    "where account = '"+ account +"' and trade_date = '"+ date +"' group by account,strategy order by account, cpnl DESC";
+                    "where account = '"+ account +"' and left(trade_date,10)  = '"+ date +"' group by account,strategy order by account, cpnl DESC";
         }else{
             query = "select account,strategy,sum(currpnl) as pnl,sum(cumpnl) as cpnl,sum(capital) from "+dbSchema+".report1 \n "+
                     "where  left(trade_date,10) = '"+ date +"' group by account,strategy order by account, cpnl DESC";
@@ -330,10 +330,10 @@ public class ReportPanel extends JPanel {
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".report1 \n "+
-                    "where dealtype = 'Future' and account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract";
+                    "where  account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract";
         }else{
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".report1 \n "+
-                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract";
+                    " group by tradingaccount,contract order by tradingaccount,contract";
         }
 
         System.out.println(query);

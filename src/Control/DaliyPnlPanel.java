@@ -237,7 +237,7 @@ public class DaliyPnlPanel extends JPanel {
 
     private void GetAccount(){
         listAccounts = new ArrayList<>();
-        String query   = " SELECT distinct account FROM "+ dbSchema +".pnltable";
+        String query   = " SELECT distinct account FROM "+ dbSchema +".report1";
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -264,7 +264,7 @@ public class DaliyPnlPanel extends JPanel {
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
                     " where left(trade_date,10) = '"+ date+ "'"+ // and status ='live' "+
-                    " group by account, strategy";
+                    " and account = '"+ account +"' group by account, strategy";
         }else{
             query = "select account,strategy,sum(currpnl),sum(cumpnl) from "+ dbSchema + ".report1 "+
                     " where left(trade_date,10) = '"+ date+ "'"+ //and status ='live' "+
@@ -333,7 +333,7 @@ public class DaliyPnlPanel extends JPanel {
         if(!account.equalsIgnoreCase("ALL")){
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable \n "+
                     "where dealtype = 'Future' and left(trade_date,10)='"+ date +"'"+
-                    "group by tradingaccount,"+
+                    " and account = '"+ account +"'group by tradingaccount,"+
                     "contract order by tradingaccount,contract";
         }else{
             query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable \n "+
@@ -451,11 +451,11 @@ public class DaliyPnlPanel extends JPanel {
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable \n "+
-            "where left(trade_date,10)='"+ date +"'  group by account,contract";
+            "where left(trade_date,10)='"+ date +"'  and account = '"+ account +"' group by account,contract";
             
         }else{
             query = "select account,contract,sum(delta) as delta from "+dbSchema+".pnltable \n "+
-            "where left(trade_date,10)='"+ date +"'  group by account,contract";
+            "where left(trade_date,10)='"+ date +"' group by account,contract";
         }
 
         System.out.println(query);
