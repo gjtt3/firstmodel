@@ -28,7 +28,7 @@ public class AstriaFrame extends JFrame {
     private MysqlConnection conn;
     private String user_role;
 
-    private String version = "Astria_V1.0.14.0";
+    private String version = "Astria_V1.0.15.0";
     public AstriaFrame(MysqlConnection conn,String user_role) {
         this.conn = conn;
         this.user_role = user_role;
