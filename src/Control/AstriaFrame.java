@@ -25,6 +25,7 @@ public class AstriaFrame extends JFrame {
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
     private QTSACCPanel qtsaccPanel;
+    private ClientProxyPanel clientproxyPanel;    
     private MysqlConnection conn;
     private String user_role;
 
@@ -198,6 +199,16 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem ClientProxyMenuItem = new JMenuItem("期权代持汇总");
+        ClientProxyMenuItem.setActionCommand("QTSpreadAcc");
+        ClientProxyMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + ClientProxyMenuItem.getText());
+                cardLayout.show(mainPanel, "P15");
+            }
+        });
+
+
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel = new QTACCPanel(this, this.user_role);
             qtaccPanel.InitUI();
@@ -297,7 +308,10 @@ public class AstriaFrame extends JFrame {
             optionAnalysisPanel.SetConn(conn);
             optionAnalysisPanel.InitData();
 
-
+            clientproxyPanel = new ClientProxyPanel(this, this.user_role);
+            clientproxyPanel.InitUI();
+            clientproxyPanel.SetConn(conn);
+            clientproxyPanel.InitData();
 
 
             mainPanel.add(pnlPanel,"P1");
@@ -314,6 +328,7 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(qtaccPanel,"P12");
             mainPanel.add(qtsaccPanel,"P13");
             mainPanel.add(optionAnalysisPanel,"P14");
+            mainPanel.add(clientproxyPanel,"P15");            
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -339,6 +354,7 @@ public class AstriaFrame extends JFrame {
             qtMenu.add(QTAccMenuItem);
             qtMenu.add(QTSpreadAccMenuItem);
             qtMenu.add(OptionAnalysisMenuItem);
+            qtMenu.add(ClientProxyMenuItem);
         }
     }
 }
