@@ -195,7 +195,7 @@ public class ClientProxyPanel extends JPanel {
 
     public void InitData(){
         LoadQTAccTradeData();
-        LoadQTAccHeadlineData();
+        //LoadQTAccHeadlineData();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
@@ -305,10 +305,11 @@ public class ClientProxyPanel extends JPanel {
     }
 
     private void LoadQTAccDailyReportData(String ContractInput){
-        String[] stringArray = {"日期","合约","代持量","价格"};
-        String query ="SELECT date,instrument,quantity,price FROM " +this.dbSchema +".trade_future "+
+        String[] stringArray = {"日期","交易编码","合约","代持量","属性","价格"};
+        String query ="SELECT date,trade_id,instrument,quantity,case b_s when '' then '结算代持' else '代持平仓' end as label,"+
+                "price FROM " +this.dbSchema +".trade_future "+
                 "where account = '" + ConfigManager.GetConfigManager().getQtAccAccount() +"' and strategy ='ClientProxy' "+ 
-                "and instrument= '"+ ContractInput +"' order by date desc";
+                "and instrument= '"+ ContractInput +"' order by date asc";
         System.out.println(query);
         tableModelAccDailyReport.setRowCount(0);
         tableModelAccDailyReport.setColumnIdentifiers(stringArray);
@@ -341,6 +342,13 @@ public class ClientProxyPanel extends JPanel {
                     }
                     else{
                         row[i - 1] = resultSet.getObject(i).toString();
+                        if ((columnNames[i-1] =="b_s") &((row[i-1]=="买")||(row[i-1]=="卖"))){
+                                row[i-1] = "平仓代持";}
+                        else if ((columnNames[i-1] =="b_s") &(row[i-1]=="")){
+                                row[i-1] = "结算代持";}
+                        else {
+                            row[i - 1] = resultSet.getObject(i).toString();  
+                        }
                     }
                 }
                 tableModelAccDailyReport.addRow(row);
