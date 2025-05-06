@@ -16,7 +16,7 @@ public class TimeSeriesDataLoader {
     public void plot(String TradeID,String ShowItem) {
         //System.out.println("Hello from ClassB!");
         //Database connection details
-        String jdbcUrl  = "jdbc:mysql://106.14.224.190:3306/fsp_uat"; // Replace with your database URL
+        String jdbcUrl  = "jdbc:mysql://140.207.239.100:3306/fsp_uat"; // Replace with your database URL
         String username = "root"; // Replace with your database username
         String password = "Drkj@123456"; // Replace with your database password
     
@@ -69,7 +69,7 @@ public class TimeSeriesDataLoader {
     public void plot2(String TradeID,String ShowItem,String SC_Label) {
         //System.out.println("Hello from ClassB!");
         //Database connection details
-        String jdbcUrl  = "jdbc:mysql://106.14.224.190:3306/fsp_uat"; // Replace with your database URL
+        String jdbcUrl  = "jdbc:mysql://140.207.239.100:3306/fsp_uat"; // Replace with your database URL
         String username = "root"; // Replace with your database username
         String password = "Drkj@123456"; // Replace with your database password
     

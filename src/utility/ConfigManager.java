@@ -34,7 +34,7 @@ public class ConfigManager {
     public String LMFinance_roleStr;
     public String LMFinance_DataAccount;
     public ConfigManager() {
-        jdbcUrl = "jdbc:mysql://106.14.224.190:3306/fsp_uat";
+        jdbcUrl = "jdbc:mysql://140.207.239.100:3306/fsp_uat";
         dbUserName = "root";
         dbPassword = "Drkj@123456";
 
