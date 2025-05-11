@@ -87,8 +87,8 @@ public class ClientProxyPanel extends JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
-                LoadQTAccTradeData();
-                //LoadQTAccHeadlineData();
+                ClientAccountSummary();
+                //ClientProxySummary();
                 if(strCurrentContract != null && !strCurrentContract.isEmpty()) {    
                     LoadQTAccDailyReportData(strCurrentContract);
                     LoadQTAccTradeSettlement(strCurrentContract);
@@ -171,8 +171,8 @@ public class ClientProxyPanel extends JPanel {
         hSplitPane.setRightComponent(vSplitPaneTradeSettle);
 
         //右键菜单
-        tableProxy.setComponentPopupMenu(createRightClickMenuTrade());
-        tableAccHeadline.setComponentPopupMenu(createRightClickMenuHeadline());
+        //tableProxy.setComponentPopupMenu(createRightClickMenuTrade());
+        tableAccHeadline.setComponentPopupMenu(createRightClickMenuTrade());
         tableAccDailyReport.setComponentPopupMenu(createRightClickMenuDailyReport());
         tableProxySettlement.setComponentPopupMenu(createRightClickMenuTradeSettlement());
 
@@ -194,52 +194,49 @@ public class ClientProxyPanel extends JPanel {
     }
 
     public void InitData(){
-        LoadQTAccTradeData();
-        //LoadQTAccHeadlineData();
+        ClientAccountSummary();
+        ClientProxySummary();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
 
-    private void LoadQTAccTradeData(){
-        String[] stringArray = {"期货合约","代持均价","代持量"};
-        String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
-                        "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
-        System.out.println(query);
+    private void ClientAccountSummary(){
+        String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","代持收益","总权益"};
+        //String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
+        //                "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
+        String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
+                       "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = 'MM1' and trade_date>'2024-12-01' ";
+        String query2 = "SELECT -sum(action_value) FROM fsp_uat2.trade_accumulator";
+        String query3 = "select -sum(B.total_pnl) "+
+                      "from (select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
+                      "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-12-01' group by instrument) as A "+
+                      "join (select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and trade_date>'2024-12-01') as B "+
+                      "on A.instrument = B.contract ";           
+
+        System.out.println(query1);
+        System.out.println(query2);
+        System.out.println(query3);        
         tableModelProxySummary.setRowCount(0);
         tableModelProxySummary.setColumnIdentifiers(stringArray);
-        ResultSet resultSet = this.conn.Query(query);
+        ResultSet resultSet = this.conn.Query(query1);
+        ResultSet resultSet2= this.conn.Query(query2);
+        ResultSet resultSet3= this.conn.Query(query3);        
         if (resultSet == null)
             return;
         try{
             ResultSetMetaData metaData = resultSet.getMetaData();
-            int columnCount = metaData.getColumnCount();
-            String[] columnNames = new String[columnCount];
-            String[] columnTypes = new String[columnCount];
+            int columnCount = 5;
+            Object[] row = new Double[columnCount];
+            resultSet.next();
+            resultSet2.next();
+            resultSet3.next();
+            row[0] = 0.00;
+            row[1] = resultSet.getDouble(1);
+            row[2] = resultSet2.getDouble(1);
+            row[3] = resultSet3.getDouble(1);
+            row[4] = resultSet.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1);
 
-            for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1] = metaData.getColumnName(i);
-                columnTypes[i-1] = metaData.getColumnTypeName(i);
-            }
-            while (resultSet.next()) {
-                Object[] row = new Object[columnCount];
-                for (int i = 1; i <= columnCount; i++) {
-                    if (resultSet.getObject(i) == null )
-                        continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        row[i - 1] = formattedDate;
-                    }
-                    else{
-                        row[i - 1] = resultSet.getObject(i).toString();
-                    }
-                }
-                tableModelProxySummary.addRow(row);
-            }
+            tableModelProxySummary.addRow(row);
             TableFormat(tableProxy, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
@@ -248,18 +245,16 @@ public class ClientProxyPanel extends JPanel {
         }
     }
 
-    private void LoadQTAccHeadlineData(){
-        //String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        //String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,\n"+
-        //        "headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,\n"+
-        //        "days_to_maturity,case ts.settlement when 'physical' then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement,option_value\n" +
-        //        "FROM "+ this.dbSchema +".headline as h \n" +
-        //        "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id \n" +
-        //        "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
-        //        "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
-        String[] stringArray = {"期货合约","代持均价","代持量"};
-        String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
-                        "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
+    private void ClientProxySummary(){
+        String[] stringArray = {"期货合约","代持均价","代持量","代持收益"};
+
+        String query= "select A.instrument, A.avgprice,A.position,-sum(B.total_pnl) "+
+                      "from (select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
+                      "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-12-01' group by instrument) as A "+
+                      "join (select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and trade_date>'2024-12-01') as B "+
+                      "on A.instrument = B.contract "+
+                      "group by B.contract" ;                       
+        
         System.out.println(query);
         tableModelAccHeadline.setRowCount(0);
         tableModelAccHeadline.setColumnIdentifiers(stringArray);
@@ -305,11 +300,10 @@ public class ClientProxyPanel extends JPanel {
     }
 
     private void LoadQTAccDailyReportData(String ContractInput){
-        String[] stringArray = {"日期","交易编码","合约","代持量","属性","价格"};
-        String query ="SELECT date,trade_id,instrument,quantity,case b_s when '' then '结算代持' else '代持平仓' end as label,"+
-                "price FROM " +this.dbSchema +".trade_future "+
+        String[] stringArray = {"日期","合约","代持量","价格"};
+        String query ="SELECT date,instrument,quantity,price FROM " +this.dbSchema +".trade_future "+
                 "where account = '" + ConfigManager.GetConfigManager().getQtAccAccount() +"' and strategy ='ClientProxy' "+ 
-                "and instrument= '"+ ContractInput +"' order by date asc";
+                "and instrument= '"+ ContractInput +"' order by date desc";
         System.out.println(query);
         tableModelAccDailyReport.setRowCount(0);
         tableModelAccDailyReport.setColumnIdentifiers(stringArray);
@@ -342,13 +336,6 @@ public class ClientProxyPanel extends JPanel {
                     }
                     else{
                         row[i - 1] = resultSet.getObject(i).toString();
-                        if ((columnNames[i-1] =="b_s") &((row[i-1]=="买")||(row[i-1]=="卖"))){
-                                row[i-1] = "平仓代持";}
-                        else if ((columnNames[i-1] =="b_s") &(row[i-1]=="")){
-                                row[i-1] = "结算代持";}
-                        else {
-                            row[i - 1] = resultSet.getObject(i).toString();  
-                        }
                     }
                 }
                 tableModelAccDailyReport.addRow(row);
@@ -456,11 +443,11 @@ public class ClientProxyPanel extends JPanel {
         JMenuItem ExportItem  = new JMenuItem("导出");
         detailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = tableProxy.getSelectedRow();
-                int column = tableProxy.getSelectedColumn();
-                if (row < 0 || column < 0 || row >= tableProxy.getRowCount() || column >= tableProxy.getColumnCount() )
+                int row    = tableAccHeadline.getSelectedRow();
+                int column = tableAccHeadline.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableAccHeadline.getRowCount() || column >= tableAccHeadline.getColumnCount() )
                     return;
-                strCurrentContract = (String) tableProxy.getValueAt(row, 0);
+                strCurrentContract = (String) tableAccHeadline.getValueAt(row, 0);
                 System.out.println(strCurrentContract);
                 LoadQTAccDailyReportData(strCurrentContract);
                 LoadQTAccTradeSettlement(strCurrentContract);
@@ -474,7 +461,7 @@ public class ClientProxyPanel extends JPanel {
                 String stringfile = fd.getDirectory()+fd.getFile()+".xls";
                 try {
                     ExcelExporter export = new ExcelExporter();
-                    export.exportTable(tableProxy, new File(stringfile));
+                    export.exportTable(tableAccHeadline, new File(stringfile));
                 } catch (IOException ex) {
                     ex.printStackTrace();
                 }
@@ -540,7 +527,7 @@ public class ClientProxyPanel extends JPanel {
         refreshItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 System.out.println(strCurrentContract);
-                //LoadQTAccHeadlineData();
+                //ClientProxySummary();
                 LoadQTAccDailyReportData(strCurrentContract);
                 LoadQTAccTradeSettlement(strCurrentContract);
             }
