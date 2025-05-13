@@ -35,10 +35,10 @@ public class ClientProxyPanel extends JPanel {
     private String dbSchema;
     private JButton loadButton;
 
-    private JTable tableProxy;
-    private DefaultTableModel tableModelProxySummary;
+    private JTable tableAccountSummary;
+    private DefaultTableModel modelAccountSummary;
 
-    private JTable tableAccHeadline;
+    private JTable tableProxySummary;
     private DefaultTableModel tableModelAccHeadline;
 
     private JTable tableAccDailyReport;
@@ -51,6 +51,12 @@ public class ClientProxyPanel extends JPanel {
     private JFrame parentFrame;
     private String user_role;
     private String strCurrentContract;
+    private String ClientEquity_Start;
+    private String NetOptionProfit;
+    private String NetProxyProfit;
+    private String OptionSettlement;
+    private String ClientEquity_End;
+
     private Vector<String> vector_SettlementType;
     private JComboBox<String> comboBox_SettlementType;
 
@@ -91,7 +97,7 @@ public class ClientProxyPanel extends JPanel {
                 //ClientProxySummary();
                 if(strCurrentContract != null && !strCurrentContract.isEmpty()) {    
                     LoadQTAccDailyReportData(strCurrentContract);
-                    LoadQTAccTradeSettlement(strCurrentContract);
+                    //LoadAccountItemDetails(strCurrentContract);
                 }
                 loadButton.setText("刷新数据");
                 loadButton.setEnabled(true);
@@ -101,13 +107,13 @@ public class ClientProxyPanel extends JPanel {
         loadButton.setEnabled(false);
 
 
-        tableModelProxySummary = new DefaultTableModel();
-        tableProxy = new JTable(tableModelProxySummary);
-        JScrollPane scrollPanel01 = new JScrollPane(tableProxy);
+        modelAccountSummary = new DefaultTableModel();
+        tableAccountSummary = new JTable(modelAccountSummary);
+        JScrollPane scrollPanel01 = new JScrollPane(tableAccountSummary);
 
         tableModelAccHeadline = new DefaultTableModel();
-        tableAccHeadline = new JTable(tableModelAccHeadline);
-        JScrollPane scrollPanel02 = new JScrollPane(tableAccHeadline);
+        tableProxySummary = new JTable(tableModelAccHeadline);
+        JScrollPane scrollPanel02 = new JScrollPane(tableProxySummary);
 
         tableModelAccDailyReport = new DefaultTableModel();
         tableAccDailyReport = new JTable(tableModelAccDailyReport);
@@ -171,8 +177,8 @@ public class ClientProxyPanel extends JPanel {
         hSplitPane.setRightComponent(vSplitPaneTradeSettle);
 
         //右键菜单
-        //tableProxy.setComponentPopupMenu(createRightClickMenuTrade());
-        tableAccHeadline.setComponentPopupMenu(createRightClickMenuTrade());
+        tableAccountSummary.setComponentPopupMenu(AccountDetailsMenu());
+        tableProxySummary.setComponentPopupMenu(createRightClickMenuTrade());
         tableAccDailyReport.setComponentPopupMenu(createRightClickMenuDailyReport());
         tableProxySettlement.setComponentPopupMenu(createRightClickMenuTradeSettlement());
 
@@ -202,8 +208,8 @@ public class ClientProxyPanel extends JPanel {
 
     private void ClientAccountSummary(){
         String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","代持收益","总权益"};
-        //String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
-        //                "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
+        String query0=  "SELECT sum(quantity)  from "+ this.dbSchema +".cashflow_management \n "+
+                        " where action_type in ('deposit','withdrawl') and account = 'MM1'";
         String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
                        "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = 'MM1' and trade_date>'2024-12-01' ";
         String query2 = "SELECT -sum(action_value) FROM fsp_uat2.trade_accumulator";
@@ -213,31 +219,34 @@ public class ClientProxyPanel extends JPanel {
                       "join (select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and trade_date>'2024-12-01') as B "+
                       "on A.instrument = B.contract ";           
 
+        System.out.println(query0);
         System.out.println(query1);
         System.out.println(query2);
         System.out.println(query3);        
-        tableModelProxySummary.setRowCount(0);
-        tableModelProxySummary.setColumnIdentifiers(stringArray);
-        ResultSet resultSet = this.conn.Query(query1);
+        modelAccountSummary.setRowCount(0);
+        modelAccountSummary.setColumnIdentifiers(stringArray);
+        ResultSet resultSet0= this.conn.Query(query0);
+        ResultSet resultSet1= this.conn.Query(query1);
         ResultSet resultSet2= this.conn.Query(query2);
         ResultSet resultSet3= this.conn.Query(query3);        
-        if (resultSet == null)
+        if (resultSet1 == null)
             return;
         try{
-            ResultSetMetaData metaData = resultSet.getMetaData();
+            ResultSetMetaData metaData = resultSet1.getMetaData();
             int columnCount = 5;
             Object[] row = new Double[columnCount];
-            resultSet.next();
+            resultSet0.next();
+            resultSet1.next();
             resultSet2.next();
             resultSet3.next();
-            row[0] = 0.00;
-            row[1] = resultSet.getDouble(1);
+            row[0] = resultSet0.getDouble(1);
+            row[1] = resultSet1.getDouble(1);
             row[2] = resultSet2.getDouble(1);
             row[3] = resultSet3.getDouble(1);
-            row[4] = resultSet.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1);
+            row[4] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1);
 
-            tableModelProxySummary.addRow(row);
-            TableFormat(tableProxy, columnCount,true);
+            modelAccountSummary.addRow(row);
+            TableFormat(tableAccountSummary, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -291,7 +300,7 @@ public class ClientProxyPanel extends JPanel {
                 }
                 tableModelAccHeadline.addRow(row);
             }
-            TableFormat(tableAccHeadline, columnCount,true);
+            TableFormat(tableProxySummary, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -357,10 +366,23 @@ public class ClientProxyPanel extends JPanel {
         }
     }
 
-    private void LoadQTAccTradeSettlement(String tradeId){
-        String[] stringArray = {"结算日","交易编号","收盘价","行权价","行权数量","行权模式"};
-        String query ="select date,trade_id,market_index,strike,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
-                "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
+    private void LoadAccountItemDetails(int ItemIndex){//String ItemName){
+        String[] stringArray = null;
+        String query= "";
+        if (ItemIndex==0){
+            stringArray = new String[]{"出入金时间","出金/入金","数量"};
+            query =  "SELECT action_time, action_type,quantity  from "+ this.dbSchema +".cashflow_management \n "+
+                           " where action_type in ('deposit','withdrawl') and account = 'MM1'";}
+        else if (ItemIndex==1){
+            stringArray = new String[]{"日期","交易编码","结算金额"};
+            query = "select trade_date,trade_id,settle from fsp_uat2.pnltable \n"+
+                            "where strategy in ('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') \n"+
+                            "and account = 'MM1' and trade_date>'2024-12-01'  ";}   
+        else if (ItemIndex>=2){
+            stringArray = new String[]{"日期","交易编码","期权余额"};
+            query = "SELECT action_time, trade_id,-action_value FROM fsp_uat2.trade_accumulator" +
+                    " where action_value<>0";
+        }  
         System.out.println(query);
         tableModelProxySummarySettlement.setRowCount(0);
         tableModelProxySummarySettlement.setColumnIdentifiers(stringArray);
@@ -397,7 +419,7 @@ public class ClientProxyPanel extends JPanel {
                 }
                 tableModelProxySummarySettlement.addRow(row);
             }
-            tableProxySettlement.getColumnModel().getColumn(5).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
+            //tableProxySettlement.getColumnModel().getColumn(3).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
             TableFormat(tableProxySettlement, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
@@ -451,14 +473,14 @@ public class ClientProxyPanel extends JPanel {
         JMenuItem ExportItem  = new JMenuItem("导出");
         detailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = tableAccHeadline.getSelectedRow();
-                int column = tableAccHeadline.getSelectedColumn();
-                if (row < 0 || column < 0 || row >= tableAccHeadline.getRowCount() || column >= tableAccHeadline.getColumnCount() )
+                int row    = tableProxySummary.getSelectedRow();
+                int column = tableProxySummary.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableProxySummary.getRowCount() || column >= tableProxySummary.getColumnCount() )
                     return;
-                strCurrentContract = (String) tableAccHeadline.getValueAt(row, 0);
+                strCurrentContract = (String) tableProxySummary.getValueAt(row, 0);
                 System.out.println(strCurrentContract);
                 LoadQTAccDailyReportData(strCurrentContract);
-                LoadQTAccTradeSettlement(strCurrentContract);
+                //LoadAccountItemDetails(strCurrentContract);
             }
         });
         ExportItem.addActionListener(new ActionListener() {
@@ -469,7 +491,7 @@ public class ClientProxyPanel extends JPanel {
                 String stringfile = fd.getDirectory()+fd.getFile()+".xls";
                 try {
                     ExcelExporter export = new ExcelExporter();
-                    export.exportTable(tableAccHeadline, new File(stringfile));
+                    export.exportTable(tableProxySummary, new File(stringfile));
                 } catch (IOException ex) {
                     ex.printStackTrace();
                 }
@@ -479,6 +501,45 @@ public class ClientProxyPanel extends JPanel {
         rightClickMenu.add(ExportItem);
         return rightClickMenu;
     }
+
+
+    //Method to create a right-click (context) menu
+    private JPopupMenu AccountDetailsMenu() {
+        JPopupMenu rightClickMenu = new JPopupMenu();
+        JMenuItem detailItem  = new JMenuItem("展示明细");
+        JMenuItem ExportItem  = new JMenuItem("导出");
+        detailItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row    = tableAccountSummary.getSelectedRow();
+                int column = tableAccountSummary.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableAccountSummary.getRowCount() || column >= tableAccountSummary.getColumnCount() )
+                    return;
+                //strCurrentContract = (String) tableAccountSummary.getValueAt(row, 0);
+                //System.out.println(strCurrentContract);
+                //LoadQTAccDailyReportData(strCurrentContract);
+                LoadAccountItemDetails(column);//strCurrentContract);
+            }
+        });
+        ExportItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                FileDialog fd = new FileDialog(parentFrame, "保存", FileDialog.SAVE);
+                fd.setLocation(500, 350);
+                fd.setVisible(true);
+                String stringfile = fd.getDirectory()+fd.getFile()+".xls";
+                try {
+                    ExcelExporter export = new ExcelExporter();
+                    export.exportTable(tableAccountSummary, new File(stringfile));
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+        rightClickMenu.add(detailItem);
+        rightClickMenu.add(ExportItem);
+        return rightClickMenu;
+    }
+
+
 
     //Method to create a right-click (context) menu
     private JPopupMenu createRightClickMenuHeadline() {
@@ -493,7 +554,7 @@ public class ClientProxyPanel extends JPanel {
                 String stringfile = fd.getDirectory()+fd.getFile()+".xls";
                 try {
                     ExcelExporter export = new ExcelExporter();
-                    export.exportTable(tableAccHeadline, new File(stringfile));
+                    export.exportTable(tableProxySummary, new File(stringfile));
                 } catch (IOException ex) {
                     ex.printStackTrace();
                 }
@@ -537,7 +598,7 @@ public class ClientProxyPanel extends JPanel {
                 System.out.println(strCurrentContract);
                 //ClientProxySummary();
                 LoadQTAccDailyReportData(strCurrentContract);
-                LoadQTAccTradeSettlement(strCurrentContract);
+                //LoadAccountItemDetails(strCurrentContract);
             }
         });
         saveItem.addActionListener(new ActionListener() {
