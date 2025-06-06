@@ -207,19 +207,19 @@ public class ClientProxyPanel extends JPanel {
     }
 
     private void ClientAccountSummary(){
-        String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","代持收益","总权益","期权保证金占用","可用保证金"};
+        String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","存续期权估值","代持收益","总权益","期权保证金占用","可用保证金"};
         String query0=  "SELECT sum(quantity)  from "+ this.dbSchema +".cashflow_management \n "+
                         " where action_type in ('deposit','withdrawl') and account = 'MM1'";
         String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
                        "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = 'MM1' and trade_date>'2024-12-01' ";
-        String query2 = "SELECT -sum(action_value) FROM fsp_uat2.trade_accumulator";
+        String query2 = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_accumulator";
         String query3 = "select -sum(B.total_pnl) "+
                       "from (select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
                       "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-12-01' group by instrument) as A "+
                       "join (select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and trade_date>'2024-12-01') as B "+
                       "on A.instrument = B.contract ";           
         String query4 =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                         "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
+                         "FROM "+ this.dbSchema +".pnltable) SELECT -sum(pv),sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
                          "and trade_date=(select max(trade_date) from ranked_trades)";
 
 
@@ -239,7 +239,7 @@ public class ClientProxyPanel extends JPanel {
             return;
         try{
             ResultSetMetaData metaData = resultSet1.getMetaData();
-            int columnCount = 7;
+            int columnCount = 8;
             Object[] row = new Double[columnCount];
             resultSet0.next();
             resultSet1.next();
@@ -249,10 +249,11 @@ public class ClientProxyPanel extends JPanel {
             row[0] = resultSet0.getDouble(1);
             row[1] = resultSet1.getDouble(1);
             row[2] = resultSet2.getDouble(1);
-            row[3] = resultSet3.getDouble(1);
-            row[4] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1);
-            row[5] = resultSet4.getDouble(1);
-            row[6] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1);
+            row[3] = resultSet4.getDouble(1);
+            row[4] = resultSet3.getDouble(1);
+            row[5] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1);
+            row[6] = resultSet4.getDouble(2);
+            row[7] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1)+resultSet4.getDouble(2);
 
             modelAccountSummary.addRow(row);
             TableFormat(tableAccountSummary, columnCount,true);
