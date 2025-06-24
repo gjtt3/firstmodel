@@ -26,6 +26,7 @@ public class AstriaFrame extends JFrame {
     private QTACCPanel qtaccPanel;
     private QTSACCPanel qtsaccPanel;
     private ClientProxyPanel clientproxyPanel;    
+    private AccountSummaryPanel accountsummaryPanel;
     private MysqlConnection conn;
     private String user_role;
 
@@ -208,6 +209,16 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem AccountSummaryMenuItem = new JMenuItem("账户权益汇总");
+        AccountSummaryMenuItem.setActionCommand("AccountSummary");
+        AccountSummaryMenuItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + AccountSummaryMenuItem.getText());
+                cardLayout.show(mainPanel, "P16");
+            }
+        });
+
+
 
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel = new QTACCPanel(this, this.user_role);
@@ -233,6 +244,8 @@ public class AstriaFrame extends JFrame {
             qtMenu.add(QTAccMenuItem);
             qtMenu.add(QTSpreadAccMenuItem);
             qtMenu.add(ClientProxyMenuItem);
+
+
         }else if(this.user_role.equals(ConfigManager.GetConfigManager().getLMFinanceRole())){
             daliyPnlPanel= new DaliyPnlPanel(this, this.user_role);
             daliyPnlPanel.InitUI();
@@ -320,6 +333,16 @@ public class AstriaFrame extends JFrame {
             clientproxyPanel.SetConn(conn);
             clientproxyPanel.InitData();
 
+            clientproxyPanel = new ClientProxyPanel(this, this.user_role);
+            clientproxyPanel.InitUI();
+            clientproxyPanel.SetConn(conn);
+            clientproxyPanel.InitData();
+
+            accountsummaryPanel = new AccountSummaryPanel(this, this.user_role);
+            accountsummaryPanel.InitUI();
+            accountsummaryPanel.SetConn(conn);
+            accountsummaryPanel.InitData();
+
 
             mainPanel.add(pnlPanel,"P1");
             mainPanel.add(senarioPanel,"P2");
@@ -336,6 +359,8 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(qtsaccPanel,"P13");
             mainPanel.add(optionAnalysisPanel,"P14");
             mainPanel.add(clientproxyPanel,"P15");            
+            mainPanel.add(accountsummaryPanel,"P16");            
+
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -362,6 +387,7 @@ public class AstriaFrame extends JFrame {
             qtMenu.add(QTSpreadAccMenuItem);
             qtMenu.add(OptionAnalysisMenuItem);
             qtMenu.add(ClientProxyMenuItem);
+            qtMenu.add(AccountSummaryMenuItem);            
         }
     }
 }
