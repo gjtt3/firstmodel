@@ -1,8 +1,8 @@
 package Control;
 
-import CombineTest.CombineColumnRender;
-import CombineTest.CombineData;
-import CombineTest.CombineTable;
+//import CombineTest.CombineColumnRender;
+//import CombineTest.CombineData;
+//import CombineTest.CombineTable;
 import utility.ConfigManager;
 import utility.ExcelExporter;
 import utility.MysqlConnection;
@@ -37,8 +37,8 @@ public class AccountSummaryPanel extends JPanel {
     private JTextField dateField;
     private JButton loadButton;
 
-    private CombineTable tableCombine;
-    private DefaultTableModel tableModelCombine;
+    private JTable tableAccountSummary;
+    private DefaultTableModel tableModelAccountSummary;
 
     private JTable tableProduct;
     private DefaultTableModel tableModelProduct;
@@ -115,17 +115,17 @@ public class AccountSummaryPanel extends JPanel {
         loadButton.setText("Loading....");
         loadButton.setEnabled(false);
 
-        tableModelCombine = new DefaultTableModel();
+        tableModelAccountSummary = new DefaultTableModel();
         tableModelProduct = new DefaultTableModel();
         tableModelDetail = new DefaultTableModel();
         tableModelSum = new DefaultTableModel();
 
-        tableCombine = new CombineTable(tableModelCombine);
+        tableAccountSummary = new JTable(tableModelAccountSummary);
         tableProduct = new JTable(tableModelProduct);
         tableDetail = new JTable(tableModelDetail);
         tableSum = new JTable(tableModelSum);
 
-        JScrollPane scrollPanel0 = new JScrollPane(tableCombine);
+        JScrollPane scrollPanel0 = new JScrollPane(tableAccountSummary);
         JScrollPane scrollPanel01 = new JScrollPane(tableProduct);
         JScrollPane scrollPanel1 = new JScrollPane(tableDetail);
         JScrollPane scrollPanel11 = new JScrollPane(tableSum);
@@ -144,7 +144,7 @@ public class AccountSummaryPanel extends JPanel {
         MakePanel(scrollPanel11,this,gbaglayout,constraints);
         constraints.gridwidth=1;
         //右键菜单
-        tableCombine.setComponentPopupMenu(createRightClickMenu());
+        tableAccountSummary.setComponentPopupMenu(createRightClickMenu());
     }
 
     public void InitData(){
@@ -256,20 +256,16 @@ public class AccountSummaryPanel extends JPanel {
 
     //加载最新PNL数据
     private void LoadCombineDaliyPNLData(){
+        tableModelAccountSummary.setRowCount(0);
+
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
         String[] stringArray = {"交易账户", "总收益"};
         String query = "";
-        if(!account.equalsIgnoreCase("ALL")){
-            query = "select tradingaccount,sum(currpnl) from "+ dbSchema + ".report1 "+
-                    " where trade_date >= '2025-01-01'"+ // and status ='live' "+
-                    " group by tradingaccount";
-        }else{
-            query = "select tradingaccount,sum(currpnl) from "+ dbSchema + ".report1 "+
-                    " where trade_date >= '2025-01-01'"+ // and status ='live' "+
-                    " group by tradingaccount";
-        }
+        query = "select tradingaccount,sum(total_pnl) from " + dbSchema + ".pnltable " +
+                " where trade_date >= '2025-01-01'" + // and status ='live' "+
+                " group by tradingaccount";
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
@@ -285,6 +281,7 @@ public class AccountSummaryPanel extends JPanel {
                 columnNames[i-1] = metaData.getColumnName(i);
                 columnTypes[i-1] = metaData.getColumnTypeName(i);
             }
+            tableModelAccountSummary.setColumnIdentifiers(stringArray);
 
             // Load new data
             List<String[]> data = new ArrayList<String[]>();
@@ -308,14 +305,11 @@ public class AccountSummaryPanel extends JPanel {
                         dataRow[i - 1] = resultSet.getObject(i).toString();
                     }
                 }
-                data.add(dataRow);
+                tableModelAccountSummary.addRow(dataRow);
             }
-            CombineData combineData = new CombineData(data.toArray(new String[rowIndex][]), 0, 1, 2, 3);
-            tableModelCombine.setDataVector(data.toArray(new String[rowIndex][]), stringArray);
-            tableCombine.setCombineData(combineData);
-            tableCombine.setCellSelectionEnabled(true);
+            tableAccountSummary.setCellSelectionEnabled(true);
             //数据显示格式化
-            TableFormat(tableCombine, columnCount,true);
+            TableFormat(tableAccountSummary, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -390,16 +384,12 @@ public class AccountSummaryPanel extends JPanel {
         tableModelDetail.setRowCount(0);
         String date = dateField.getText().toString();
 
-        String[] stringArray = {"日期", "账户", "策略","品种" ,"合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
+        String[] stringArray = {"日期", "账户", "损益"};
 
-        String query = "SELECT A.trade_date,A.account,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
-                "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital,B.score FROM fsp_uat2.pnltable as A, \n"+
-                "(select t1.qsdate,t1.futurecode,t1.score from investment_research.quantitative_scoring  t1 JOIN( \n "+
-                "select futurecode, max(qsdate) as max_date from investment_research.quantitative_scoring group by futurecode) t2 \n"+
-                "on t1.futurecode = t2.futurecode and t1.qsdate=t2.max_date) as B \n"  +
-                " where A.asset = B.futurecode and A.account = '"+ account +"' and A.strategy = '"+ strategy + "'"+
-                " and left(A.trade_date,10)='"+ date +"' " ;
-        
+        String query = "select trade_date, tradingaccount,sum(total_pnl) from " + dbSchema + ".pnltable " +
+                " where trade_date >= '2025-01-01' and tradingaccount = '"+ account +
+                "' group by trade_date,tradingaccount";
+
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
@@ -533,14 +523,14 @@ public class AccountSummaryPanel extends JPanel {
 
         DetailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = tableCombine.getSelectedRow();
-                int column = tableCombine.getSelectedColumn();
-                if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                int row    = tableAccountSummary.getSelectedRow();
+                int column = tableAccountSummary.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableAccountSummary.getRowCount() || column >= tableAccountSummary.getColumnCount() )
                     return;
-                //String datetime = (String) tableCombine.getValueAt(row, 0);
-                String account  = (String) tableCombine.getValueAt(row, 0);
-                String strategy = (String) tableCombine.getValueAt(row, 1);
-                //String contract = (String) tableCombine.getValueAt(row, 3);
+                //String datetime = (String) tableAccountSummary.getValueAt(row, 0);
+                String account  = (String) tableAccountSummary.getValueAt(row, 0);
+                String strategy = (String) tableAccountSummary.getValueAt(row, 1);
+                //String contract = (String) tableAccountSummary.getValueAt(row, 3);
                 System.out.println(account + " "  + strategy  );
 
                 showEmbeddedTable(account,strategy);
@@ -555,7 +545,7 @@ public class AccountSummaryPanel extends JPanel {
                 String stringfile = fd.getDirectory()+fd.getFile()+".xls";
                 try {
                     ExcelExporter export = new ExcelExporter();
-                    export.exportTable(tableCombine, new File(stringfile));
+                    export.exportTable(tableAccountSummary, new File(stringfile));
                 } catch (IOException ex) {
                     ex.printStackTrace();
                 }
@@ -564,11 +554,11 @@ public class AccountSummaryPanel extends JPanel {
 
         PlotItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = tableCombine.getSelectedRow();
-                int column = tableCombine.getSelectedColumn();
-                if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
+                int row    = tableAccountSummary.getSelectedRow();
+                int column = tableAccountSummary.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableAccountSummary.getRowCount() || column >= tableAccountSummary.getColumnCount() )
                     return;
-                String strategy = (String) tableCombine.getValueAt(row, 1);
+                String strategy = (String) tableAccountSummary.getValueAt(row, 1);
                 System.out.println(strategy);
 
                 SwingUtilities.invokeLater(() -> {
