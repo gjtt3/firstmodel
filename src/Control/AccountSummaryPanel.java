@@ -263,7 +263,7 @@ public class AccountSummaryPanel extends JPanel {
         System.out.println(date);
         String[] stringArray = {"交易账户", "总收益"};
         String query = "";
-        query = "select tradingaccount,sum(total_pnl) from " + dbSchema + ".pnltable " +
+        query = "select tradingaccount,sum(currpnl) from " + dbSchema + ".report1 " +
                 " where trade_date >= '2025-01-01'" + // and status ='live' "+
                 " group by tradingaccount";
 
@@ -384,10 +384,10 @@ public class AccountSummaryPanel extends JPanel {
         tableModelDetail.setRowCount(0);
         String date = dateField.getText().toString();
 
-        String[] stringArray = {"日期", "账户", "损益"};
+        String[] stringArray = {"日期", "账户", "当日损益","累积损益"};
 
-        String query = "select trade_date, tradingaccount,sum(total_pnl) from " + dbSchema + ".pnltable " +
-                " where trade_date >= '2025-01-01' and tradingaccount = '"+ account +
+        String query = "select trade_date, tradingaccount,sum(currpnl),sum(cumpnl) from " + dbSchema + ".report1 " +
+                " where status = 'live' and trade_date >= '2025-01-01' and tradingaccount = '"+ account +
                 "' group by trade_date,tradingaccount";
 
         System.out.println(query);
