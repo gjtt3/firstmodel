@@ -350,9 +350,10 @@ public class LivePnlPanel extends JPanel {
 
     private void LoadDaliyPNLDetail(String account,String strategy){
         tableModelDetail.setRowCount(0);
-        String[] stringArray = {"日期", "账户", "策略","品种" ,"合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
+        String[] stringArray = {"日期", "业务账户","交易账户", "策略","品种","合约","类别" , 
+                "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用","品种评分"};
 
-        String query = "SELECT A.trade_date,A.account,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
+        String query = "SELECT A.trade_date,A.account,A.tradingaccount,A.strategy,A.asset,A.contract,A.dealtype,A.trade_id, \n" + //
                 "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital,B.score FROM fsp_uat2.pnltable_live as A, \n"+
                 "(select t1.qsdate,t1.futurecode,t1.score from investment_research.quantitative_scoring  t1 JOIN( \n "+
                 "select futurecode, max(qsdate) as max_date from investment_research.quantitative_scoring group by futurecode) t2 \n"+

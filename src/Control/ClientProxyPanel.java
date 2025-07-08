@@ -212,7 +212,9 @@ public class ClientProxyPanel extends JPanel {
                         " where action_type in ('deposit','withdrawl') and account = 'MM1'";
         String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
                        "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = 'MM1' and trade_date>'2024-12-01' ";
-        String query2 = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_accumulator";
+        String query2   = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_accumulator";
+        String query2_1 = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_spreadaccumulator";
+
         String query3 = "select -sum(B.total_pnl) "+
                       "from (select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
                       "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-12-01' group by instrument) as A "+
@@ -226,13 +228,17 @@ public class ClientProxyPanel extends JPanel {
         System.out.println(query0);
         System.out.println(query1);
         System.out.println(query2);
+        System.out.println(query2_1);
+
         System.out.println(query3);        
         System.out.println(query4);                
         modelAccountSummary.setRowCount(0);
         modelAccountSummary.setColumnIdentifiers(stringArray);
         ResultSet resultSet0= this.conn.Query(query0);
         ResultSet resultSet1= this.conn.Query(query1);
-        ResultSet resultSet2= this.conn.Query(query2);
+        ResultSet resultSet2  = this.conn.Query(query2);
+        ResultSet resultSet2_1= this.conn.Query(query2_1);
+
         ResultSet resultSet3= this.conn.Query(query3);        
         ResultSet resultSet4= this.conn.Query(query4);                
         if (resultSet1 == null)
@@ -244,16 +250,17 @@ public class ClientProxyPanel extends JPanel {
             resultSet0.next();
             resultSet1.next();
             resultSet2.next();
+            resultSet2_1.next();
             resultSet3.next();
             resultSet4.next();            
             row[0] = resultSet0.getDouble(1);
             row[1] = resultSet1.getDouble(1);
-            row[2] = resultSet2.getDouble(1);
+            row[2] = resultSet2.getDouble(1)+resultSet2_1.getDouble(1);
             row[3] = resultSet4.getDouble(1);
             row[4] = resultSet3.getDouble(1);
-            row[5] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1);
+            row[5] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet2_1.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1);
             row[6] = resultSet4.getDouble(2);
-            row[7] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1)+resultSet4.getDouble(2);
+            row[7] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet2_1.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1)+resultSet4.getDouble(2);
 
             modelAccountSummary.addRow(row);
             TableFormat(tableAccountSummary, columnCount,true);
@@ -379,6 +386,7 @@ public class ClientProxyPanel extends JPanel {
     private void LoadAccountItemDetails(int ItemIndex){//String ItemName){
         String[] stringArray = null;
         String query= "";
+        String query1 ="";
         if (ItemIndex==0){
             stringArray = new String[]{"出入金时间","出金/入金","数量"};
             query =  "SELECT action_time, action_type,quantity  from "+ this.dbSchema +".cashflow_management \n "+
@@ -392,11 +400,15 @@ public class ClientProxyPanel extends JPanel {
             stringArray = new String[]{"日期","交易编码","期权余额"};
             query = "SELECT action_time, trade_id,-action_value FROM fsp_uat2.trade_accumulator" +
                     " where action_value<>0";
-        }  
+            query1 = "SELECT action_time, trade_id,-action_value FROM fsp_uat2.trade_spreadaccumulator" +
+                    " where action_value<>0";
+
+                }  
         System.out.println(query);
         tableModelProxySummarySettlement.setRowCount(0);
         tableModelProxySummarySettlement.setColumnIdentifiers(stringArray);
         ResultSet resultSet = this.conn.Query(query);
+        ResultSet resultSet1= this.conn.Query(query1);        
         if (resultSet == null)
             return;
         try{
@@ -428,6 +440,28 @@ public class ClientProxyPanel extends JPanel {
                     }
                 }
                 tableModelProxySummarySettlement.addRow(row);
+            }
+            if (ItemIndex>=2){
+                while (resultSet1.next()) {
+                    Object[] row = new Object[columnCount];
+                    for (int i = 1; i <= columnCount; i++) {
+                        if (resultSet1.getObject(i) == null )
+                            continue;
+                        if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                            row[i - 1] = String.format("%.2f", resultSet1.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                        }
+                        else if ((columnTypes[i-1]=="DATETIME" )){
+                            Date tmpDate = resultSet1.getDate(columnNames[i-1]);
+                            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                            String formattedDate = dateFormat.format(tmpDate);
+                            row[i - 1] = formattedDate;
+                        }
+                        else{
+                            row[i - 1] = resultSet1.getObject(i).toString();
+                        }
+                    }
+                    tableModelProxySummarySettlement.addRow(row);
+                }
             }
             //tableProxySettlement.getColumnModel().getColumn(3).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
             TableFormat(tableProxySettlement, columnCount,true);
