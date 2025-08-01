@@ -263,9 +263,10 @@ public class AccountSummaryPanel extends JPanel {
         System.out.println(date);
         String[] stringArray = {"交易账户", "总收益"};
         String query = "";
-        query = "select tradingaccount,sum(currpnl) from " + dbSchema + ".report1 " +
+        String Mode ="业务账户";
+        query = "select account,sum(total_pnl) from " + dbSchema + ".pnltable " +
                 " where trade_date >= '2025-01-01'" + // and status ='live' "+
-                " group by tradingaccount";
+                " group by account";
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
