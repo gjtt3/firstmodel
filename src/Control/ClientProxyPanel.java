@@ -32,6 +32,8 @@ import java.util.regex.Pattern;
 public class ClientProxyPanel extends JPanel {
     private GridBagLayout gbaglayout;
     private GridBagConstraints constraints;
+    private JComboBox userCmb;
+
     private String dbSchema;
     private JButton loadButton;
 
@@ -80,8 +82,17 @@ public class ClientProxyPanel extends JPanel {
 
         //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel userlable = new JLabel("用户:");
+        userCmb = new JComboBox();
+        userCmb.setSize(200,20);
+        InitUserCmb();
+
+        
         loadButton = new JButton("刷新数据");
         JLabel commentlable = new JLabel("表格支持右键展示明细和右键导出");
+        
+        inputPanel.add(userlable);
+        inputPanel.add(userCmb);
         inputPanel.add(loadButton);
         inputPanel.add(commentlable);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
@@ -204,6 +215,29 @@ public class ClientProxyPanel extends JPanel {
         ClientProxySummary();
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
+    }
+
+    private void  InitUserCmb(){
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,false);
+        for (int i = 0; i < userList.size(); i++){
+            userCmb.addItem(userList.get(i));
+        }
+        String DFUser = "雨哲";
+        //dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(DFUser);
+        userCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                switch (event.getStateChange()){
+                    case ItemEvent.SELECTED:
+                        System.out.println("选中" + event.getItem());
+                        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+                        break;
+                    case ItemEvent.DESELECTED:
+                        //System.out.println("取消选中"+event.getItem());
+                        break;
+                }
+            }
+        });
     }
 
     private void ClientAccountSummary(){
