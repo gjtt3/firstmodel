@@ -35,6 +35,7 @@ public class ClientProxyPanel extends JPanel {
     private JComboBox userCmb;
 
     private String dbSchema;
+    private String dbSchema_Oracle;
     private JButton loadButton;
 
     private JTable tableAccountSummary;
@@ -65,7 +66,8 @@ public class ClientProxyPanel extends JPanel {
     public ClientProxyPanel(JFrame frame,String user_role) {
         parentFrame = frame;
         this.user_role = user_role;
-        this.dbSchema = ConfigManager.GetConfigManager().getQtAccDB();
+        this.dbSchema        = ConfigManager.GetConfigManager().getQtAccDB();
+        this.dbSchema_Oracle = ConfigManager.GetConfigManager().getOracleDB();
     }
 
     public void SetConn(MysqlConnection conn) {
@@ -242,7 +244,7 @@ public class ClientProxyPanel extends JPanel {
 
     private void ClientAccountSummary(){
         String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","存续期权估值","代持收益","总权益","期权保证金占用","代持头寸保证金占用","可用保证金"};
-        String query0=  "SELECT sum(quantity)  from "+ this.dbSchema +".cashflow_management \n "+
+        String query0=  "SELECT sum(quantity)  from "+ this.dbSchema_Oracle +".cashflow_management \n "+
                         " where action_type in ('deposit','withdrawl') and account = 'MM1'";
         String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
                        "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = 'MM1' and trade_date>'2024-12-01' ";
@@ -263,6 +265,10 @@ public class ClientProxyPanel extends JPanel {
                          "and trade_date=(select max(trade_date) from ranked_trades)";
 
 
+        String ViewDirection = "Client";
+        Double DirectionMulti= 1.0;
+        if (ViewDirection=="Client")
+             DirectionMulti = -1.0;
 
         System.out.println(query0);
         System.out.println(query1);

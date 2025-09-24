@@ -28,6 +28,8 @@ public class ConfigManager {
     public List<String> bookingStrategyList;
     public String QTACC_roleStr;
     public String QTACC_DBStr;
+    public String Oracle_DBStr;
+    
     public String QTACC_DataAccount;
     public String QTACC_DataStrategy;
     public String str_userConfig;
@@ -104,6 +106,7 @@ public class ConfigManager {
         QTACC_DBStr = "fsp_uat2";
         QTACC_DataAccount = "MM1";
         QTACC_DataStrategy = "ACC";
+        Oracle_DBStr = "market_maker";
 
         LMFinance_roleStr = "LM_FINANCE";
         LMFinance_DataAccount = "18110166";
@@ -157,6 +160,10 @@ public class ConfigManager {
 
     public String getQtAccDB(){
         return QTACC_DBStr;
+    }
+
+    public String getOracleDB(){
+        return Oracle_DBStr;
     }
 
     public String getQtAccAccount(){return QTACC_DataAccount;}
