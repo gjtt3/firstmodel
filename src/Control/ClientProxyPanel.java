@@ -36,6 +36,7 @@ public class ClientProxyPanel extends JPanel {
 
     private String dbSchema;
     private String dbSchema_Oracle;
+    private String accountname;    
     private JButton loadButton;
 
     private JTable tableAccountSummary;
@@ -224,9 +225,15 @@ public class ClientProxyPanel extends JPanel {
         for (int i = 0; i < userList.size(); i++){
             userCmb.addItem(userList.get(i));
         }
-        String DFUser = "雨哲";
-        //dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        String DFUser = userCmb.getSelectedItem().toString();// "雨哲";
+        if (DFUser=="绿盟" )
+           DFUser = "雨哲";
+        if (DFUser=="清特")
+           DFUser = "清特期权";
+        
+        // dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(DFUser);
+        
         userCmb.addItemListener(new ItemListener(){
             public void itemStateChanged(ItemEvent event) {
                 switch (event.getStateChange()){
@@ -243,43 +250,65 @@ public class ClientProxyPanel extends JPanel {
     }
 
     private void ClientAccountSummary(){
-        String[] stringArray = {"净入金","每日结算收益","到期期权结算价值","存续期权估值","代持收益","总权益","期权保证金占用","代持头寸保证金占用","可用保证金"};
-        String AccountName = "MM1";
+        String AccountName = ConfigManager.GetConfigManager().userValueMap.get(userCmb.getSelectedItem().toString());
+        String AccountType = ConfigManager.GetConfigManager().roleValueMap.get(AccountName);;
+        String[] stringArray  = {"净入金","场外期权结算收益","场外期权到期价值","场外存续期权估值","场外代持收益",
+                                 "场内交易收益","总权益","期权保证金占用","代持头寸保证金占用","场内保证金占用","可用资金"};
+         
+        //1.净入金                         
         String query0=  "SELECT sum(case "+
-                        "when action_type ='deposit'   and account ="+AccountName+" then abs(quantity) "+
-                        "when action_type ='withdrawl' and account ="+AccountName+" then -abs(quantity) "+
-                        "when action_type ='deposit'   and tradingaccount ="+AccountName+" then -abs(quantity) "+
-                        "when action_type ='withdrawl' and tradingaccount ="+AccountName+" then abs(quantity) "+
-                        "end) as total  from "+ this.dbSchema_Oracle +".cashflow_management";
-        //String query0=  "SELECT sum(quantity)  from "+ this.dbSchema_Oracle +".cashflow_management \n "+
-        //                " where action_type in ('deposit','withdrawl') and account = 'MM1'";                        
-        String query1 = "select -sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
-                       "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','SACC') and account = "+AccountName+" and trade_date>'2024-12-01' ";
-        String query2   = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_accumulator";
-        String query2_1 = "SELECT -sum(action_value) FROM "+ this.dbSchema +".trade_spreadaccumulator";
+                "when action_type ='deposit'   and account ='"+AccountName+"' then  abs(quantity) "+
+                "when action_type ='withdrawl' and account ='"+AccountName+"' then -abs(quantity) "+
+                "when action_type ='deposit'   and tradingaccount ='"+AccountName+"' then -abs(quantity) "+
+                "when action_type ='withdrawl' and tradingaccount ='"+AccountName+"' then  abs(quantity) "+
+                "end) as total  from "+ this.dbSchema_Oracle +".cashflow_management where action_type<>'Settlement'" ;
 
-        String query3 = "select -sum(B.total_pnl) "+
-                      "from (select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
-                      "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-12-01' group by instrument) as A "+
-                      "join (select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and trade_date>'2024-12-01') as B "+
-                      "on A.instrument = B.contract ";           
-        String query4 =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                         "FROM "+ this.dbSchema +".pnltable) SELECT -sum(pv),sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
-                         "and trade_date=(select max(trade_date) from ranked_trades)";
+        //2.场外期权结算收益        
+        String query1   = "select sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
+                "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','ACC','SACC') and account = '"+AccountName+"' and "+
+                " trade_date>'2024-12-01' ";
 
-        String query5 =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                         "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where strategy ='ClientProxy' and rn = 1 "+
-                         "and trade_date=(select max(trade_date) from ranked_trades)";
+        //3.场外期权到期收益        
+        String query2_0 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_accumulator where account = '"+AccountName+"'";
+        String query2_1 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_spreadaccumulator where account = '"+AccountName+"'";
+        
+        //4.场外代持收益
+        String query3   = "select sum(B.total_pnl) from "+
+                "(select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
+                "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and account = '"+AccountName+"' and "+
+                "date>'2024-12-01' group by instrument) as A join "+
+                "(select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and account = '"+AccountName+"' and "+
+                "trade_date>'2024-12-01') as B "+
+                "on A.instrument = B.contract ";           
+
+        //5.场外期权估值
+        String query4   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
+                "FROM "+ this.dbSchema +".pnltable) SELECT sum(pv),sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
+                "and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
+
+        //6.场外代持资金占用        
+        String query5   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
+                "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where strategy ='ClientProxy' and rn = 1 "+
+                "and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
+
+        //7.场内期货期权收益        
+        String query6   = "select sum(total_pnl) from "+ this.dbSchema +".pnltable where  "+
+                " dealtype in ('Future','Vanilla') and dealtype <>'ClientProxy' and account = '"+AccountName+"' and "+
+                " trade_date>'2024-12-01' ";
+
+        //8.场内期货期权保证金占用        
+        String query7   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
+                "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where strategy <>'ClientProxy' and rn = 1 "+
+                "and dealtype in ('Future','Vanilla') and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
 
 
-        String ViewDirection = "Client";
-        Double DirectionMulti= 1.0;
-        if (ViewDirection=="Client")
-             DirectionMulti = -1.0;
+        Double CollateralMulti= 1.0;
+        if (AccountType=="MarketMaker")
+            CollateralMulti = 0.0;
 
         System.out.println(query0);
         System.out.println(query1);
-        System.out.println(query2);
+        System.out.println(query2_0);
         System.out.println(query2_1);
 
         System.out.println(query3);        
@@ -287,14 +316,17 @@ public class ClientProxyPanel extends JPanel {
         System.out.println(query5);
         modelAccountSummary.setRowCount(0);
         modelAccountSummary.setColumnIdentifiers(stringArray);
-        ResultSet resultSet0= this.conn.Query(query0);
-        ResultSet resultSet1= this.conn.Query(query1);
-        ResultSet resultSet2  = this.conn.Query(query2);
-        ResultSet resultSet2_1= this.conn.Query(query2_1);
+        ResultSet resultSet0   = this.conn.Query(query0);
+        ResultSet resultSet1   = this.conn.Query(query1);
+        ResultSet resultSet2_0 = this.conn.Query(query2_0);
+        ResultSet resultSet2_1 = this.conn.Query(query2_1);
 
-        ResultSet resultSet3= this.conn.Query(query3);        
-        ResultSet resultSet4= this.conn.Query(query4);
-        ResultSet resultSet5= this.conn.Query(query5);                
+        ResultSet resultSet3   = this.conn.Query(query3);        
+        ResultSet resultSet4   = this.conn.Query(query4);
+        ResultSet resultSet5   = this.conn.Query(query5);
+        ResultSet resultSet6   = this.conn.Query(query6);
+        ResultSet resultSet7   = this.conn.Query(query7);     
+
         if (resultSet1 == null)
             return;
         try{
@@ -303,21 +335,28 @@ public class ClientProxyPanel extends JPanel {
             Object[] row = new Double[columnCount];
             resultSet0.next();
             resultSet1.next();
-            resultSet2.next();
+            resultSet2_0.next();
             resultSet2_1.next();
             resultSet3.next();
-            resultSet4.next();            
-            resultSet5.next();            
+            resultSet4.next();
+            resultSet5.next();
+            resultSet6.next();
+            resultSet7.next();
             row[0] = resultSet0.getDouble(1);
             row[1] = resultSet1.getDouble(1);
-            row[2] = resultSet2.getDouble(1)+resultSet2_1.getDouble(1);
+            row[2] = resultSet2_0.getDouble(1)+resultSet2_1.getDouble(1);
             row[3] = resultSet4.getDouble(1);
             row[4] = resultSet3.getDouble(1);
-            row[5] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet2_1.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1);
-            row[6] = resultSet4.getDouble(2);
-            row[7] = resultSet5.getDouble(1);
-            row[8] = resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2.getDouble(1)+resultSet2_1.getDouble(1)
-                    +resultSet3.getDouble(1)+resultSet4.getDouble(1)+resultSet4.getDouble(2)+resultSet5.getDouble(1);
+            row[5] = resultSet6.getDouble(1);
+            row[6] = resultSet0.getDouble(1)  +resultSet1.getDouble(1)+resultSet2_0.getDouble(1)
+                    +resultSet2_1.getDouble(1)+resultSet3.getDouble(1)+resultSet4.getDouble(1)
+                    +resultSet6.getDouble(1);
+            row[7] = resultSet4.getDouble(2)*CollateralMulti;
+            row[8] = resultSet5.getDouble(1)*CollateralMulti;
+            row[9] = resultSet7.getDouble(1);
+            row[10]= resultSet0.getDouble(1)+resultSet1.getDouble(1)+resultSet2_0.getDouble(1)+resultSet2_1.getDouble(1)
+                    +resultSet3.getDouble(1) +resultSet4.getDouble(1)+resultSet6.getDouble(1)
+                    +resultSet7.getDouble(1)+(resultSet4.getDouble(2)+resultSet5.getDouble(1))*CollateralMulti;
 
             modelAccountSummary.addRow(row);
             TableFormat(tableAccountSummary, columnCount,true);

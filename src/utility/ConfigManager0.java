@@ -1,0 +1,197 @@
+package utility;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class ConfigManager {
+    private static ConfigManager configManager = null;
+
+    public  String jdbcUrl;
+    public  String dbUserName;
+    public  String dbPassword;
+    public  Map<String,String> dbUserMap;
+    public  Map<String,String> bookingUserMap;
+    public  Map<String,String> bookingDirectionMap;
+    public Map<String,String>  userValueMap;
+    public List<String> userParamList_ALL;
+    public List<String> bookingUserParamList_ALL;
+    public List<String> userParamList_LM;
+    public List<String> bookingUserParamList_LM;
+    public List<String> userParamList_YZ;
+    public List<String> bookingUserParamList_YZ;
+    public List<String> userParamList_QT;
+    public List<String> bookingUserParamList_QT;
+    public List<String> userParamList_QTOption;
+    public List<String> bookingUserParamList_QTOption;
+
+    public List<String> userParamList_Market;
+    public List<String> bookingDirectionList;
+    public List<String> bookingStrategyList;
+    public String QTACC_roleStr;
+    public String QTACC_DBStr;
+    public String Oracle_DBStr;
+    
+    public String QTACC_DataAccount;
+    public String QTACC_DataStrategy;
+    public String str_userConfig;
+    public String LMFinance_roleStr;
+    public String LMFinance_DataAccount;
+    public ConfigManager() {
+        jdbcUrl = "jdbc:mysql://140.207.239.100:3306/fsp_uat";
+        dbUserName = "root";
+        dbPassword = "Drkj@123456";
+
+        dbUserMap = new HashMap<>();
+        dbUserMap.put("绿盟", "fsp_uat");
+        dbUserMap.put("雨哲", "fsp_uat2");
+        dbUserMap.put("清特", "fsp_uat3");
+        dbUserMap.put("市场", "fsp_uat3");
+        dbUserMap.put("清特期权", "fsp_uat7");
+
+
+        bookingUserMap= new HashMap<>();
+        bookingUserMap.put("绿盟", "fsp_uat");
+        bookingUserMap.put("雨哲", "fsp_uat2");
+        bookingUserMap.put("清特", "fsp_uat3");
+        bookingUserMap.put("清特期权", "fsp_uat7");        
+
+        bookingDirectionMap= new HashMap<>();
+        bookingDirectionMap.put("买", "buy");
+        bookingDirectionMap.put("卖", "sell");
+
+        userValueMap= new HashMap<>();
+        userValueMap.put("绿盟", "LM");
+        userValueMap.put("雨哲", "YZ");
+        userValueMap.put("清特", "QT");
+        userValueMap.put("清特期权", "QT_Option");        
+
+        bookingDirectionList = new ArrayList<>();
+        bookingDirectionList.add("买");
+        bookingDirectionList.add("卖");
+
+        bookingStrategyList = new ArrayList<>();
+        bookingStrategyList.add("autosettle");
+        bookingStrategyList.add("settle");
+        bookingStrategyList.add("hedge");
+
+        userParamList_ALL =  new ArrayList<>();
+        userParamList_ALL.add("绿盟");
+        userParamList_ALL.add("雨哲");
+        userParamList_ALL.add("清特");
+        userParamList_ALL.add("清特期权");
+
+        bookingUserParamList_ALL= new ArrayList<>();
+        bookingUserParamList_ALL.add("绿盟");
+        bookingUserParamList_ALL.add("雨哲");
+        bookingUserParamList_ALL.add("清特");
+        bookingUserParamList_ALL.add("清特期权");        
+
+        userParamList_LM =  new ArrayList<>();
+        userParamList_LM.add("绿盟");
+
+        bookingUserParamList_LM= new ArrayList<>();
+        bookingUserParamList_LM.add("绿盟");
+
+        userParamList_YZ =  new ArrayList<>();
+        userParamList_YZ.add("雨哲");
+
+        bookingUserParamList_YZ= new ArrayList<>();
+        bookingUserParamList_YZ.add("雨哲");
+
+        userParamList_QT =  new ArrayList<>();
+        userParamList_QT.add("清特");
+
+        bookingUserParamList_QT= new ArrayList<>();
+        bookingUserParamList_QT.add("清特");
+
+        userParamList_QTOption =  new ArrayList<>();
+        userParamList_QTOption.add("清特期权");
+
+        bookingUserParamList_QTOption= new ArrayList<>();
+        bookingUserParamList_QTOption.add("清特期权");
+
+        userParamList_Market= new ArrayList<>();
+        userParamList_Market.add("市场");
+
+        str_userConfig = "userconfig.txt";
+
+        QTACC_roleStr = "QT_ACC";
+        QTACC_DBStr = "fsp_uat2";
+        QTACC_DataAccount = "MM1";
+        QTACC_DataStrategy = "ACC";
+        Oracle_DBStr = "market_maker";
+
+        LMFinance_roleStr = "LM_FINANCE";
+        LMFinance_DataAccount = "18110166";
+    }
+
+    public static ConfigManager GetConfigManager(){
+        if(configManager == null){
+            configManager = new ConfigManager();
+        }
+        return configManager;
+    }
+
+    public List<String> getUserList(String userRole,Boolean marketFlag){
+        if(marketFlag)
+            return userParamList_Market;
+
+        if(userRole.equalsIgnoreCase("ALL"))
+            return userParamList_ALL;
+        else if(userRole.equalsIgnoreCase("LM"))
+            return userParamList_LM;
+        else if(userRole.equalsIgnoreCase("YZ"))
+            return userParamList_YZ;
+        else if(userRole.equalsIgnoreCase("QT"))
+            return userParamList_QT;
+        else if(userRole.equalsIgnoreCase("QT_Option"))
+            return userParamList_QTOption;
+
+            else if(userRole.equalsIgnoreCase("LM_FINANCE"))
+            return userParamList_LM;
+        else
+            return new ArrayList<>();
+    }
+
+    public List<String> getBookUserList(String userRole){
+        if(userRole.equalsIgnoreCase("ALL"))
+            return bookingUserParamList_ALL;
+        else if(userRole.equalsIgnoreCase("LM"))
+            return bookingUserParamList_LM;
+        else if(userRole.equalsIgnoreCase("YZ"))
+            return bookingUserParamList_YZ;
+        else if(userRole.equalsIgnoreCase("QT"))
+            return bookingUserParamList_QT;
+        else if(userRole.equalsIgnoreCase("QT_Option"))
+            return bookingUserParamList_QTOption;
+
+            else
+            return new ArrayList<>();
+    }
+
+    public String getQtAccRole(){
+        return QTACC_roleStr;
+    }
+
+    public String getLMFinanceRole(){
+        return LMFinance_roleStr;
+    }
+
+    public String getQtAccDB(){
+        return QTACC_DBStr;
+    }
+
+    public String getOracleDB(){
+        return Oracle_DBStr;
+    }
+
+    public String getQtAccAccount(){return QTACC_DataAccount;}
+
+    public String getLMFinanceAccount(){return LMFinance_DataAccount;}
+
+    public String getQtAccDataStrategy(){return QTACC_DataStrategy;}
+}
+
+
