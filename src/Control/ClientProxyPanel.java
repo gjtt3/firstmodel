@@ -293,7 +293,7 @@ public class ClientProxyPanel extends JPanel {
 
         //7.场内期货期权收益        
         String query6   = "select sum(total_pnl) from "+ this.dbSchema +".pnltable where  "+
-                " dealtype in ('Future','Vanilla') and dealtype <>'ClientProxy' and account = '"+AccountName+"' and "+
+                " dealtype in ('Future','Vanilla') and strategy <>'ClientProxy' and account = '"+AccountName+"' and "+
                 " trade_date>'2024-12-01' ";
 
         //8.场内期货期权保证金占用        
