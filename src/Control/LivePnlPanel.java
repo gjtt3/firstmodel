@@ -298,18 +298,34 @@ public class LivePnlPanel extends JPanel {
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
             query = "select pnl_data.*, \n" +
-                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi' \n" +
+                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi'\n" +
                     "from (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
-                    "where dealtype = 'Future' and account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data\n" +
+                    "where dealtype = 'Future' and tradingaccount = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data \n" +
                     "left join ctp_data.future_pos as pos  on pnl_data.contract = pos.underlying_id and pos.position <> 0 and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
-                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID;";
+                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID\n" +
+                    "union \n" +
+                    "select pos.account COLLATE utf8mb4_general_ci as tradingaccount,pos.underlying_id as contract,pnl_data.posi_current as posi_current, \n" +
+                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi' from ctp_data.future_pos as pos\n" +
+                    "left join ctp_data.astria_contract as con on pos.underlying_id= con.InstrumentID\n" +
+                    "left join (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
+                    "where dealtype = 'Future' and tradingaccount = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data \n" +
+                    "on pnl_data.contract = pos.underlying_id  and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
+                    "where pos.position <> 0  and pos.account COLLATE utf8mb4_general_ci = pnl_data.tradingaccount";
         }else{
             query = "select pnl_data.*, \n" +
                     "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi'\n" +
                     "from (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
-                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data\n" +
+                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data \n" +
                     "left join ctp_data.future_pos as pos  on pnl_data.contract = pos.underlying_id and pos.position <> 0 and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
-                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID;";
+                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID\n" +
+                    "union \n" +
+                    "select pos.account COLLATE utf8mb4_general_ci as tradingaccount,pos.underlying_id as contract,pnl_data.posi_current as posi_current, \n" +
+                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi' from ctp_data.future_pos as pos\n" +
+                    "left join ctp_data.astria_contract as con on pos.underlying_id= con.InstrumentID\n" +
+                    "left join (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
+                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data \n" +
+                    "on pnl_data.contract = pos.underlying_id  and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
+                    "where pos.position <> 0";
         }
 
         System.out.println(query);
