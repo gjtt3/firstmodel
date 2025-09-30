@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ConfigManager {
+public class ConfigManager0 {
     private static ConfigManager configManager = null;
 
     public  String jdbcUrl;
@@ -38,7 +38,7 @@ public class ConfigManager {
     public String str_userConfig;
     public String LMFinance_roleStr;
     public String LMFinance_DataAccount;
-    public ConfigManager() {
+    public ConfigManager0() {
         jdbcUrl = "jdbc:mysql://140.207.239.100:3306/fsp_uat";
         dbUserName = "root";
         dbPassword = "Drkj@123456";

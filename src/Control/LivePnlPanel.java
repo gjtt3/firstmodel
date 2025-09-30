@@ -294,14 +294,22 @@ public class LivePnlPanel extends JPanel {
     private void LoadProductDaliyPNLData(){
         tableModelProduct.setRowCount(0);
         String account = accountCmb.getSelectedItem().toString();
-        String[] stringArray = { "交易账户","合约","持仓"};
+        String[] stringArray = { "交易账户","合约","持仓","CTP持仓"};
         String query = "";
         if(!account.equalsIgnoreCase("ALL")){
-            query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
-                    "where dealtype = 'Future' and account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract";
+            query = "select pnl_data.*, \n" +
+                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi' \n" +
+                    "from (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
+                    "where dealtype = 'Future' and account = '"+ account +"' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data\n" +
+                    "left join ctp_data.future_pos as pos  on pnl_data.contract = pos.underlying_id and pos.position <> 0 and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
+                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID;";
         }else{
-            query = "select tradingaccount,contract, sum(delta) from "+dbSchema+".pnltable_live \n "+
-                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract";
+            query = "select pnl_data.*, \n" +
+                    "pos.position * con.VolumeMultiple * (case pos.direction when 2 then 1 when 3 then -1 else 1 end) as 'ctp_posi'\n" +
+                    "from (select tradingaccount,contract, sum(delta) as posi_current from "+dbSchema+".pnltable_live \n" +
+                    "where dealtype = 'Future' group by tradingaccount,contract order by tradingaccount,contract) as pnl_data\n" +
+                    "left join ctp_data.future_pos as pos  on pnl_data.contract = pos.underlying_id and pos.position <> 0 and pnl_data.tradingaccount = pos.account COLLATE utf8mb4_general_ci\n" +
+                    "left join ctp_data.astria_contract as con on pnl_data.contract = con.InstrumentID;";
         }
 
         System.out.println(query);
