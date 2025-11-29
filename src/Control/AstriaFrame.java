@@ -22,6 +22,8 @@ public class AstriaFrame extends JFrame {
     private BookPanel bookPanel;
     private QuotationACCPanel quoAccPanel;
     private QuotationSpreadACCPanel quoSpreadAccPanel;
+    private QuoteRequestForm quoteRequest;
+    
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
     private QTSACCPanel qtsaccPanel;
@@ -218,6 +220,15 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem QuoteRequestSACC = new JMenuItem("价差累积期权询价");
+        QuoteRequestSACC.setActionCommand("quoteRequestSACC");
+        QuoteRequestSACC.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + QuoteRequestSACC.getText());
+                cardLayout.show(mainPanel, "P17");
+            }
+        });
+
 
 
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
@@ -343,6 +354,11 @@ public class AstriaFrame extends JFrame {
             accountsummaryPanel.SetConn(conn);
             accountsummaryPanel.InitData();
 
+            quoteRequest = new QuoteRequestForm();
+            quoteRequest.SetConn(conn);
+            quoteRequest.QuoteRequestForm();
+            
+
 
             mainPanel.add(pnlPanel,"P1");
             mainPanel.add(senarioPanel,"P2");
@@ -360,6 +376,7 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(optionAnalysisPanel,"P14");
             mainPanel.add(clientproxyPanel,"P15");            
             mainPanel.add(accountsummaryPanel,"P16");            
+            mainPanel.add(quoteRequest,"P17");
 
 
             menuBar.add(profitMenu);
@@ -387,7 +404,8 @@ public class AstriaFrame extends JFrame {
             qtMenu.add(QTSpreadAccMenuItem);
             qtMenu.add(OptionAnalysisMenuItem);
             qtMenu.add(ClientProxyMenuItem);
-            qtMenu.add(AccountSummaryMenuItem);            
+            qtMenu.add(AccountSummaryMenuItem);  
+            qtMenu.add(QuoteRequestSACC);            
         }
     }
 }
