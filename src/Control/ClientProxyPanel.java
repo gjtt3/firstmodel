@@ -121,16 +121,16 @@ public class ClientProxyPanel extends JPanel {
         loadButton.setEnabled(false);
 
 
-        modelAccountSummary = new DefaultTableModel();
-        tableAccountSummary = new JTable(modelAccountSummary);
+        modelAccountSummary       = new DefaultTableModel();
+        tableAccountSummary       = new JTable(modelAccountSummary);
         JScrollPane scrollPanel01 = new JScrollPane(tableAccountSummary);
 
-        tableModelAccHeadline = new DefaultTableModel();
-        tableProxySummary = new JTable(tableModelAccHeadline);
+        tableModelAccHeadline     = new DefaultTableModel();
+        tableProxySummary         = new JTable(tableModelAccHeadline);
         JScrollPane scrollPanel02 = new JScrollPane(tableProxySummary);
 
-        tableModelAccDailyReport = new DefaultTableModel();
-        tableAccDailyReport = new JTable(tableModelAccDailyReport);
+        tableModelAccDailyReport  = new DefaultTableModel();
+        tableAccDailyReport       = new JTable(tableModelAccDailyReport);
         JScrollPane scrollPanel03 = new JScrollPane(tableAccDailyReport);
 
         JSplitPane vSplitPaneTradeSettle = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
@@ -146,8 +146,8 @@ public class ClientProxyPanel extends JPanel {
         JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:期货代持或现金轧差，右键保存选中行");
         tradeSettlementPanel.add(tradeSettlementlable);
         tableModelProxySummarySettlement = new DefaultTableModel();
-        tableProxySettlement = new JTable(tableModelProxySummarySettlement);
-        JScrollPane scrollPanel04 = new JScrollPane(tableProxySettlement);
+        tableProxySettlement        = new JTable(tableModelProxySummarySettlement);
+        JScrollPane scrollPanel04   = new JScrollPane(tableProxySettlement);
         vSplitPaneTradeSettle.setTopComponent(tradeSettlementPanel);
         vSplitPaneTradeSettle.setBottomComponent(scrollPanel04);
 
