@@ -62,8 +62,8 @@ public class QuoteRequestForm extends JPanel {
         quoteList.add(new QuoteItem("权重一",   new String[]{"1"},                 "标的合约一权重"));
         quoteList.add(new QuoteItem("权重二",   new String[]{"-10"},               "标的合约二权重"));
         quoteList.add(new QuoteItem("观察天数", new String[]{"20","40","60"},      "期权观察天数(交易日)"));
-        quoteList.add(new QuoteItem("行权价虚实度", new String[]{"0.005","0.01","0.015","0.02","0.025"},"行权价虚实度(绝对值)"));
-        quoteList.add(new QuoteItem("赔付倍数", new String[]{"1","1.5","2"},       "行权时数量倍数"));
+        quoteList.add(new QuoteItem("行权价虚实度", new String[]{"0.015","0.005","0.01","0.015","0.02","0.025"},"行权价虚实度(绝对值)"));
+        quoteList.add(new QuoteItem("赔付倍数", new String[]{"2","1","1.5","2"},       "行权时数量倍数"));
         quoteList.add(new QuoteItem("波动率买卖价差", new String[]{"0.05","0.08","0.10","0.15"},"波动率买卖价差(同时适用腿一/二"));
         quoteList.add(new QuoteItem("相关性买卖价差", new String[]{"0.05","0.08","0.10","0.15"},"相关性买卖价差"));
         quoteList.add(new QuoteItem("报价精度", new String[]{"5","10","20","50"},  "报价精度"));

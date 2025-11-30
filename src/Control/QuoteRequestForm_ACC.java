@@ -28,18 +28,14 @@ public class QuoteRequestForm_ACC extends JPanel {
         private String hint;
 
         public QuoteItem(String title, String[] parameters,String hint) {
-            this.title = title;
+            this.title      = title;
+            this.hint       = hint;
             this.parameters = parameters;
-            this.hint = hint;
+
         }
         public String getTitle() { return title; }
+        public String getHint()  { return hint; }        
         public String[] getParameters() { return parameters; }
-        public String getHint() { return hint; }        
-
-        @Override
-        public String toString() {
-            return title + " → " + Arrays.toString(parameters);
-        }
     }    
 
     public void QuoteRequestForm_ACC() {
@@ -59,8 +55,8 @@ public class QuoteRequestForm_ACC extends JPanel {
         quoteList.add(new QuoteItem("行权价计算", new String[]{"auto","custom"},   "行权价计算模式-自动或硬设"));
         quoteList.add(new QuoteItem("标的合约",   new String[]{"EG2601"},          "标的合约"));
         quoteList.add(new QuoteItem("观察天数", new String[]{"20","40","60"},      "期权观察天数(交易日)"));
-        quoteList.add(new QuoteItem("行权价虚实度", new String[]{"0.005","0.01","0.015","0.02","0.025"},"行权价虚实度(绝对值)"));
-        quoteList.add(new QuoteItem("赔付倍数", new String[]{"1","1.5","2"},       "行权时数量倍数"));
+        quoteList.add(new QuoteItem("行权价虚实度", new String[]{"0.015","0.005","0.01","0.015","0.02","0.025"},"行权价虚实度(绝对值)"));
+        quoteList.add(new QuoteItem("赔付倍数", new String[]{"2","1","1.5","2"},       "行权时数量倍数"));
         quoteList.add(new QuoteItem("波动率买卖价差", new String[]{"0.05","0.08","0.10","0.15"},"波动率买卖价差(同时适用腿一/二"));
         quoteList.add(new QuoteItem("报价精度", new String[]{"5","10","20","50"},  "报价精度"));
         quoteList.add(new QuoteItem("报价编号", new String[]{"acc_quote_123"},     "报价编号"));
