@@ -23,6 +23,7 @@ public class AstriaFrame extends JFrame {
     private QuotationACCPanel quoAccPanel;
     private QuotationSpreadACCPanel quoSpreadAccPanel;
     private QuoteRequestForm quoteRequest;
+    private QuoteRequestForm_ACC quoteRequest_acc;    
     
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
@@ -70,6 +71,7 @@ public class AstriaFrame extends JFrame {
         JMenu bookMenu = new JMenu("交易簿记");
         JMenu marketMenu = new JMenu("期权报价");
         JMenu qtMenu = new JMenu("QT期权报告");
+        JMenu quoteMenu = new JMenu("定价设置");        
 
         JMenuItem PosReportMenuItem = new JMenuItem("持仓损益风险报告");
         PosReportMenuItem.setMnemonic(KeyEvent.VK_N);
@@ -220,12 +222,21 @@ public class AstriaFrame extends JFrame {
             }
         });
 
-        JMenuItem QuoteRequestSACC = new JMenuItem("价差累积期权询价");
+        JMenuItem QuoteRequestSACC = new JMenuItem("价差累积期权定价设置");
         QuoteRequestSACC.setActionCommand("quoteRequestSACC");
         QuoteRequestSACC.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + QuoteRequestSACC.getText());
                 cardLayout.show(mainPanel, "P17");
+            }
+        });
+
+        JMenuItem QuoteRequestACC = new JMenuItem("单边累积期权定价设置");
+        QuoteRequestACC.setActionCommand("quoteRequestACC");
+        QuoteRequestACC.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + QuoteRequestACC.getText());
+                cardLayout.show(mainPanel, "P18");
             }
         });
 
@@ -358,6 +369,9 @@ public class AstriaFrame extends JFrame {
             quoteRequest.SetConn(conn);
             quoteRequest.QuoteRequestForm();
             
+            quoteRequest_acc = new QuoteRequestForm_ACC();
+            quoteRequest_acc.SetConn(conn);
+            quoteRequest_acc.QuoteRequestForm_ACC();
 
 
             mainPanel.add(pnlPanel,"P1");
@@ -377,13 +391,14 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(clientproxyPanel,"P15");            
             mainPanel.add(accountsummaryPanel,"P16");            
             mainPanel.add(quoteRequest,"P17");
-
+            mainPanel.add(quoteRequest_acc,"P18");
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
             menuBar.add(bookMenu);
             menuBar.add(marketMenu);
             menuBar.add(qtMenu);
+            menuBar.add(quoteMenu);
 
             profitMenu.add(PosReportMenuItem);
             profitMenu.add(PosAnalysisMenuItem);
@@ -405,7 +420,8 @@ public class AstriaFrame extends JFrame {
             qtMenu.add(OptionAnalysisMenuItem);
             qtMenu.add(ClientProxyMenuItem);
             qtMenu.add(AccountSummaryMenuItem);  
-            qtMenu.add(QuoteRequestSACC);            
+            quoteMenu.add(QuoteRequestSACC);
+            quoteMenu.add(QuoteRequestACC);            
         }
     }
 }
