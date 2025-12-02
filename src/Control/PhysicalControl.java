@@ -27,12 +27,6 @@ public class PhysicalControl extends JPanel {
     public void SetConn(MysqlConnection conn) {
         Connection realConn = conn.getConnection();
         this.conn = realConn;
-        this.spotIndexData =  CollectIndex();
-        this.spotIndexMap  = spotIndexData.stream()
-                                        .collect(Collectors.toMap(
-                                            SpotIndex::name,
-                                            Function.identity()
-                                        ));        
     }
 
     public class QuoteItem {
@@ -63,11 +57,11 @@ public class PhysicalControl extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(10, 10, 10, 10);
-
+        String[] AssetList = CollectAssetList();
         List<QuoteItem> quoteList = new ArrayList<>();
         quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货"},"选择现货业务账户"));
         quoteList.add(new QuoteItem("策略名称", new String[]{"现货采购","现货销售"},"选择现货策略名称"));
-        quoteList.add(new QuoteItem("商品名称", new String[]{"PTA","EG"},          "选择交易商品"));
+        quoteList.add(new QuoteItem("商品名称", AssetList,                        "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"},    "选择挂钩期货合约"));
         quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"},   "选择挂钩现货指数"));
         quoteList.add(new QuoteItem("交易类别", new String[]{"采购","销售","库存","生产"},        "选择业务类别"));
@@ -108,6 +102,7 @@ public class PhysicalControl extends JPanel {
             comboMap.put(itemName, inputBox);}
 
         enableAutoQuoteIdUpdate();
+        enableAutoIndexUpdate();
         autoGenerateQuoteId();
 
         gbc.gridx  = 6; gbc.gridy = 16;
@@ -123,27 +118,26 @@ public class PhysicalControl extends JPanel {
         setVisible(true);
     }
 
-    private List<SpotIndex> CollectIndex() {
-        List<SpotIndex> list = new ArrayList<>();
-        String sql = "SELECT * FROM market_maker.spotindex_definition";
+    public String[] CollectAssetList() {
+        String sql = "SELECT distinct asset FROM market_maker.spotindex_definition";
         System.out.println(sql);
+        List<String> assets = new ArrayList<>();
         try(Statement stmt = this.conn.createStatement();
             ResultSet resultSet = stmt.executeQuery(sql)){
-                ResultSetMetaData metaData = resultSet.getMetaData();
-                int colCount = metaData.getColumnCount();
-                while (resultSet.next()){
-                    String Asset    = resultSet.getString("asset");
-                    String Name     = resultSet.getString("name");
-                    String LongName = resultSet.getString("note");
-                    SpotIndex index = new SpotIndex(Asset, Name,LongName);
-                    list.add(index);}
-
+                while (resultSet.next()) {
+                    String asset = resultSet.getString(1);  // column index 1 = "asset"
+                    if (asset != null) {
+                        assets.add(asset.trim());  // optional: trim whitespace
+                    }
+                }
+    
+                // Convert List → String[]
+                return assets.toArray(new String[0]);
         }catch(SQLException e){
             System.out.println(e.getMessage());
-        }finally {
-            }
-        return List.copyOf(list);
         }
+        return assets.toArray(new String[0]);
+    }
 
 
     private void submitForm() {
@@ -218,7 +212,55 @@ public class PhysicalControl extends JPanel {
         }
     }
 
+    private void enableAutoIndexUpdate() {
+        String[] watchKeys = {"商品名称"};
 
+        for (String key : watchKeys) {
+            JComboBox<String> combo = comboMap.get(key);
+            if (combo != null) {
+                combo.addActionListener(e -> autoUpdateIndexList());
+            }
+        }
+    }
+
+    private void autoUpdateIndexList() {
+        String assetname = getComboValue("商品名称");
+        String sql = "SELECT distinct note FROM market_maker.spotindex_definition where asset ='"+assetname+"'";
+        System.out.println(sql);
+        List<String> assets = new ArrayList<>();
+        String[] indexname;
+        try(Statement stmt = this.conn.createStatement();
+            ResultSet resultSet = stmt.executeQuery(sql)){
+                while (resultSet.next()) {
+                    String asset = resultSet.getString(1);  // column index 1 = "asset"
+                    if (asset != null) {
+                        assets.add(asset.trim());  // optional: trim whitespace
+                    }
+                }
+    
+                // Convert List → String[]
+                indexname = assets.toArray(new String[0]);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }
+        indexname = assets.toArray(new String[0]);
+        updateComboBoxItems("商品指数",indexname);
+    }
+
+    public void updateComboBoxItems(String title, String[] newItems) {
+        JComboBox<String> combo = comboMap.get(title);
+        if (combo == null) return;
+    
+        SwingUtilities.invokeLater(() -> {
+            combo.removeAllItems();
+            for (String item : newItems) {
+                combo.addItem(item);
+            }
+            if (newItems.length > 0) {
+                combo.setSelectedIndex(0);
+            }
+        });
+    }
 
     private void enableAutoQuoteIdUpdate() {
         String[] watchKeys = {
@@ -232,6 +274,7 @@ public class PhysicalControl extends JPanel {
             }
         }
     }
+
     private void autoGenerateQuoteId() {
         String c1       = getComboValue("业务账户");
         String c2       = getComboValue("策略名称");
