@@ -59,25 +59,21 @@ public class PhysicalControl extends JPanel {
         gbc.insets = new Insets(10, 10, 10, 10);
         String[] AssetList = CollectAssetList();
         List<QuoteItem> quoteList = new ArrayList<>();
-        quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货"},"选择现货业务账户"));
-        quoteList.add(new QuoteItem("策略名称", new String[]{"现货采购","现货销售"},"选择现货策略名称"));
-        quoteList.add(new QuoteItem("商品名称", AssetList,                        "选择交易商品"));
+        quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货","南胶现货"},"选择现货业务账户"));
+        quoteList.add(new QuoteItem("策略名称", new String[]{"采购","销售","库存","生产"},     "选择现货策略名称"));
+        quoteList.add(new QuoteItem("商品名称", AssetList,                         "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"},    "选择挂钩期货合约"));
         quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"},   "选择挂钩现货指数"));
-        quoteList.add(new QuoteItem("交易类别", new String[]{"采购","销售","库存","生产"},        "选择业务类别"));
+        quoteList.add(new QuoteItem("物流环节", new String[]{"采购","销售","库存","生产"},        "选择业务类别"));
         quoteList.add(new QuoteItem("计价方式", new String[]{"固定价","合约价","指数定价","基差点价"},  "确定定价方式"));
         quoteList.add(new QuoteItem("交易数量", new String[]{"1000"},              "交易数量"));
-        quoteList.add(new QuoteItem("是否入库", new String[]{"是","否"},           "现货是否已经入库"));
-        quoteList.add(new QuoteItem("观察天数", new String[]{"20","40","60"},      "期权观察天数(交易日)"));
-        quoteList.add(new QuoteItem("行权价虚实度",   new String[]{"0.015","0.005","0.01","0.015","0.02","0.025"},"行权价虚实度(绝对值)"));
-        quoteList.add(new QuoteItem("赔付倍数", new String[]{"2","1","1.5","2"},   "行权时数量倍数"));
-        quoteList.add(new QuoteItem("波动率买卖价差", new String[]{"0.05","0.08","0.10","0.15"},"波动率买卖价差(同时适用腿一/二"));
-        quoteList.add(new QuoteItem("相关性买卖价差", new String[]{"0.05","0.08","0.10","0.15"},"相关性买卖价差"));
-        quoteList.add(new QuoteItem("报价精度", new String[]{"5","10","20","50"},  "报价精度"));
-        quoteList.add(new QuoteItem("报价编号", new String[]{"acc_quote_123"},     "报价编号"));
-        int ColumnAdj =0;
+        quoteList.add(new QuoteItem("已入库",   new String[]{"是","否"},           "现货是否已经入库"));
+        quoteList.add(new QuoteItem("已定价",   new String[]{"是","否"},           "是否已定价"));
+        quoteList.add(new QuoteItem("交货频率", new String[]{"单次","多日"},        "交货次数"));
+        quoteList.add(new QuoteItem("业务编号", new String[]{"acc_quote_123"},     "业务编号"));
+        int ColumnAdj = 0;
         int RowAdj    = 0;
-        for (int i =0;i<16;i++){
+        for (int i =0;i<12;i++){
             String itemName    = quoteList.get(i).getTitle();
             String hintText    = quoteList.get(i).getHint();
             String[] inputinfo = quoteList.get(i).getParameters();
@@ -86,12 +82,12 @@ public class PhysicalControl extends JPanel {
             inputBox.putClientProperty("name",itemName);
             inputBox.setEditable(true);
             
-            if (i<8) {
+            if (i<6) {
                 ColumnAdj = 0;
                 RowAdj    = 0;
             } else {
                 ColumnAdj = 3;
-                RowAdj    = 8;
+                RowAdj    = 6;
             };
             gbc.gridx = 0+ColumnAdj; gbc.gridy = i-RowAdj; mainPanel.add(new JLabel(itemName+":"), gbc);
             gbc.gridx = 1+ColumnAdj; mainPanel.add(inputBox, gbc);
@@ -105,7 +101,7 @@ public class PhysicalControl extends JPanel {
         enableAutoIndexUpdate();
         autoGenerateQuoteId();
 
-        gbc.gridx  = 6; gbc.gridy = 16;
+        gbc.gridx     = 4; gbc.gridy = 12;
         gbc.gridwidth = 2;
         gbc.anchor = GridBagConstraints.CENTER;
         submitButton = new JButton("Submit");
@@ -264,7 +260,7 @@ public class PhysicalControl extends JPanel {
 
     private void enableAutoQuoteIdUpdate() {
         String[] watchKeys = {
-            "业务账户", "策略名称", "商品名称", "挂钩期货", "交易类别"
+            "业务账户", "策略名称", "商品名称", "挂钩期货", "物流环节"
         };
 
         for (String key : watchKeys) {
@@ -280,12 +276,12 @@ public class PhysicalControl extends JPanel {
         String c2       = getComboValue("策略名称");
         String dealtype = getComboValue("商品名称");
         String moneyness= getComboValue("挂钩期货");
-        String lev      = getComboValue("交易类别");
+        String lev      = getComboValue("物流环节");
 
         String quoteId = String.format("PHY_%s_%s_%s_%s_%s",
                  c1, c2, dealtype, moneyness, lev);
 
-        JComboBox<String> quoteBox = comboMap.get("报价编号");
+        JComboBox<String> quoteBox = comboMap.get("业务编号");
         quoteBox.setSelectedItem(quoteId);
 
         if (quoteBox.isEditable()) {
