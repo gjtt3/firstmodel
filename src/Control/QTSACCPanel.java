@@ -65,8 +65,8 @@ public class QTSACCPanel extends JPanel {
     }
 
     public void InitUI(){
-        gbaglayout=new GridBagLayout();    //创建GridBagLayout布局管理器
-        constraints=new GridBagConstraints();
+        gbaglayout = new GridBagLayout();    //创建GridBagLayout布局管理器
+        constraints= new GridBagConstraints();
         setLayout(gbaglayout);    //使用GridBagLayout布局管理器
         constraints.fill=GridBagConstraints.BOTH;    //组件填充显示区域
         constraints.weightx=0.0;    //恢复默认值

@@ -122,8 +122,8 @@ public class AccountSummaryPanel extends JPanel {
 
         tableAccountSummary = new JTable(tableModelAccountSummary);
         tableProduct = new JTable(tableModelProduct);
-        tableDetail = new JTable(tableModelDetail);
-        tableSum = new JTable(tableModelSum);
+        tableDetail  = new JTable(tableModelDetail);
+        tableSum     = new JTable(tableModelSum);
 
         JScrollPane scrollPanel0 = new JScrollPane(tableAccountSummary);
         JScrollPane scrollPanel01 = new JScrollPane(tableProduct);
