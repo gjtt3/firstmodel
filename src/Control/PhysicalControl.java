@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.ResourceBundle.Control;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.spi.CalendarDataProvider;
 import java.util.stream.Collectors;
@@ -723,7 +724,7 @@ public class PhysicalControl extends JPanel {
 
     public Set<LocalDate> spanBusinessDays(LocalDate start, LocalDate enddate) {
         LocalDate date = start;
-        Set<LocalDate> datevec     = new HashSet<>();
+        Set<LocalDate> datevec     = new TreeSet<>();
         Set<LocalDate> allHolidays = new HashSet<>(HOLIDAYS);
         int added = 0;
         datevec.add(date);
