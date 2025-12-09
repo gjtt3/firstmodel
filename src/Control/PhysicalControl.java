@@ -269,7 +269,7 @@ public class PhysicalControl extends JPanel {
         gbc.gridwidth = 6;
         gbc.anchor    = GridBagConstraints.CENTER;
         gbc.insets    = new Insets(30, 0, 10, 0);
-        submitButton  = new JButton("提交业务");
+        submitButton  = new JButton("交易记录提交");
         submitButton.setFont(new Font("Microsoft YaHei", Font.BOLD, 18));
         submitButton.addActionListener(e -> submitForm());
         panel.add(submitButton, gbc);   
