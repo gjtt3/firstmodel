@@ -11,6 +11,7 @@ import java.util.Vector;
 import utility.MysqlConnection;
 import java.awt.*;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -271,7 +272,7 @@ public class PhysicalControl extends JPanel {
         gbc.insets    = new Insets(30, 0, 10, 0);
         submitButton  = new JButton("交易记录提交");
         submitButton.setFont(new Font("Microsoft YaHei", Font.BOLD, 18));
-        submitButton.addActionListener(e -> submitForm());
+        submitButton.addActionListener(e -> submitTrade());
         panel.add(submitButton, gbc);   
 
         autoUpdateIndexList();
@@ -281,9 +282,15 @@ public class PhysicalControl extends JPanel {
         enableAutoIndexUpdate();
         enableAutoTermUpdate();
         enabledisablecells();
+        enablePricingUpdate();
+        enablePricingUpdate();
+        enableAutoCalendarUpdate();  
     }
 
-
+    private void submitTrade(){
+        submitForm();
+        submitCalendar();
+    }
     private void submitForm() {
         record Field(String key, String unit) {}
         
@@ -516,12 +523,10 @@ public class PhysicalControl extends JPanel {
             editor.addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyReleased(KeyEvent e) {
-                    // 任意键抬起就触发（最灵敏）
                     setCalendar();
                 }
             });
 
-            // 再加一个保险：按 Enter 也一定触发（用户习惯）
             editor.addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyPressed(KeyEvent e) {
@@ -532,6 +537,38 @@ public class PhysicalControl extends JPanel {
             });            
         }
     }
+
+    private void enablePricingUpdate() {
+        String p2 = getComboValue("已定价");
+        String[] watchKeys = {"计价方式", "挂钩期货", "商品指数"};
+        if (p2=="是"){
+            watchKeys[0] = "固定价格";
+            watchKeys[1] = "计价方式";
+        };
+  
+        for (String key : watchKeys) {
+            JComboBox<String> combo = comboMap1.get(key);
+            if (combo == null) continue; 
+            JTextField editor = (JTextField) combo.getEditor().getEditorComponent();
+            editor.addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyReleased(KeyEvent e) {
+                    setCalendar();
+                }
+            });
+
+            editor.addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                        setCalendar();
+                    }
+                }
+            });       
+        }
+    }
+
+
 
     private void autoGenerateContract() {
         //String p1 = getComboValue("计价方式");
@@ -567,7 +604,7 @@ public class PhysicalControl extends JPanel {
             quoteList.add(new QuoteItem("固定价格", new String[]{"0.00"}, "输入固定价格"));
             quoteList.add(new QuoteItem("计价方式", new String[]{"固定价"}, "确定定价方式"));}
         else{
-            quoteList.add(new QuoteItem("计价方式", new String[]{"合约价","指数定价","基差点价"}, "确定定价方式"));
+            quoteList.add(new QuoteItem("计价方式", new String[]{"合约价","指数定价","基差点价","累沽","累购"}, "确定定价方式"));
             quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
             quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));}
         
@@ -602,7 +639,7 @@ public class PhysicalControl extends JPanel {
             panel.add(hint, gbc);
             comboMap1.put(itemName, inputBox);
         }
-        comboMap1.get("计价方式").setEnabled(false);
+        //comboMap1.get("计价方式").setEnabled(false);
         panel.revalidate();   // Re-calculate layout with new components
         panel.repaint();      // Redraw the panel
     }
@@ -670,20 +707,22 @@ public class PhysicalControl extends JPanel {
     }   
 
     private void setCalendar(){
-        Vector<String> columnNames = new Vector<>();
-        columnNames.add("日期");
-        columnNames.add("数量");
-        columnNames.add("价格模式");
-        columnNames.add("价格");
+        String p2 = getComboValue1("计价方式");
         String p4 = getComboValue("交货频率");
-        
+        String[] columnNames;
+        //if (p2=="累沽" || p2=="累购"){
+        columnNames = new String[]{"日期", "收盘价","行权价","数量", "行权模式", "操作"};
+        //}
+        //else{
+        //    columnNames = new String[]{"日期", "收盘价","行权价","数量", "行权模式", "操作"};  
+        //}
         Vector<Vector<Object>> data = new Vector<>();
         LocalDate start;
         LocalDate enddate;
         LocalDate today = LocalDate.now();
 
         start   = today;
-        LocalDate DealStart  = getComboValue2("交货起始");
+        LocalDate DealStart     = getComboValue2("交货起始");
         if (p4=="单次"){enddate = getComboValue2("交货起始");}
         else {enddate = getComboValue2("交货结束");}
 
@@ -692,7 +731,7 @@ public class PhysicalControl extends JPanel {
         DateTimeFormatter formatter  = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         double basePrice = 100.0;
         CalendarModel.setRowCount(0);
-        CalendarModel.setColumnIdentifiers(new String[]{"日期", "数量", "价格模式", "价格"});        
+        CalendarModel.setColumnIdentifiers(columnNames);        
         String p1 = getComboValue1("计价方式");
         Double DQuantity  = Double.parseDouble(getComboValue("交易数量"));
         for (int i = 0; i < datevec.size(); i++) {
@@ -707,14 +746,48 @@ public class PhysicalControl extends JPanel {
                 quanttmp = 0.0;
             }
             row.add(date.format(formatter));     // or just date if you don't mind default toString()
+            row.add(String.format("%.2f", 0.0));
+            row.add(String.format("%.2f", 0.0));
             row.add(String.format("%.2f", quanttmp)); // Quantity
             row.add(p1);           
-            row.add(String.format("%.2f", basePrice)); // Price
+            row.add("交割"); // Price
 
             CalendarModel.addRow(row);
         }
 
     }
+
+    private void submitCalendar() {
+        String query = "INSERT INTO fsp_uat2.physicalschedule " +
+                 " (`trade_id`,`date`,`market_index`,`strike`,`exc_volume`,`settlement`,`action`)" +
+                 " VALUES (?,?,?,?,?,?,?)";
+
+        String tradeId = getComboValue("业务编号");         
+        try (PreparedStatement pstmt = conn.prepareStatement(query)) {
+            for (int row = 0; row < CalendarModel.getRowCount(); row++) {
+                pstmt.setString(1, tradeId);
+                for (int col = 0; col < CalendarModel.getColumnCount(); col++) {
+                    Object value = CalendarModel.getValueAt(row, col);
+                    if (value instanceof String) {
+                        pstmt.setString(col+2, (String) value);
+                    } else if (value instanceof Double || value instanceof Float) {
+                        pstmt.setDouble(col+2, ((Number) value).doubleValue());
+                    } else if (value instanceof java.util.Date || value instanceof java.sql.Date) {
+                        pstmt.setDate(col+2, new java.sql.Date(((java.util.Date) value).getTime()));
+                    }                
+                }
+                pstmt.addBatch();
+                pstmt.executeBatch();
+            }
+            int[] results = pstmt.executeBatch();
+            System.out.println("成功插入 " + results.length + " 行");
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+
 
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "錯誤", JOptionPane.ERROR_MESSAGE);
