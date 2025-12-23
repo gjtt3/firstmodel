@@ -337,11 +337,9 @@ public class PhysicalControl extends JPanel {
         }
         display.append(String.format("%s: %s\n", "互换类别", SwapType));
 
-        // 必填檢查
         if (values[0].isBlank() || values[1].isBlank()) {
             showError("请填写交易主体编码！");
-            return;
-        }
+            return;}
 
         String sql = """
             INSERT INTO fsp_uat2.trade_physicalswap
