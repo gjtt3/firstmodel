@@ -261,44 +261,46 @@ public class ClientProxyPanel extends JPanel {
                 "when action_type ='withdrawl' and account ='"+AccountName+"' then -abs(quantity) "+
                 "when action_type ='deposit'   and tradingaccount ='"+AccountName+"' then -abs(quantity) "+
                 "when action_type ='withdrawl' and tradingaccount ='"+AccountName+"' then  abs(quantity) "+
-                "end) as total  from "+ this.dbSchema_Oracle +".cashflow_management where action_type<>'Settlement'" ;
+                "end) as total  from "+ this.dbSchema_Oracle +".cashflow_management where action_type<>'Settlement' and action_time<'2026-01-01' ";;
 
         //2.场外期权结算收益        
         String query1   = "select sum(settle) from "+ this.dbSchema +".pnltable where strategy in "+
                 "('ACC-TA','ACC-MA','ACC-L','ACC-EG','ACC-PP','ACC','SACC') and account = '"+AccountName+"' and "+
-                " trade_date>'2024-12-01' ";
+                " trade_date>'2024-12-01' and trade_date<'2026-01-01'";
 
         //3.场外期权到期收益        
-        String query2_0 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_accumulator where account = '"+AccountName+"'";
-        String query2_1 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_spreadaccumulator where account = '"+AccountName+"'";
-        
+        String query2_0 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_accumulator where account = '"+AccountName+"'" +
+                 " and trade_date<'2026-01-01'";
+        String query2_1 = "SELECT sum(action_value) FROM "+ this.dbSchema +".trade_spreadaccumulator where account = '"+AccountName+"'"+ 
+                 " and trade_date<'2026-01-01'";
+
         //4.场外代持收益
         String query3   = "select sum(B.total_pnl) from "+
                 "(select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position "+
                 "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and account = '"+AccountName+"' and "+
                 "date>'2024-12-01' group by instrument) as A join "+
                 "(select * from "+ this.dbSchema +".pnltable where strategy = 'ClientProxy' and account = '"+AccountName+"' and "+
-                "trade_date>'2024-12-01') as B "+
+                "trade_date>'2024-12-01'  and trade_date<'2026-01-01') as B "+
                 "on A.instrument = B.contract ";           
 
         //5.场外期权估值
         String query4   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                "FROM "+ this.dbSchema +".pnltable) SELECT sum(pv),sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
+                "FROM "+ this.dbSchema +".pnltable where trade_date<'2026-01-01') SELECT sum(pv),sum(capital) FROM ranked_trades where dealtype in ('SACC','ACC') and rn = 1 "+
                 "and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
 
         //6.场外代持资金占用        
         String query5   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where strategy ='ClientProxy' and rn = 1 "+
+                "FROM "+ this.dbSchema +".pnltable where trade_date<'2026-01-01') SELECT sum(capital) FROM ranked_trades where strategy ='ClientProxy' and rn = 1 "+
                 "and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
 
         //7.场内期货期权收益        
         String query6   = "select sum(total_pnl) from "+ this.dbSchema +".pnltable where  "+
                 " dealtype in ('Future','Vanilla') and strategy <>'ClientProxy' and account = '"+AccountName+"' and "+
-                " trade_date>'2024-12-01' ";
+                " trade_date>'2024-12-01' and trade_date<'2026-01-01'";
 
         //8.场内期货期权保证金占用        
         String query7   =  "WITH ranked_trades AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY trade_id ORDER BY trade_date DESC) AS rn "+
-                "FROM "+ this.dbSchema +".pnltable) SELECT sum(capital) FROM ranked_trades where strategy <>'ClientProxy' and rn = 1 "+
+                "FROM "+ this.dbSchema +".pnltable where trade_date<'2026-01-01') SELECT sum(capital) FROM ranked_trades where strategy <>'ClientProxy' and rn = 1 "+
                 "and dealtype in ('Future','Vanilla') and account = '"+AccountName+"' and trade_date=(select max(trade_date) from ranked_trades)";
 
 
