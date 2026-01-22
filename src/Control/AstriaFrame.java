@@ -31,6 +31,7 @@ public class AstriaFrame extends JFrame {
     private QTSACCPanel qtsaccPanel;
     private ClientProxyPanel clientproxyPanel;    
     private AccountSummaryPanel accountsummaryPanel;
+    private TradingAccountPanel tradingAccountPanel;
     private MysqlConnection conn;
     private String user_role;
 
@@ -118,6 +119,15 @@ public class AstriaFrame extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + ReportMenuItem.getText());
                 cardLayout.show(mainPanel, "P5");
+            }
+        });
+
+        JMenuItem tradingAccountItem = new JMenuItem("期货账户信息表");
+        tradingAccountItem.setActionCommand("TradingAccount");
+        tradingAccountItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + tradingAccountItem.getText());
+                cardLayout.show(mainPanel, "P20");
             }
         });
 
@@ -315,6 +325,11 @@ public class AstriaFrame extends JFrame {
             reportPanel.SetConn(conn);
             reportPanel.InitData();
 
+            tradingAccountPanel = new TradingAccountPanel(this, this.user_role);
+            tradingAccountPanel.InitUI();
+            tradingAccountPanel.SetConn(conn);
+            tradingAccountPanel.InitData();
+
             marketanalysis= new AnalysisPanel(this, this.user_role);
             marketanalysis.InitUI();
             marketanalysis.SetConn(conn);
@@ -406,7 +421,8 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(accountsummaryPanel,"P16");            
             mainPanel.add(quoteRequest,"P17");
             mainPanel.add(quoteRequest_acc,"P18");
-            mainPanel.add(physicalcontrol,"P19");            
+            mainPanel.add(physicalcontrol,"P19");
+            mainPanel.add(tradingAccountPanel,"P20");
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -421,6 +437,7 @@ public class AstriaFrame extends JFrame {
             profitMenu.add(TotalReportMenuItem);
             profitMenu.add(LiveReportMenuItem);
             profitMenu.add(ReportMenuItem);
+            profitMenu.add(tradingAccountItem);
 
             analysisMenu.add(ProductAnalysisMenuItem);
             analysisMenu.add(StrateyAnalysisMenuItem);

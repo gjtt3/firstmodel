@@ -92,13 +92,11 @@ public class ConfigManager {
         userParamList_ALL.add("清特");
         userParamList_ALL.add("清特期权");
 
-
         bookingUserParamList_ALL= new ArrayList<>();
         bookingUserParamList_ALL.add("绿盟");
         bookingUserParamList_ALL.add("雨哲");
         bookingUserParamList_ALL.add("清特");
         bookingUserParamList_ALL.add("清特期权");        
-
 
         userParamList_LM =  new ArrayList<>();
         userParamList_LM.add("绿盟");
