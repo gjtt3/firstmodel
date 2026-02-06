@@ -518,7 +518,7 @@ public class LivePnlPanel extends JPanel {
                     "sum(raw_data.flag * raw_data.quantity) as position from \n" +
                     "(select account,tradingaccount,underlying,contract_type,strike,\n" +
                     "if(direction = 'buy',1,-1) as flag,direction,quantity from "+dbSchema+".trade_option\n" +
-                    "where expiry >= curdate() and account = '"+account+"')  as raw_data\n" +
+                    "where expiry >= curdate())  as raw_data\n" +
                     "group  by raw_data.account,raw_data.tradingaccount,raw_data.underlying,raw_data.contract_type,raw_data.strike)\n" +
                     "as current_data\n" +
                     "where current_data.position <> 0";
