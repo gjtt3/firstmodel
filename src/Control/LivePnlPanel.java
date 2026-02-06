@@ -48,6 +48,12 @@ public class LivePnlPanel extends JPanel {
     private JTable tableSum;
     private DefaultTableModel tableModelSum;
 
+    private JTable tableDefault;
+    private DefaultTableModel tableModelDefault;
+
+    private JTable tableOption;
+    private DefaultTableModel tableModelOption;
+
     private MysqlConnection conn;
     private List<String> listAccounts;
 
@@ -101,6 +107,7 @@ public class LivePnlPanel extends JPanel {
                 LoadCombineDaliyPNLData();
                 LoadProductDaliyPNLData();
                 LoadPSumPNLData();
+                LoadOptionData();
                 loadButton.setText("刷新损益");
                 loadButton.setEnabled(true);
             }
@@ -112,16 +119,22 @@ public class LivePnlPanel extends JPanel {
         tableModelProduct = new DefaultTableModel();
         tableModelDetail = new DefaultTableModel();
         tableModelSum = new DefaultTableModel();
+        tableModelDefault = new DefaultTableModel();
+        tableModelOption = new DefaultTableModel();
 
         tableCombine = new CombineTable(tableModelCombine);
         tableProduct = new JTable(tableModelProduct);
         tableDetail = new JTable(tableModelDetail);
         tableSum = new JTable(tableModelSum);
+        tableDefault = new JTable(tableModelDefault);
+        tableOption = new JTable(tableModelOption);
 
         JScrollPane scrollPanel0 = new JScrollPane(tableCombine);
         JScrollPane scrollPanel01 = new JScrollPane(tableProduct);
         JScrollPane scrollPanel1 = new JScrollPane(tableDetail);
         JScrollPane scrollPanel11 = new JScrollPane(tableSum);
+        JScrollPane scrollPanel2 = new JScrollPane(tableDefault);
+        JScrollPane scrollPanel21 = new JScrollPane(tableOption);
 
         constraints.weightx=0.7;    // 指定组件的分配区域
         constraints.weighty=1;
@@ -136,6 +149,12 @@ public class LivePnlPanel extends JPanel {
         constraints.gridwidth=GridBagConstraints.REMAINDER;
         MakePanel(scrollPanel11,this,gbaglayout,constraints);
         constraints.gridwidth=1;
+
+        constraints.gridwidth=1;
+        MakePanel(scrollPanel2,this,gbaglayout,constraints);
+        constraints.gridwidth=GridBagConstraints.REMAINDER;
+        MakePanel(scrollPanel21,this,gbaglayout,constraints);
+        constraints.gridwidth=1;
         //右键菜单
         tableCombine.setComponentPopupMenu(createRightClickMenu());
 
@@ -148,6 +167,7 @@ public class LivePnlPanel extends JPanel {
         LoadCombineDaliyPNLData();
         LoadProductDaliyPNLData();
         LoadPSumPNLData();
+        LoadOptionData();
         loadButton.setText("刷新损益");
         loadButton.setEnabled(true);
     }
@@ -168,6 +188,7 @@ public class LivePnlPanel extends JPanel {
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
                         LoadPSumPNLData();
+                        LoadOptionData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -197,6 +218,7 @@ public class LivePnlPanel extends JPanel {
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
                         LoadPSumPNLData();
+                        LoadOptionData();
                         break;
                     case ItemEvent.DESELECTED:
                         //System.out.println("取消选中"+event.getItem());
@@ -477,6 +499,79 @@ public class LivePnlPanel extends JPanel {
                 tableModelSum.addRow(row);
             }
             TableFormat(tableSum, columnCount,true);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }finally {
+            this.conn.ReleaseStatement();
+        }
+    }
+
+    private void LoadOptionData(){
+        tableModelOption.setRowCount(0);
+        String account = accountCmb.getSelectedItem().toString();
+        String[] stringArray = {"账户","交易账户","合约","持仓"};
+        String query = "";
+        if(!account.equalsIgnoreCase("ALL")){
+            query = "select current_data.* from\n" +
+                    "(select raw_data.account,raw_data.tradingaccount,\n" +
+                    "concat(raw_data.underlying,raw_data.contract_type,raw_data.strike) as contract,\n" +
+                    "sum(raw_data.flag * raw_data.quantity) as position from \n" +
+                    "(select account,tradingaccount,underlying,contract_type,strike,\n" +
+                    "if(direction = 'buy',1,-1) as flag,direction,quantity from "+dbSchema+".trade_option\n" +
+                    "where expiry >= curdate() and account = '"+account+"')  as raw_data\n" +
+                    "group  by raw_data.account,raw_data.tradingaccount,raw_data.underlying,raw_data.contract_type,raw_data.strike)\n" +
+                    "as current_data\n" +
+                    "where current_data.position <> 0";
+        }else{
+            query = "select current_data.* from\n" +
+                    "(select raw_data.account,raw_data.tradingaccount,\n" +
+                    "concat(raw_data.underlying,raw_data.contract_type,raw_data.strike) as contract,\n" +
+                    "sum(raw_data.flag * raw_data.quantity) as position from \n" +
+                    "(select account,tradingaccount,underlying,contract_type,strike,\n" +
+                    "if(direction = 'buy',1,-1) as flag,direction,quantity from "+dbSchema+".trade_option\n" +
+                    "where expiry >= curdate())  as raw_data\n" +
+                    "group  by raw_data.account,raw_data.tradingaccount,raw_data.underlying,raw_data.contract_type,raw_data.strike)\n" +
+                    "as current_data\n" +
+                    "where current_data.position <> 0";
+        }
+
+        System.out.println(query);
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null)
+            return;
+        try{
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            String[] columnNames = new String[columnCount];
+            String[] columnTypes = new String[columnCount];
+
+            for (int i = 1; i <= columnCount; i++) {
+                columnNames[i-1] = metaData.getColumnName(i);
+                columnTypes[i-1] = metaData.getColumnTypeName(i);
+            }
+
+            tableModelOption.setColumnIdentifiers(stringArray);
+            while (resultSet.next()) {
+                Object[] row = new Object[columnCount];
+                for (int i = 1; i <= columnCount; i++) {
+                    if (resultSet.getObject(i) == null )
+                        continue;
+                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
+                        row[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    }
+                    else if ((columnTypes[i-1]=="DATETIME" )){
+                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                        String formattedDate = dateFormat.format(tmpDate);
+                        row[i - 1] = formattedDate;
+                    }
+                    else{
+                        row[i - 1] = resultSet.getObject(i).toString();
+                    }
+                }
+                tableModelOption.addRow(row);
+            }
+            TableFormat(tableOption, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
