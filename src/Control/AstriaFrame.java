@@ -13,6 +13,7 @@ public class AstriaFrame extends JFrame {
     private PnlPanel pnlPanel;
     private SenarioPanel senarioPanel;
     private DaliyPnlPanel daliyPnlPanel;
+    private DaliyPnlPanel2 daliyPnlPanel2;
     private LivePnlPanel livePnlPanel;
     private OptionAnalysisPanel optionAnalysisPanel;
     private ReportPanel reportPanel;    
@@ -31,7 +32,6 @@ public class AstriaFrame extends JFrame {
     private QTSACCPanel qtsaccPanel;
     private ClientProxyPanel clientproxyPanel;    
     private AccountSummaryPanel accountsummaryPanel;
-    private TradingAccountPanel tradingAccountPanel;
     private MysqlConnection conn;
     private String user_role;
 
@@ -104,6 +104,16 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+
+        JMenuItem TotalReportMenuItem2 = new JMenuItem("损益综合汇报表");
+        TotalReportMenuItem2.setActionCommand("TotalReport");
+        TotalReportMenuItem2.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + TotalReportMenuItem2.getText());
+                cardLayout.show(mainPanel, "P3_2");
+            }
+        });
+
         JMenuItem LiveReportMenuItem = new JMenuItem("实时头寸损益");
         LiveReportMenuItem.setActionCommand("LiveReport");
         LiveReportMenuItem.addActionListener(new ActionListener() {
@@ -119,15 +129,6 @@ public class AstriaFrame extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 setTitle(version + "    " + ReportMenuItem.getText());
                 cardLayout.show(mainPanel, "P5");
-            }
-        });
-
-        JMenuItem tradingAccountItem = new JMenuItem("期货账户信息表");
-        tradingAccountItem.setActionCommand("TradingAccount");
-        tradingAccountItem.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                setTitle(version + "    " + tradingAccountItem.getText());
-                cardLayout.show(mainPanel, "P20");
             }
         });
 
@@ -314,6 +315,12 @@ public class AstriaFrame extends JFrame {
             daliyPnlPanel.SetConn(conn);
             daliyPnlPanel.InitData();
 
+            daliyPnlPanel2= new DaliyPnlPanel2(this, this.user_role);
+            daliyPnlPanel2.InitUI();
+            daliyPnlPanel2.SetConn(conn);
+            daliyPnlPanel2.InitData();
+
+
             livePnlPanel= new LivePnlPanel(this, this.user_role);
             livePnlPanel.InitUI();
             livePnlPanel.SetConn(conn);
@@ -324,11 +331,6 @@ public class AstriaFrame extends JFrame {
             reportPanel.InitUI();
             reportPanel.SetConn(conn);
             reportPanel.InitData();
-
-            tradingAccountPanel = new TradingAccountPanel(this, this.user_role);
-            tradingAccountPanel.InitUI();
-            tradingAccountPanel.SetConn(conn);
-            tradingAccountPanel.InitData();
 
             marketanalysis= new AnalysisPanel(this, this.user_role);
             marketanalysis.InitUI();
@@ -406,6 +408,7 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(pnlPanel,"P1");
             mainPanel.add(senarioPanel,"P2");
             mainPanel.add(daliyPnlPanel,"P3");
+            mainPanel.add(daliyPnlPanel2,"P3_2");
             mainPanel.add(livePnlPanel,"P4");
             mainPanel.add(reportPanel,"P5");
             mainPanel.add(marketanalysis,"P6");
@@ -421,8 +424,7 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(accountsummaryPanel,"P16");            
             mainPanel.add(quoteRequest,"P17");
             mainPanel.add(quoteRequest_acc,"P18");
-            mainPanel.add(physicalcontrol,"P19");
-            mainPanel.add(tradingAccountPanel,"P20");
+            mainPanel.add(physicalcontrol,"P19");            
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -435,9 +437,9 @@ public class AstriaFrame extends JFrame {
             profitMenu.add(PosReportMenuItem);
             profitMenu.add(PosAnalysisMenuItem);
             profitMenu.add(TotalReportMenuItem);
+            profitMenu.add(TotalReportMenuItem2);
             profitMenu.add(LiveReportMenuItem);
             profitMenu.add(ReportMenuItem);
-            profitMenu.add(tradingAccountItem);
 
             analysisMenu.add(ProductAnalysisMenuItem);
             analysisMenu.add(StrateyAnalysisMenuItem);
