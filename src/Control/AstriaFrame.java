@@ -105,7 +105,7 @@ public class AstriaFrame extends JFrame {
         });
 
 
-        JMenuItem TotalReportMenuItem2 = new JMenuItem("损益综合汇报表");
+        JMenuItem TotalReportMenuItem2 = new JMenuItem("损益综合汇报表(New)");
         TotalReportMenuItem2.setActionCommand("TotalReport");
         TotalReportMenuItem2.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
