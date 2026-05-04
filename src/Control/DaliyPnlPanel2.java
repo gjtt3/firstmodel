@@ -565,6 +565,7 @@ public class DaliyPnlPanel2 extends JPanel {
                 int column = tableCombine.getSelectedColumn();
                 if (row < 0 || column < 0 || row >= tableCombine.getRowCount() || column >= tableCombine.getColumnCount() )
                     return;
+                String account  = (String) tableCombine.getValueAt(row, 0);
                 String strategy = (String) tableCombine.getValueAt(row, 1);
                 System.out.println(strategy);
 

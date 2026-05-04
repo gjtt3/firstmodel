@@ -124,6 +124,60 @@ public class TimeSeriesDataLoader {
         TimeSeriesPlotter.plotTimeSeries(timestamps, values, Strategy, ShowItem);
     }
 
+    public void plotStrategyPNL2(String Account, String Strategy, String ShowItem, MysqlConnection conn) {
+        List<Timestamp> timestamps = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        // Query to select time series data
+        //String query = "SELECT trade_date as date,sum(cumpnl) as pnl FROM fsp_uat2.report1 where strategy = '"
+        //     + Strategy + "' and trade_date>'2025-01-01' and account ='75300296' group by trade_date";
+
+        String query = "WITH all_dates AS ("
+                +" SELECT DISTINCT trade_date AS report_date"
+                +" FROM fsp_nj.pnltable2)"
+            +" SELECT"
+                +" d.report_date,"
+                +" pos.account,"
+                +" pos.strategy,"
+                +" SUM(COALESCE("
+                    +" (SELECT cumpnl"
+                    +"  FROM fsp_uat6.pnltable2 p"
+                    +"  WHERE p.account = pos.account"
+                    +"    AND p.strategy = pos.strategy"
+                    +"    AND p.trade_date <= d.report_date"
+                    +"    AND p.reportstatus = 'expired'"
+                    +"  ORDER BY p.trade_date DESC"
+                    +"  LIMIT 1),"
+                    +" 0"
+                +" )) AS cumpnl"
+            +" FROM all_dates d"
+            +" CROSS JOIN (SELECT DISTINCT account,strategy FROM fsp_uat6.pnltable2) pos"
+            +" GROUP BY d.report_date, pos.account,pos.strategy"
+            +" ORDER BY d.report_date, pos.account,pos.strategy";
+
+
+        System.out.println(query);
+        ResultSet resultSet = conn.Query(query);
+        if (resultSet == null)
+            return;
+        try {
+            while (resultSet.next()) {
+                // Extract timestamp and value from the result set
+                Timestamp timestamp = resultSet.getTimestamp("date");
+                double value = resultSet.getDouble(ShowItem);
+                // Store the data in lists
+                timestamps.add(timestamp);
+                values.add(value);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }finally {
+            conn.ReleaseStatement();
+        }
+        // Now you have the data, you can proceed to plot it
+        TimeSeriesPlotter.plotTimeSeries(timestamps, values, Strategy, ShowItem);
+    }
+
+
     public void plotmarkcap(String Schema, String Asset, String ShowItem, MysqlConnection conn) {
         List<Timestamp> timestamps = new ArrayList<>();
         List<Double> values = new ArrayList<>();
