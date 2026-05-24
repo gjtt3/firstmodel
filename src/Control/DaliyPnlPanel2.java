@@ -259,17 +259,15 @@ public class DaliyPnlPanel2 extends JPanel {
         String date = dateField.getText().toString();
         String account = accountCmb.getSelectedItem().toString();
         System.out.println(date);
-        String[] stringArray = {"账户", "策略",  "当日损益",  "累积损益"};
-        String query = "";
-        if(!account.equalsIgnoreCase("ALL")){
-            query = "select account,strategy,sum(total_pnl),sum(cumpnl) from "+ dbSchema + ".pnltable2 "+
-                    " where left(trade_date,10) = '"+ date+ "'"+ // and status ='live' "+
-                    " and account = '"+ account +"' group by account, strategy";
-        }else{
-            query = "select account,strategy,sum(total_pnl),sum(cumpnl) from "+ dbSchema + ".pnltable2 "+
-                    " where left(trade_date,10) = '"+ date+ "'"+ //and status ='live' "+
-                    " group by account, strategy";
-        }
+        String[] stringArray = {"账户", "策略",  "当日损益",  "累积损益",  "实现损益"};
+        String query =  " select A.account,A.strategy,A.currpnl,A.cumpnl as activecumpnl,B.cumpnl as expiredcumpnl from "+
+                "(select account,strategy,sum(total_pnl) as currpnl,sum(cumpnl) as cumpnl "+
+                " from "+dbSchema+".pnltable2 where left(trade_date,10) = '"+ date+ "' group by account, strategy) A "+
+                "left join (select account,strategy,sum(total_pnl) ,sum(cumpnl) as cumpnl "+
+                " from "+dbSchema+".pnltable2  "+
+                " where left(trade_date,10) < '"+ date+ "'  and left(trade_date,10) > '2025-12-30' "+
+                " and reportstatus = 'expired' group by account, strategy) as B "+
+                "on A.account = B.account and A.strategy =B.strategy";
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
@@ -572,11 +570,10 @@ public class DaliyPnlPanel2 extends JPanel {
                 SwingUtilities.invokeLater(() -> {
                     TimeSeriesDataLoader TDL = new TimeSeriesDataLoader();
                     //TDL.plotProductScore(product,"score",conn); 
-                    TDL.plotStrategyPNL(strategy,"pnl",conn); 
+                    TDL.plotStrategyPNL2(strategy,"cumulative",dbSchema,conn); 
                 });
             }
         });
-
 
         rightClickMenu.add(DetailItem);
         rightClickMenu.add(ExportItem);
