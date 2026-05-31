@@ -29,6 +29,12 @@ public class ConfigManager {
     public List<String> bookingUserParamList_CHJ;
     public List<String> userParamList_NJ;
     public List<String> bookingUserParamList_NJ;
+    public List<String> userParamList_SH01;
+    public List<String> bookingUserParamList_SH01;
+    public List<String> userParamList_WUS01;
+    public List<String> bookingUserParamList_WUS01;
+    public List<String> userParamList_WUS02;
+    public List<String> bookingUserParamList_WUS02;
 
 
     public List<String> userParamList_QTOption;
@@ -60,6 +66,9 @@ public class ConfigManager {
         dbUserMap.put("诚汇金", "fsp_uat6");
         dbUserMap.put("南胶", "fsp_nj");
         dbUserMap.put("清特期权", "fsp_uat7");
+        dbUserMap.put("山海一号", "fsp_sh01");
+        dbUserMap.put("骛实一号", "fsp_wus01");
+        dbUserMap.put("骛实二号", "fsp_wus02");
         
         bookingUserMap= new HashMap<>();
         bookingUserMap.put("绿盟", "fsp_uat");
@@ -68,7 +77,9 @@ public class ConfigManager {
         bookingUserMap.put("诚汇金", "fsp_uat6");
         bookingUserMap.put("南胶", "fsp_nj");
         bookingUserMap.put("清特期权", "fsp_uat7");        
-
+        bookingUserMap.put("山海一号", "fsp_sh01");
+        bookingUserMap.put("骛实一号", "fsp_wus01");
+        bookingUserMap.put("骛实二号", "fsp_wus02");
 
         bookingDirectionMap= new HashMap<>();
         bookingDirectionMap.put("买", "buy");
@@ -80,7 +91,10 @@ public class ConfigManager {
         userValueMap.put("清特", "QT");
         userValueMap.put("诚汇金", "CHJ");
         userValueMap.put("南胶", "NJ");        
-        userValueMap.put("清特期权", "QT_Option");        
+        userValueMap.put("清特期权", "QT_Option");
+        userValueMap.put("山海一号", "SH01");
+        userValueMap.put("骛实一号", "WUS01");
+        userValueMap.put("骛实二号", "WUS02");                
 
         roleValueMap= new HashMap<>();
         roleValueMap.put("LM","Prop");
@@ -104,6 +118,9 @@ public class ConfigManager {
         userParamList_ALL.add("诚汇金");
         userParamList_ALL.add("南胶");
         userParamList_ALL.add("清特期权");
+        userParamList_ALL.add("山海一号");
+        userParamList_ALL.add("骛实一号");
+        userParamList_ALL.add("骛实二号");
 
         bookingUserParamList_ALL= new ArrayList<>();
         bookingUserParamList_ALL.add("绿盟");
@@ -112,6 +129,10 @@ public class ConfigManager {
         bookingUserParamList_ALL.add("诚汇金");
         bookingUserParamList_ALL.add("南胶");
         bookingUserParamList_ALL.add("清特期权");        
+        bookingUserParamList_ALL.add("山海一号");
+        bookingUserParamList_ALL.add("骛实一号");
+        bookingUserParamList_ALL.add("骛实二号");
+
 
         userParamList_LM =  new ArrayList<>();
         userParamList_LM.add("绿盟");
@@ -142,15 +163,32 @@ public class ConfigManager {
 
         bookingUserParamList_NJ= new ArrayList<>();
         bookingUserParamList_NJ.add("南胶");        
-
-
+      
         userParamList_QTOption =  new ArrayList<>();
         userParamList_QTOption.add("清特期权");
 
         bookingUserParamList_QTOption= new ArrayList<>();
         bookingUserParamList_QTOption.add("清特期权");
 
+        userParamList_SH01 =  new ArrayList<>();
+        userParamList_SH01.add("山海一号");
 
+        bookingUserParamList_SH01= new ArrayList<>();
+        bookingUserParamList_SH01.add("山海一号");             
+
+        userParamList_WUS01 =  new ArrayList<>();
+        userParamList_WUS01.add("骛实一号");
+
+        bookingUserParamList_WUS01= new ArrayList<>();
+        bookingUserParamList_WUS01.add("骛实一号");             
+
+        userParamList_WUS02 =  new ArrayList<>();
+        userParamList_WUS02.add("骛实二号");
+
+        bookingUserParamList_WUS02= new ArrayList<>();
+        bookingUserParamList_WUS02.add("骛实二号");             
+
+        
         userParamList_Market= new ArrayList<>();
         userParamList_Market.add("市场");
 

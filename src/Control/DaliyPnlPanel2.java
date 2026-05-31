@@ -35,6 +35,7 @@ public class DaliyPnlPanel2 extends JPanel {
     private String dbSchema;
     private JComboBox accountCmb;
     private JTextField dateField;
+    private JTextField dateField2;
     private JButton loadButton;
 
     private CombineTable tableCombine;
@@ -87,6 +88,10 @@ public class DaliyPnlPanel2 extends JPanel {
 
         JLabel datelable = new JLabel("日期:");
         dateField = new JTextField(18);
+        JLabel datelable2 = new JLabel("累积起始日期:");
+        dateField2 = new JTextField(18);
+        
+        
         loadButton = new JButton("刷新损益");
 
         inputPanel.add(userlable);
@@ -95,6 +100,9 @@ public class DaliyPnlPanel2 extends JPanel {
         inputPanel.add(accountCmb);
         inputPanel.add(datelable);
         inputPanel.add(dateField);
+        inputPanel.add(datelable2);
+        inputPanel.add(dateField2);
+
         inputPanel.add(loadButton);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
@@ -151,6 +159,7 @@ public class DaliyPnlPanel2 extends JPanel {
         GetMaxDate();
         InitAccountCmb();
         dateField.setText(currentData);
+        dateField2.setText("2025-12-31");
         LoadCombineDaliyPNLData();
         LoadProductDaliyPNLData();
         LoadPSumPNLData();
@@ -172,6 +181,7 @@ public class DaliyPnlPanel2 extends JPanel {
                         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
                         GetMaxDate();
                         dateField.setText(currentData);
+                        dateField2.setText("2025-12-31");
                         InitAccountCmb();
                         LoadCombineDaliyPNLData();
                         LoadProductDaliyPNLData();
@@ -255,72 +265,199 @@ public class DaliyPnlPanel2 extends JPanel {
     }
 
     //加载最新PNL数据
-    private void LoadCombineDaliyPNLData(){
+    private void LoadCombineDaliyPNLData() {
         String date = dateField.getText().toString();
-        String account = accountCmb.getSelectedItem().toString();
+        String date2 = dateField2.getText().toString();
+
         System.out.println(date);
-        String[] stringArray = {"账户", "策略",  "当日损益",  "累积损益",  "实现损益"};
-        String query =  " select A.account,A.strategy,A.currpnl,A.cumpnl as activecumpnl,B.cumpnl as expiredcumpnl from "+
-                "(select account,strategy,sum(total_pnl) as currpnl,sum(cumpnl) as cumpnl "+
-                " from "+dbSchema+".pnltable2 where left(trade_date,10) = '"+ date+ "' group by account, strategy) A "+
-                "left join (select account,strategy,sum(total_pnl) ,sum(cumpnl) as cumpnl "+
-                " from "+dbSchema+".pnltable2  "+
-                " where left(trade_date,10) < '"+ date+ "'  and left(trade_date,10) > '2025-12-30' "+
-                " and reportstatus = 'expired' group by account, strategy) as B "+
-                "on A.account = B.account and A.strategy =B.strategy";
+
+        String[] stringArray = {"账户", "策略", "当日损益", "累积损益", "实现损益"};
+
+        // Updated Query
+        String query = 
+            "SELECT A.account, A.strategy, A.currpnl, " +
+            "       A.cumpnl AS activecumpnl, " +
+            "       (B.cumpnl - COALESCE(C.cumpnl, 0)) AS expiredcumpnl " +
+            "FROM ( " +
+            "    SELECT account, strategy, SUM(total_pnl) AS currpnl, SUM(cumpnl) AS cumpnl " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) = '" + date + "' " +
+            "    GROUP BY account, strategy " +
+            ") A " +
+            "LEFT JOIN ( " +
+            "    SELECT account, strategy, SUM(cumpnl) AS cumpnl " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) < '" + date + "' " +
+            "      AND LEFT(trade_date, 10) >= '" + date2 + "' " +
+            "      AND reportstatus = 'expired' " +
+            "    GROUP BY account, strategy " +
+            ") B ON A.account = B.account AND A.strategy = B.strategy " +
+            "LEFT JOIN ( " +
+            "    SELECT account, strategy, SUM(cumpnl) AS cumpnl " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) = '" + date2 + "' " +
+            "    GROUP BY account, strategy " +
+            ") C ON B.account = C.account AND B.strategy = C.strategy " +
+
+            "UNION ALL " +
+
+            "SELECT " +
+            "    B.account, " +
+            "    B.strategy, " +
+            "    NULL AS currpnl, " +
+            "    NULL AS activecumpnl, " +
+            "    (B.cumpnl - COALESCE(C.cumpnl, 0)) AS expired_pnl_diff " +
+            "FROM ( " +
+            "    SELECT account, strategy, SUM(cumpnl) AS cumpnl " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) < '" + date + "' " +
+            "      AND LEFT(trade_date, 10) >= '" + date2 + "' " +
+            "      AND reportstatus = 'expired' " +
+            "    GROUP BY account, strategy " +
+            ") B " +
+            "LEFT JOIN ( " +
+            "    SELECT account, strategy, SUM(cumpnl) AS cumpnl " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) = '" + date2 + "' " +
+            "    GROUP BY account, strategy " +
+            ") C ON B.account = C.account AND B.strategy = C.strategy " +
+            "LEFT JOIN ( " +
+            "    SELECT account, strategy " +
+            "    FROM " + dbSchema + ".pnltable2 " +
+            "    WHERE LEFT(trade_date, 10) = '" + date + "' " +
+            "    GROUP BY account, strategy " +
+            ") A ON A.account = B.account AND A.strategy = B.strategy " +
+            "WHERE A.account IS NULL;";
 
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        try{
+        if (resultSet == null) return;
+
+        try {
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
-            String[] columnNames = new String[columnCount];
             String[] columnTypes = new String[columnCount];
 
             for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1] = metaData.getColumnName(i);
-                columnTypes[i-1] = metaData.getColumnTypeName(i);
+                columnTypes[i - 1] = metaData.getColumnTypeName(i);
             }
 
-            // Load new data
-            List<String[]> data = new ArrayList<String[]>();
-            int rowIndex = 0;
+            List<String[]> activeData = new ArrayList<>();
+            List<String[]> expiredData = new ArrayList<>();
+
+            double[] activeSums = new double[columnCount];
+            double[] expiredSums = new double[columnCount];
+            double[] grandSums   = new double[columnCount];
+
             while (resultSet.next()) {
-                rowIndex++;
                 String[] dataRow = new String[columnCount];
+                boolean isExpiredPart = false;
+
+                // Detect expired part (currpnl is NULL)
+                Object currPnlObj = resultSet.getObject(3);
+                if (currPnlObj == null) {
+                    isExpiredPart = true;
+                }
+
                 for (int i = 1; i <= columnCount; i++) {
-                    if (resultSet.getObject(i) == null )
+                    Object obj = resultSet.getObject(i);
+                    if (obj == null) {
+                        dataRow[i - 1] = "";
                         continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        dataRow[i - 1] = String.format("%,.0f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
+
+                    if (columnTypes[i - 1].equals("DOUBLE") || columnTypes[i - 1].equals("DECIMAL")) {
+                        double value = resultSet.getDouble(i);
+                        dataRow[i - 1] = String.format("%,.0f", value);
+
+                        grandSums[i - 1] += value;
+                        if (isExpiredPart) {
+                            expiredSums[i - 1] += value;
+                        } else {
+                            activeSums[i - 1] += value;
+                        }
+                    } else if (columnTypes[i - 1].equals("DATETIME")) {
+                        Date tmpDate = resultSet.getDate(i);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        dataRow[i - 1] = formattedDate;
-                    }
-                    else{
-                        dataRow[i - 1] = resultSet.getObject(i).toString();
+                        dataRow[i - 1] = dateFormat.format(tmpDate);
+                    } else {
+                        dataRow[i - 1] = obj.toString();
                     }
                 }
-                data.add(dataRow);
+
+                if (isExpiredPart) {
+                    expiredData.add(dataRow);
+                } else {
+                    activeData.add(dataRow);
+                }
             }
-            CombineData combineData = new CombineData(data.toArray(new String[rowIndex][]), 0, 1, 2, 3);
-            tableModelCombine.setDataVector(data.toArray(new String[rowIndex][]), stringArray);
+
+            // ==================== BUILD FINAL DATA ====================
+            List<String[]> finalDataList = new ArrayList<>();
+
+            // 1. Active Strategies Data
+            finalDataList.addAll(activeData);
+
+            // 2. 活跃策略汇总 (right below active strategies)
+            if (!activeData.isEmpty()) {
+                String[] activeTotalRow = new String[columnCount];
+                activeTotalRow[0] = "活跃策略汇总";
+                activeTotalRow[1] = "";
+                for (int i = 2; i < columnCount; i++) {
+                    if (columnTypes[i].equals("DOUBLE") || columnTypes[i].equals("DECIMAL")) {
+                        activeTotalRow[i] = String.format("%,.0f", activeSums[i]);
+                    } else {
+                        activeTotalRow[i] = "";
+                    }
+                }
+                finalDataList.add(activeTotalRow);
+            }
+
+            // 3. Expired Strategies Data
+            finalDataList.addAll(expiredData);
+
+            // 4. 过期策略汇总
+            if (!expiredData.isEmpty() || expiredSums[4] != 0) {
+                String[] expiredTotalRow = new String[columnCount];
+                expiredTotalRow[0] = "过期策略汇总";
+                expiredTotalRow[1] = "";
+                expiredTotalRow[2] = "";
+                expiredTotalRow[3] = "";
+                expiredTotalRow[4] = String.format("%,.0f", expiredSums[4]);
+                finalDataList.add(expiredTotalRow);
+            }
+
+            // 5. Grand Total
+            if (!finalDataList.isEmpty()) {
+                String[] grandTotalRow = new String[columnCount];
+                grandTotalRow[0] = "总计";
+                grandTotalRow[1] = "";
+                for (int i = 2; i < columnCount; i++) {
+                    if (columnTypes[i].equals("DOUBLE") || columnTypes[i].equals("DECIMAL")) {
+                        grandTotalRow[i] = String.format("%,.0f", grandSums[i]);
+                    } else {
+                        grandTotalRow[i] = "";
+                    }
+                }
+                finalDataList.add(grandTotalRow);
+            }
+
+            String[][] finalData = finalDataList.toArray(new String[0][]);
+            tableModelCombine.setDataVector(finalData, stringArray);
+
+            CombineData combineData = new CombineData(finalData, 0, 1, 2, 3);
             tableCombine.setCombineData(combineData);
             tableCombine.setCellSelectionEnabled(true);
-            //数据显示格式化
-            TableFormat(tableCombine, columnCount,true);
-        }catch(SQLException e){
+
+            TableFormat(tableCombine, columnCount, true);
+
+        } catch (SQLException e) {
             System.out.println(e.getMessage());
-        }finally {
+        } finally {
             this.conn.ReleaseStatement();
         }
     }
-
+    
     private void LoadProductDaliyPNLData(){
         tableModelProduct.setRowCount(0);
         String date = dateField.getText().toString();
@@ -388,13 +525,24 @@ public class DaliyPnlPanel2 extends JPanel {
         tableModelDetail.setRowCount(0);
         String date = dateField.getText().toString();
 
-        String[] stringArray = {"日期", "业务账户", "交易账户", "策略","品种" ,"合约", "合同编号", "当日损益",  "delta",  "昨日delta", "价格", "昨日价格","入场价","资金占用"};
+        String[] stringArray = {"日期", "业务账户", "交易账户", "策略","合约","类别" , "当日损益", 
+        "累计损益",  "delta",  "昨日delta", "价格", "昨日价格","单价","入场价","数量","资金占用"};
 
-        String query = "SELECT A.trade_date,A.account,A.tradingaccount,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
-                "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital FROM "+dbSchema+".pnltable2 as A \n"+
-                " where A.account = '"+ account +"' and A.strategy = '"+ strategy + "'"+
-                " and left(A.trade_date,10)='"+ date +"' " ;
+        //String query = "SELECT A.trade_date,A.account,A.tradingaccount,A.strategy,A.asset,A.contract,A.trade_id, \n" + //
+        //        "A.total_pnl,A.delta, A.delta1,A.pnl_index, A.pnl_index1,A.entry_price, A.capital FROM "+dbSchema+".pnltable2 as A \n"+
+        //        " where A.account = '"+ account +"' and A.strategy = '"+ strategy + "'"+
+        //        " and left(A.trade_date,10)='"+ date +"' " ;
         
+        String query = "SELECT trade_date,account,tradingaccount,dealtype,strategy,contract, \n" + //
+                " sum(total_pnl) as currpnl, sum(cumpnl) as cumpnl, sum(delta) as delta, sum(delta1) as delta1, \n" + //
+                " avg(pnl_index), avg(pnl_index1), avg(price) as price,\n" + //
+                " (sum(quantity*price)-sum(cumpnl))/sum(quantity) as entry_price,\n" + //
+                " sum(quantity) as quantity, sum(capital) as capital \n" + //
+                " FROM "+dbSchema+".pnltable2 \n" + //
+                " where account = '"+ account + "' and strategy = '"+ strategy + "' and left(trade_date,10)='"+ date +"' \n" + //
+                " group by trade_date,account,tradingaccount,strategy,dealtype,contract";
+
+
         System.out.println(query);
         ResultSet resultSet = this.conn.Query(query);
         if (resultSet == null)
