@@ -429,7 +429,8 @@ public class PhysicalControl extends JPanel {
 
     private void autoUpdateIndexList() {
         String assetname = getComboValue("商品名称");
-        String sql = "SELECT distinct name FROM market_maker.spotindex_definition where asset ='"+assetname+"'";
+        String sql = "SELECT distinct note FROM market_maker.spotindex_definition " + 
+                     " where type = 'price' and asset ='"+assetname+"'";
         System.out.println(sql);
         List<String> assets = new ArrayList<>();
         String[] indexname;
