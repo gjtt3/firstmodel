@@ -4,6 +4,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Vector;
@@ -23,6 +24,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.ResourceBundle.Control;
 import java.util.Set;
@@ -37,8 +39,9 @@ import utility.ConfigManager;
 import utility.ExcelExporter;
 import utility.MysqlConnection;
 
-import java.awt.event.*;
+import org.json.JSONObject;
 
+import java.awt.event.*;
 
 public class PhysicalControl extends JPanel {
     private GridBagLayout gbaglayout;
@@ -309,6 +312,25 @@ public class PhysicalControl extends JPanel {
             new Field("交货起始", null),
             new Field("交货结束", null),
         };
+
+
+        JSONObject json = new JSONObject();
+        
+        json.put("symbol", "BTCUSDT");
+        json.put("entryPrice", 67250.75);
+        json.put("quantity", 2);
+        json.put("strategy", "momentum");
+        json.put("timestamp", Instant.now().toString());
+
+        // Nested object example
+        JSONObject risk = new JSONObject();
+        risk.put("stopLossPct", 2.5);
+        risk.put("takeProfitPct", 6.0);
+        json.put("riskParams", risk);
+
+        String jsonText = json.toString(4);   // Pretty print (4 spaces)
+
+
         String[] values       = new String[fields.length+fields2.length];
         StringBuilder display = new StringBuilder("══════ 报价申请提交成功！═════\n");
 
