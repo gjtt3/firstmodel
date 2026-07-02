@@ -316,17 +316,30 @@ public class PhysicalControl extends JPanel {
 
         JSONObject json = new JSONObject();
         
-        json.put("symbol", "BTCUSDT");
-        json.put("entryPrice", 67250.75);
-        json.put("quantity", 2);
-        json.put("strategy", "momentum");
-        json.put("timestamp", Instant.now().toString());
+
+        json.put("account", getComboValue("业务账户"));
+        json.put("counterparty", getComboValue("交易对手"));
+        json.put("strategy", getComboValue("策略名称"));
+        json.put("asset", getComboValue("商品名称"));
+        json.put("procedure", getComboValue("物流环节"));
+        json.put("stockcheckedin", getComboValue("已入库"));
+        json.put("pricefixed", getComboValue("已定价"));
+        json.put("quantity", getComboValue("交易数量"));
+        json.put("frequency", getComboValue("交货频率"));
 
         // Nested object example
-        JSONObject risk = new JSONObject();
-        risk.put("stopLossPct", 2.5);
-        risk.put("takeProfitPct", 6.0);
-        json.put("riskParams", risk);
+        JSONObject Legs = new JSONObject();
+        JSONObject Leg1 = new JSONObject();
+        Leg1.put("assetname", getComboValue("商品名称"));
+        Leg1.put("valueindex", getComboValue("挂钩期货"));
+        if (getComboValue("已定价")=="否"){
+            Leg1.put("priceindex", getComboValue1("商品指数"));
+        }
+        else{
+            Leg1.put("fixedprice", "0.00");
+        }
+        Legs.put("Leg1", Leg1);
+        json.put("Legs", Legs);
 
         String jsonText = json.toString(4);   // Pretty print (4 spaces)
 
