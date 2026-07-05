@@ -331,9 +331,16 @@ public class PhysicalControl extends JPanel {
         JSONObject Legs = new JSONObject();
         JSONObject Leg1 = new JSONObject();
         Leg1.put("assetname", getComboValue("商品名称"));
-        Leg1.put("valueindex", getComboValue("挂钩期货"));
+        Leg1.put("valueindex", getComboValue("商品指数"));
+        Leg1.put("valueindextype","spotindex");
+        Leg1.put("direction","buy");
+        Leg1.put("tradedate", getComboValue2("交易日").toString());
+        
+        Leg1.put("startdate", getComboValue2("交货起始").toString());
+        Leg1.put("enddate", getComboValue2("交货结束").toString());
         if (getComboValue("已定价")=="否"){
-            Leg1.put("priceindex", getComboValue1("商品指数"));
+            Leg1.put("priceindex", getComboValue1("挂钩期货"));
+            Leg1.put("priceindextype","futureindex");
         }
         else{
             Leg1.put("fixedprice", "0.00");
@@ -379,14 +386,16 @@ public class PhysicalControl extends JPanel {
         String sql = """
             INSERT INTO fsp_uat2.trade_physicalswap
             (account,tradingaccount,trade_id,strategy,
-            asset,swapindex,quantity,trade_date,start_date,end_date,type)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+            asset,swapindex,quantity,trade_date,start_date,end_date,type,details,client_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
             """;
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             for (int i = 0; i < values.length; i++) {
                 pstmt.setString(i + 1, values[i]);
             }
             pstmt.setString(values.length + 1, SwapType);
+            pstmt.setString(values.length + 2, jsonText);
+            pstmt.setString(values.length + 3, "YZ"); // Assuming you have a combo box for client ID
             int rows = pstmt.executeUpdate();
             
             display.append("═══════════════════════════════════\n")
