@@ -341,6 +341,7 @@ public class PhysicalControl extends JPanel {
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             Leg1.put("startdate", getComboValue2("交货起始").toString());
             Leg1.put("enddate", getComboValue2("交货结束").toString());
+            //Leg1.put("calendar",getComboValue2("日历日/交易日").toString());
 
             Leg2.put("assetname", getComboValue1("产品"));
             Leg2.put("valueindex", getComboValue1("商品指数二"));
@@ -352,6 +353,7 @@ public class PhysicalControl extends JPanel {
             Leg2.put("tradedate", getComboValue2("交易日").toString());
             Leg2.put("startdate", getComboValue2("交货起始").toString());
             Leg2.put("enddate", getComboValue2("交货结束").toString());
+            //Leg2.put("calendar",getComboValue2("日历日/交易日").toString());
 
             Legs.put("Leg1", Leg1);
             Legs.put("Leg2", Leg2);
@@ -550,7 +552,7 @@ public class PhysicalControl extends JPanel {
         
         String Procedure = getComboValue("物流环节");
         if (Procedure=="生产"){
-            String productname = getComboValue("产品");
+            String productname = getComboValue1("产品");
             sql = "SELECT distinct note FROM market_maker.spotindex_definition " + 
                         " where type = 'price' and asset ='"+productname+"'";
             System.out.println(sql);
@@ -787,6 +789,7 @@ public class PhysicalControl extends JPanel {
         //comboMap1.get("计价方式").setEnabled(false);
         panel.revalidate();   // Re-calculate layout with new components
         panel.repaint();      // Redraw the panel
+        autoUpdateIndexList();
     }
 
     private void setStartEndDate(JPanel panel){
