@@ -330,23 +330,53 @@ public class PhysicalControl extends JPanel {
         // Nested object example
         JSONObject Legs = new JSONObject();
         JSONObject Leg1 = new JSONObject();
-        Leg1.put("assetname", getComboValue("商品名称"));
-        Leg1.put("valueindex", getComboValue("商品指数"));
-        Leg1.put("valueindextype","spotindex");
-        Leg1.put("direction","buy");
-        Leg1.put("tradedate", getComboValue2("交易日").toString());
-        
-        Leg1.put("startdate", getComboValue2("交货起始").toString());
-        Leg1.put("enddate", getComboValue2("交货结束").toString());
-        if (getComboValue("已定价")=="否"){
-            Leg1.put("priceindex", getComboValue1("挂钩期货"));
+        if (getComboValue("物流环节")=="生产"){
+            JSONObject Leg2 = new JSONObject();
+            Leg1.put("assetname", getComboValue("商品名称"));
+            Leg1.put("priceindex", getComboValue("挂钩期货"));
             Leg1.put("priceindextype","futureindex");
+            Leg1.put("valueindex", getComboValue("商品指数"));
+            Leg1.put("valueindextype","spotindex");
+            Leg1.put("direction","buy");
+            Leg1.put("tradedate", getComboValue2("交易日").toString());
+            Leg1.put("startdate", getComboValue2("交货起始").toString());
+            Leg1.put("enddate", getComboValue2("交货结束").toString());
+
+            Leg2.put("assetname", getComboValue1("产品"));
+            Leg2.put("valueindex", getComboValue1("商品指数二"));
+            Leg2.put("valueindextype","spotindex");
+            Leg2.put("priceindex", getComboValue1("挂钩期货二"));
+            Leg2.put("priceindextype","futureindex");
+
+            Leg2.put("direction","sell");
+            Leg2.put("tradedate", getComboValue2("交易日").toString());
+            Leg2.put("startdate", getComboValue2("交货起始").toString());
+            Leg2.put("enddate", getComboValue2("交货结束").toString());
+
+            Legs.put("Leg1", Leg1);
+            Legs.put("Leg2", Leg2);
+            Legs.put("productionratio",getComboValue1("产品/原料用量比"));
         }
         else{
-            Leg1.put("fixedprice", "0.00");
+            Leg1.put("assetname", getComboValue("商品名称"));
+            Leg1.put("valueindex", getComboValue("商品指数"));
+            Leg1.put("valueindextype","spotindex");
+            Leg1.put("direction","buy");
+            Leg1.put("tradedate", getComboValue2("交易日").toString());
+            
+            Leg1.put("startdate", getComboValue2("交货起始").toString());
+            Leg1.put("enddate", getComboValue2("交货结束").toString());
+            if (getComboValue("已定价")=="否"){
+                Leg1.put("priceindex", getComboValue1("挂钩期货"));
+                Leg1.put("priceindextype","futureindex");
+            }
+            else{
+                Leg1.put("fixedprice", "0.00");
+            }
+            Legs.put("Leg1", Leg1);
         }
-        Legs.put("Leg1", Leg1);
         json.put("Legs", Legs);
+
 
         String jsonText = json.toString(4);   // Pretty print (4 spaces)
 
@@ -429,7 +459,6 @@ public class PhysicalControl extends JPanel {
             comboMap.get(key).setEnabled(true);}
 
         String logistric = getComboValue("物流环节");
-        autoUpdateIndexList();
         if (logistric == "库存"){
             //comboMap.get("计价方式").setSelectedItem("指数价格");
             comboMap.get("已入库").setSelectedItem("是");
@@ -451,13 +480,15 @@ public class PhysicalControl extends JPanel {
             comboMap.get("交货频率").setSelectedItem("多日");
             comboMap.get("已入库").setSelectedItem("否");
             comboMap.get("已定价").setSelectedItem("否");
-            comboMap.get("计价方式").setEnabled(false);
+            comboMap1.get("计价方式").setEnabled(false);
             comboMap.get("交货频率").setEnabled(false);
             comboMap.get("已入库").setEnabled(false);
             comboMap.get("已定价").setEnabled(false);
             enableAutoCalendarUpdate();        
         }
         else{}
+        //autoUpdateIndexList();
+
     }
 
     private void enableAutoIndexUpdate() {
@@ -491,7 +522,78 @@ public class PhysicalControl extends JPanel {
             System.out.println(e.getMessage());
         }
         indexname = assets.toArray(new String[0]);
+
+        String sql2 = "SELECT distinct(code) FROM ctp_data.futures_price where product = '"+assetname+"' and date="+
+                      " (select max(date) from ctp_data.futures_price where product = '"+assetname+"')";
+
+        System.out.println(2);
+        List<String> assets2 = new ArrayList<>();
+        String[] futurename;
+        try(Statement stmt = this.conn.createStatement();
+            ResultSet resultSet = stmt.executeQuery(sql2)){
+                while (resultSet.next()) {
+                    String asset = resultSet.getString(1);  // column index 1 = "asset"
+                    if (asset != null) {
+                        assets2.add(asset.trim());  // optional: trim whitespace
+                    }
+                }
+                futurename = assets2.toArray(new String[0]);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }
+        futurename = assets2.toArray(new String[0]);  
+
         updateComboBoxItems("商品指数",indexname,comboMap);
+        updateComboBoxItems("挂钩期货",futurename,comboMap);       
+        
+
+        
+        String Procedure = getComboValue("物流环节");
+        if (Procedure=="生产"){
+            String productname = getComboValue("产品");
+            sql = "SELECT distinct note FROM market_maker.spotindex_definition " + 
+                        " where type = 'price' and asset ='"+productname+"'";
+            System.out.println(sql);
+            assets = new ArrayList<>();
+            String[] indexname2;
+            try(Statement stmt = this.conn.createStatement();
+                ResultSet resultSet = stmt.executeQuery(sql)){
+                    while (resultSet.next()) {
+                        String asset = resultSet.getString(1);  // column index 1 = "asset"
+                        if (asset != null) {
+                            assets.add(asset.trim());  // optional: trim whitespace
+                        }
+                    }
+                    indexname2 = assets.toArray(new String[0]);
+            }catch(SQLException e){
+                System.out.println(e.getMessage());
+            }
+            indexname2 = assets.toArray(new String[0]);
+
+            sql2 = "SELECT distinct(code) FROM ctp_data.futures_price where product = '"+productname+"' and date="+
+                   " (select max(date) from ctp_data.futures_price where product = '"+productname+"')";
+
+            System.out.println(2);
+            assets2 = new ArrayList<>();
+            String[] futurename2;
+            try(Statement stmt = this.conn.createStatement();
+                ResultSet resultSet = stmt.executeQuery(sql2)){
+                    while (resultSet.next()) {
+                        String asset = resultSet.getString(1);  // column index 1 = "asset"
+                        if (asset != null) {
+                            assets2.add(asset.trim());  // optional: trim whitespace
+                        }
+                    }
+                    futurename2 = assets2.toArray(new String[0]);
+            }catch(SQLException e){
+                System.out.println(e.getMessage());
+            }
+            futurename2 = assets2.toArray(new String[0]);  
+            updateComboBoxItems("商品指数二",indexname2,comboMap1);
+            updateComboBoxItems("挂钩期货二",futurename2,comboMap1);        
+
+        }
+
     }
 
     public void updateComboBoxItems(String title, String[] newItems,Map<String, JComboBox<String>> ComboMap) {
@@ -637,9 +739,9 @@ public class PhysicalControl extends JPanel {
         
         if (p5=="生产"){
             quoteList.add(new QuoteItem("产品", new String[]{"PF"}, "选择生产产品"));
-            quoteList.add(new QuoteItem("挂钩期货一", new String[]{"TA601","EG2601"}, "选择原料挂钩期货合约"));
+            //quoteList.add(new QuoteItem("挂钩期货一", new String[]{"TA601","EG2601"}, "选择原料挂钩期货合约"));
+            //quoteList.add(new QuoteItem("商品指数一", new String[]{"index1","index2"}, "选择原料挂钩现货指数"));
             quoteList.add(new QuoteItem("挂钩期货二", new String[]{"TA601","EG2601"}, "选择产品挂钩期货合约"));            
-            quoteList.add(new QuoteItem("商品指数一", new String[]{"index1","index2"}, "选择原料挂钩现货指数"));
             quoteList.add(new QuoteItem("商品指数二", new String[]{"index1","index2"}, "选择产品挂钩现货指数"));
             quoteList.add(new QuoteItem("产品/原料用量比", new String[]{"5","10"}, "选择产品/原料数量比"));
             quoteList.add(new QuoteItem("计价方式", new String[]{"浮动价"}, "确定定价方式"));}
