@@ -341,7 +341,7 @@ public class PhysicalControl extends JPanel {
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             Leg1.put("startdate", getComboValue2("交货起始").toString());
             Leg1.put("enddate", getComboValue2("交货结束").toString());
-            //Leg1.put("calendar",getComboValue2("日历日/交易日").toString());
+            Leg1.put("calendar",getComboValue1("日历日/交易日").toString());
 
             Leg2.put("assetname", getComboValue1("产品"));
             Leg2.put("valueindex", getComboValue1("商品指数二"));
@@ -353,7 +353,7 @@ public class PhysicalControl extends JPanel {
             Leg2.put("tradedate", getComboValue2("交易日").toString());
             Leg2.put("startdate", getComboValue2("交货起始").toString());
             Leg2.put("enddate", getComboValue2("交货结束").toString());
-            //Leg2.put("calendar",getComboValue2("日历日/交易日").toString());
+            Leg2.put("calendar",getComboValue1("日历日/交易日").toString());
 
             Legs.put("Leg1", Leg1);
             Legs.put("Leg2", Leg2);
@@ -368,6 +368,8 @@ public class PhysicalControl extends JPanel {
             
             Leg1.put("startdate", getComboValue2("交货起始").toString());
             Leg1.put("enddate", getComboValue2("交货结束").toString());
+            Leg1.put("calendar",getComboValue1("日历日/交易日").toString());
+
             if (getComboValue("已定价")=="否"){
                 Leg1.put("priceindex", getComboValue1("挂钩期货"));
                 Leg1.put("priceindextype","futureindex");
@@ -740,20 +742,25 @@ public class PhysicalControl extends JPanel {
         String logistric = getComboValue("物流环节");
         
         if (p5=="生产"){
-            quoteList.add(new QuoteItem("产品", new String[]{"PF"}, "选择生产产品"));
+            quoteList.add(new QuoteItem("产品", new String[]{"L"}, "选择生产产品"));
             //quoteList.add(new QuoteItem("挂钩期货一", new String[]{"TA601","EG2601"}, "选择原料挂钩期货合约"));
             //quoteList.add(new QuoteItem("商品指数一", new String[]{"index1","index2"}, "选择原料挂钩现货指数"));
             quoteList.add(new QuoteItem("挂钩期货二", new String[]{"TA601","EG2601"}, "选择产品挂钩期货合约"));            
             quoteList.add(new QuoteItem("商品指数二", new String[]{"index1","index2"}, "选择产品挂钩现货指数"));
             quoteList.add(new QuoteItem("产品/原料用量比", new String[]{"5","10"}, "选择产品/原料数量比"));
-            quoteList.add(new QuoteItem("计价方式", new String[]{"浮动价"}, "确定定价方式"));}
+            quoteList.add(new QuoteItem("计价方式", new String[]{"浮动价"}, "确定定价方式"));
+            quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
+
         else if(p3=="是"){
             quoteList.add(new QuoteItem("固定价格", new String[]{"0.00"}, "输入固定价格"));
-            quoteList.add(new QuoteItem("计价方式", new String[]{"固定价"}, "确定定价方式"));}
+            quoteList.add(new QuoteItem("计价方式", new String[]{"固定价"}, "确定定价方式"));
+            quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
+
         else{
             quoteList.add(new QuoteItem("计价方式", new String[]{"合约价","指数定价","基差点价","累沽","累购"}, "确定定价方式"));
             quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
-            quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));}
+            quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));
+            quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
         
         
         int ColumnAdj = 0;
@@ -807,7 +814,6 @@ public class PhysicalControl extends JPanel {
         quoteList.add(new QuoteItem("交易日",   new Object[]{today}, "选择交易日"));
         quoteList.add(new QuoteItem("交货起始", new Object[]{today}, "选择交货起始日"));
         quoteList.add(new QuoteItem("交货结束", new Object[]{nextWeek}, "选择交货结束日"));
-        quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));
 
         int ColumnAdj = 0;
         int RowAdj = 0;
