@@ -192,7 +192,6 @@ public class PhysicalControl extends JPanel {
                 loadButton.setEnabled(true);
             }
         });
-
     }
 
     public String[] CollectAssetList() {
@@ -233,7 +232,7 @@ public class PhysicalControl extends JPanel {
         quoteList.add(new QuoteItem("物流环节", new String[]{"采购","销售","库存","生产"}, "选择业务类别"));
         quoteList.add(new QuoteItem("已入库", new String[]{"是","否"}, "现货是否已经入库"));
         quoteList.add(new QuoteItem("已定价", new String[]{"是","否"}, "是否已定价"));
-        //quoteList.add(new QuoteItem("计价方式", new String[]{"固定价","合约价","指数定价","基差点价"}, "确定定价方式"));
+      //quoteList.add(new QuoteItem("计价方式", new String[]{"固定价","合约价","指数定价","基差点价"}, "确定定价方式"));
         quoteList.add(new QuoteItem("交易数量", new String[]{"1000"}, "交易数量"));
         quoteList.add(new QuoteItem("交货频率", new String[]{"单次","多日"}, "交货次数"));
         quoteList.add(new QuoteItem("业务编号", new String[]{"acc_quote_123"}, "业务编号"));
@@ -283,6 +282,7 @@ public class PhysicalControl extends JPanel {
 
         enableAutoQuoteIdUpdate();
         enableAutoIndexUpdate();
+        enableSecondIndexUpdate();        
         enableAutoTermUpdate();
         enabledisablecells();
         enablePricingUpdate();
@@ -313,10 +313,8 @@ public class PhysicalControl extends JPanel {
             new Field("交货结束", null),
         };
 
-
         JSONObject json = new JSONObject();
         
-
         json.put("account", getComboValue("业务账户"));
         json.put("counterparty", getComboValue("交易对手"));
         json.put("strategy", getComboValue("策略名称"));
@@ -352,12 +350,12 @@ public class PhysicalControl extends JPanel {
             Leg2.put("direction","sell");
             Leg2.put("tradedate", getComboValue2("交易日").toString());
             Leg2.put("startdate", getComboValue2("交货起始").toString());
-            Leg2.put("enddate", getComboValue2("交货结束").toString());
             Leg2.put("calendar",getComboValue1("日历日/交易日").toString());
 
             Legs.put("Leg1", Leg1);
             Legs.put("Leg2", Leg2);
             Legs.put("productionratio",getComboValue1("产品/原料用量比"));
+            Legs.put("numoflegs",2);
         }
         else{
             Leg1.put("assetname", getComboValue("商品名称"));
@@ -375,12 +373,19 @@ public class PhysicalControl extends JPanel {
                 Leg1.put("priceindextype","futureindex");
             }
             else{
-                Leg1.put("fixedprice", "0.00");
+                Leg1.put("priceindex", "fixedprice");
+                Leg1.put("priceindextype","fixedprice");
+                Leg1.put("fixedprice",  getComboValue1("固定价格"));
             }
+            if (getComboValue("交货频率")=="单次"){
+                Leg1.put("enddate", getComboValue2("交货起始").toString());}
+            else{
+                Leg1.put("enddate", getComboValue2("交货结束").toString());}
+
             Legs.put("Leg1", Leg1);
+            Legs.put("numoflegs",1);
         }
         json.put("Legs", Legs);
-
 
         String jsonText = json.toString(4);   // Pretty print (4 spaces)
 
@@ -390,10 +395,7 @@ public class PhysicalControl extends JPanel {
 
         String SwapType;
         String BusinessType = getComboValue("物流环节");
-        if (BusinessType!="销售"){
-            SwapType = "Receiver";}
-        else{
-            SwapType = "Payer";}
+        SwapType = "physical_swap";
 
         for (int i = 0; i < (fields.length+fields2.length); i++) {
             String value;
@@ -454,6 +456,8 @@ public class PhysicalControl extends JPanel {
             }
         }
     }
+
+    
     private void autoUpdateOtherCells() {
         String[] watchKeys1 = {
             "已入库", "已定价", "交货频率" //,"计价方式"
@@ -464,11 +468,11 @@ public class PhysicalControl extends JPanel {
 
         String logistric = getComboValue("物流环节");
         if (logistric == "库存"){
-            //comboMap.get("计价方式").setSelectedItem("指数价格");
+          //comboMap.get("计价方式").setSelectedItem("指数价格");
             comboMap.get("已入库").setSelectedItem("是");
             comboMap.get("已定价").setSelectedItem("是");
             comboMap.get("交货频率").setSelectedItem("单次");
-            //comboMap.get("计价方式").setEnabled(false);
+          //comboMap.get("计价方式").setEnabled(false);
             comboMap.get("交货频率").setEnabled(false);
             comboMap.get("已入库").setEnabled(false);
             comboMap.get("已定价").setEnabled(false);
@@ -497,14 +501,28 @@ public class PhysicalControl extends JPanel {
 
     private void enableAutoIndexUpdate() {
         String[] watchKeys = {"商品名称"};
-
+        
         for (String key : watchKeys) {
             JComboBox<String> combo = comboMap.get(key);
+            
             if (combo != null) {
                 combo.addActionListener(e -> autoUpdateIndexList());
             }
         }
     }
+
+    private void enableSecondIndexUpdate() {
+        String[] watchKeys = {"产品"};
+        
+        for (String key : watchKeys) {
+            JComboBox<String> combo = comboMap1.get(key);
+            
+            if (combo != null) {
+                combo.addActionListener(e -> autoUpdateIndexList());
+            }
+        }
+    }
+
 
     private void autoUpdateIndexList() {
         String assetname = getComboValue("商品名称");
@@ -635,8 +653,8 @@ public class PhysicalControl extends JPanel {
         String moneyness= getComboValue("挂钩期货");
         String lev      = getComboValue("物流环节");
 
-        String quoteId = String.format("PHY_%s_%s_%s_%s_%s",
-                 c1, c2, dealtype, moneyness, lev);
+        String quoteId = String.format("%s_%s_%s",
+                 c1, c2, dealtype);
 
         JComboBox<String> quoteBox = comboMap.get("业务编号");
         quoteBox.setSelectedItem(quoteId);
@@ -737,12 +755,12 @@ public class PhysicalControl extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill   = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(2, 2, 2, 2);
-        String[] AssetList        = CollectAssetList();
         List<QuoteItem> quoteList = new ArrayList<>();
         String logistric = getComboValue("物流环节");
         
         if (p5=="生产"){
-            quoteList.add(new QuoteItem("产品", new String[]{"L"}, "选择生产产品"));
+            String[] AssetList  = CollectAssetList();
+            quoteList.add(new QuoteItem("产品", AssetList, "选择生产产品"));
             //quoteList.add(new QuoteItem("挂钩期货一", new String[]{"TA601","EG2601"}, "选择原料挂钩期货合约"));
             //quoteList.add(new QuoteItem("商品指数一", new String[]{"index1","index2"}, "选择原料挂钩现货指数"));
             quoteList.add(new QuoteItem("挂钩期货二", new String[]{"TA601","EG2601"}, "选择产品挂钩期货合约"));            
@@ -805,7 +823,6 @@ public class PhysicalControl extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill   = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(2, 2, 2, 2);
-        String[] AssetList  = CollectAssetList();
         List<QuoteItem> quoteList = new ArrayList<>();
 
         LocalDate today     = LocalDate.now();
