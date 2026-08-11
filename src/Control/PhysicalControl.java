@@ -223,15 +223,17 @@ public class PhysicalControl extends JPanel {
 
         String[] AssetList = CollectAssetList();
         List<QuoteItem> quoteList = new ArrayList<>();
-        quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货","南胶现货"}, "选择现货业务账户"));
-        quoteList.add(new QuoteItem("交易对手", new String[]{"雨哲现货","清特现货","南胶现货"}, "选择现货业务对手方"));
+        quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货","南胶现货","LH_Phy"}, "选择现货业务账户"));
+        quoteList.add(new QuoteItem("交易对手", new String[]{"雨哲现货","清特现货","南胶现货","LH_Phy"}, "选择现货业务对手方"));
         quoteList.add(new QuoteItem("策略名称", new String[]{"采购","销售","库存","生产"}, "选择现货策略名称"));
         quoteList.add(new QuoteItem("商品名称", AssetList, "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
         quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));
+        quoteList.add(new QuoteItem("价格调整", new Double[]{0.0,1.0}, "输入价格调整幅度"));
         quoteList.add(new QuoteItem("物流环节", new String[]{"采购","销售","库存","生产"}, "选择业务类别"));
         quoteList.add(new QuoteItem("已入库", new String[]{"是","否"}, "现货是否已经入库"));
         quoteList.add(new QuoteItem("已定价", new String[]{"是","否"}, "是否已定价"));
+    
       //quoteList.add(new QuoteItem("计价方式", new String[]{"固定价","合约价","指数定价","基差点价"}, "确定定价方式"));
         quoteList.add(new QuoteItem("交易数量", new String[]{"1000"}, "交易数量"));
         quoteList.add(new QuoteItem("交货频率", new String[]{"单次","多日"}, "交货次数"));
@@ -240,7 +242,7 @@ public class PhysicalControl extends JPanel {
         comboMap.clear(); // Optional: clear old mappings if needed
         int ColumnAdj = 0;
         int RowAdj = 0;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 13; i++) {
             String itemName = quoteList.get(i).getTitle();
             String hintText = quoteList.get(i).getHint();
             Object[] inputinfo = quoteList.get(i).getParameters();
@@ -250,10 +252,10 @@ public class PhysicalControl extends JPanel {
             inputBox.putClientProperty("name", itemName);
             inputBox.setEditable(true);
 
-            if (i < 6) 
+            if (i < 7) 
                 {ColumnAdj = 0;RowAdj = 0;} 
             else
-                {ColumnAdj = 3;RowAdj = 6;}
+                {ColumnAdj = 3;RowAdj = 7;}
 
             gbc.gridx = 0 + ColumnAdj; gbc.gridy = i - RowAdj;
             panel.add(new JLabel(itemName + ":"), gbc);
@@ -324,44 +326,61 @@ public class PhysicalControl extends JPanel {
         json.put("pricefixed", getComboValue("已定价"));
         json.put("quantity", getComboValue("交易数量"));
         json.put("frequency", getComboValue("交货频率"));
-
+        String Direction = (getComboValue("物流环节")=="销售")?"sell":"buy";
         // Nested object example
         JSONObject Legs = new JSONObject();
         JSONObject Leg1 = new JSONObject();
         if (getComboValue("物流环节")=="生产"){
             JSONObject Leg2 = new JSONObject();
             Leg1.put("assetname", getComboValue("商品名称"));
-            Leg1.put("priceindex", getComboValue("挂钩期货"));
-            Leg1.put("priceindextype","futureindex");
+          //Leg1.put("priceindex", getComboValue("挂钩期货"));
+          //Leg1.put("priceindextype","futureindex");
+            Leg1.put("priceindex", "fixedprice");
+            Leg1.put("priceindextype","fixedprice");
+            Leg1.put("fixedprice",  0.0);//getComboValue1("固定价格"));
+
             Leg1.put("valueindex", getComboValue("商品指数"));
             Leg1.put("valueindextype","spotindex");
+            Leg1.put("valueadj",getComboValue("价格调整"));
             Leg1.put("direction","buy");
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             Leg1.put("startdate", getComboValue2("交货起始").toString());
             Leg1.put("enddate", getComboValue2("交货结束").toString());
             Leg1.put("calendar",getComboValue1("日历日/交易日").toString());
+            Leg1.put("productionratio",1.0);
+            
 
             Leg2.put("assetname", getComboValue1("产品"));
             Leg2.put("valueindex", getComboValue1("商品指数二"));
             Leg2.put("valueindextype","spotindex");
-            Leg2.put("priceindex", getComboValue1("挂钩期货二"));
-            Leg2.put("priceindextype","futureindex");
+          //Leg2.put("priceindex", getComboValue1("挂钩期货二"));
+          //Leg2.put("priceindextype","futureindex");
+
+            Leg2.put("valueadj", getComboValue1("商品二价格调整"));
+            Leg2.put("priceindex", "fixedprice");
+            Leg2.put("priceindextype","fixedprice");
+            Leg2.put("fixedprice",  0.0);//getComboValue1("固定价格"));
+            
+
 
             Leg2.put("direction","sell");
             Leg2.put("tradedate", getComboValue2("交易日").toString());
             Leg2.put("startdate", getComboValue2("交货起始").toString());
+            Leg2.put("enddate", getComboValue2("交货结束").toString());
             Leg2.put("calendar",getComboValue1("日历日/交易日").toString());
+            Leg2.put("productionratio",getComboValue1("产品/原料用量比"));
 
             Legs.put("Leg1", Leg1);
             Legs.put("Leg2", Leg2);
-            Legs.put("productionratio",getComboValue1("产品/原料用量比"));
             Legs.put("numoflegs",2);
         }
         else{
             Leg1.put("assetname", getComboValue("商品名称"));
             Leg1.put("valueindex", getComboValue("商品指数"));
             Leg1.put("valueindextype","spotindex");
-            Leg1.put("direction","buy");
+            Leg1.put("valueadj",getComboValue("价格调整"));
+
+            Leg1.put("direction",Direction);
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             
             Leg1.put("startdate", getComboValue2("交货起始").toString());
@@ -369,7 +388,7 @@ public class PhysicalControl extends JPanel {
             Leg1.put("calendar",getComboValue1("日历日/交易日").toString());
 
             if (getComboValue("已定价")=="否"){
-                Leg1.put("priceindex", getComboValue1("挂钩期货"));
+                Leg1.put("priceindex", getComboValue("挂钩期货"));
                 Leg1.put("priceindextype","futureindex");
             }
             else{
@@ -765,6 +784,7 @@ public class PhysicalControl extends JPanel {
             //quoteList.add(new QuoteItem("商品指数一", new String[]{"index1","index2"}, "选择原料挂钩现货指数"));
             quoteList.add(new QuoteItem("挂钩期货二", new String[]{"TA601","EG2601"}, "选择产品挂钩期货合约"));            
             quoteList.add(new QuoteItem("商品指数二", new String[]{"index1","index2"}, "选择产品挂钩现货指数"));
+            quoteList.add(new QuoteItem("商品二价格调整", new Double[]{0.0,10.0}, "输入商品二价格调整幅度"));
             quoteList.add(new QuoteItem("产品/原料用量比", new String[]{"5","10"}, "选择产品/原料数量比"));
             quoteList.add(new QuoteItem("计价方式", new String[]{"浮动价"}, "确定定价方式"));
             quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
