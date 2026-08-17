@@ -1,9 +1,9 @@
 package Control;
-
 import utility.ConfigManager;
 import utility.ExcelExporter;
 import utility.MysqlConnection;
-
+import org.json.JSONObject;
+import java.util.Iterator;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -24,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Vector;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,13 +52,15 @@ public class PhysicalTradePanel extends JPanel {
     private JFrame parentFrame;
     private String user_role;
     private String strCurrentTradeId;
+    private String tradetype;
     private Vector<String> vector_SettlementType;
     private JComboBox<String> comboBox_SettlementType;
 
     public PhysicalTradePanel(JFrame frame,String user_role) {
         parentFrame = frame;
         this.user_role = user_role;
-        this.dbSchema = ConfigManager.GetConfigManager().getQtAccDB();
+        //this.dbSchema = ConfigManager.GetConfigManager().getQtAccDB();
+        this.dbSchema = ConfigManager.GetConfigManager().getPhysicalDB();
     }
 
     public void SetConn(MysqlConnection conn) {
@@ -87,11 +90,13 @@ public class PhysicalTradePanel extends JPanel {
                 loadButton.setText("Loading....");
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
-                LoadQTAccTradeData();
-                LoadQTAccHeadlineData();
-                if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()) {    
-                    LoadQTAccDailyReportData(strCurrentTradeId);
-                    LoadQTAccTradeSettlement(strCurrentTradeId);
+                LoadPhysicalTradeData();
+                //LoadQTAccHeadlineData();
+                if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()
+                    && tradetype != null && !tradetype.isEmpty()) {    
+                    LoadQTAccHeadlineData(strCurrentTradeId);
+                    LoadQTAccDailyReportData(strCurrentTradeId,tradetype);
+                    LoadQTAccTradeSettlement(strCurrentTradeId,tradetype);
                 }
                 loadButton.setText("刷新数据");
                 loadButton.setEnabled(true);
@@ -194,18 +199,18 @@ public class PhysicalTradePanel extends JPanel {
     }
 
     public void InitData(){
-        LoadQTAccTradeData();
-        LoadQTAccHeadlineData();
+        LoadPhysicalTradeData();
+        
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
 
-    private void LoadQTAccTradeData(){
+    private void LoadPhysicalTradeData(){
 
         String[] stringArray = {"交易ID","交易日期","交易账户","策略","指数","开始日期","结束日期","数量"};
         String query ="select trade_id,trade_date,tradingaccount,strategy,"+
                       "swapindex,start_date,end_date, quantity\n" +
-                      "FROM fsp_uat2.trade_physicalswap where account = '雨哲现货'"; 
+                      "FROM "+ this.dbSchema +".trade_physicalswap where account = '雨哲现货'"; 
                       //ConfigManager.GetConfigManager().getQtAccAccount() +"' order by trade_date desc";
         System.out.println(query);
         tableModelAccTrade.setRowCount(0);
@@ -260,72 +265,131 @@ public class PhysicalTradePanel extends JPanel {
         }
     }
 
-    private void LoadQTAccHeadlineData(){
-        //String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        //String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,\n"+
-        //        "headline_index,daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,\n"+
-        //        "days_to_maturity,case ts.settlement when 'physical' then '期货代持' when 'financial' then '现金轧差' else '每日代持' end as settlement,option_value\n" +
-        //        "FROM "+ this.dbSchema +".headline as h \n" +
-        //        "join "+ this.dbSchema +".trade_accumulator as acc on h.trade_id = acc.trade_id \n" +
-        //        "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
-        //        "where acc.account = '"+ ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '" + tradeId + "' order by h.date desc;";
-        String[] stringArray = {"期货合约","代持均价","代持量"};
-        String query ="select instrument,sum(price*quantity)/sum(quantity) as avgprice, -sum(quantity) as position \n"+
-                        "from "+ this.dbSchema +".trade_future where strategy ='ClientProxy' and date>'2024-11-01' group by instrument";
+    private void LoadQTAccHeadlineData(String TradeId0){
+        String[] stringArray = {
+            "交易ID", "交易日期", "账户", "策略",
+            "腿", "资产", "方向", "指数","价格调整",
+            "开始日期", "结束日期", "数量", "生产比例"
+        };
+
+        String query = "SELECT trade_id, trade_date, account, strategy, details " +
+                    "FROM " + this.dbSchema + ".trade_physicalswap " +
+                    "WHERE account = '雨哲现货'  and trade_id = '" + TradeId0 + "' " +
+                    "ORDER BY trade_date DESC";
+
         System.out.println(query);
+
         tableModelAccHeadline.setRowCount(0);
         tableModelAccHeadline.setColumnIdentifiers(stringArray);
-        ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        try{
-            ResultSetMetaData metaData = resultSet.getMetaData();
-            int columnCount = metaData.getColumnCount();
-            String[] columnNames = new String[columnCount];
-            String[] columnTypes = new String[columnCount];
 
-            for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1] = metaData.getColumnName(i);
-                columnTypes[i-1] = metaData.getColumnTypeName(i);
-            }
+        ResultSet resultSet = this.conn.Query(query);
+        if (resultSet == null) return;
+
+        try {
             while (resultSet.next()) {
-                Object[] row = new Object[columnCount];
-                for (int i = 1; i <= columnCount; i++) {
-                    if (resultSet.getObject(i) == null )
-                        continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        row[i - 1] = formattedDate;
-                    }
-                    else{
-                        row[i - 1] = resultSet.getObject(i).toString();
-                    }
+                String tradeId     = resultSet.getString("trade_id");
+                String tradeDateDb = resultSet.getString("trade_date");
+                String account     = resultSet.getString("account");
+                String strategy    = resultSet.getString("strategy");
+                String detailsJson = resultSet.getString("details");
+
+                if (detailsJson == null || detailsJson.isBlank()) {
+                    continue;
                 }
-                tableModelAccHeadline.addRow(row);
+
+                try {
+                    JSONObject root = new JSONObject(detailsJson);
+
+                    // Top-level fields
+                    String quantity = root.optString("quantity", "");
+                    if (account == null || account.isBlank()) {
+                        account = root.optString("account", "");
+                    }
+                    if (strategy == null || strategy.isBlank()) {
+                        strategy = root.optString("strategy", "");
+                    }
+
+                    JSONObject legsNode = root.optJSONObject("Legs");
+                    if (legsNode == null) continue;
+
+                    // Iterate all legs (Leg1, Leg2, ...)
+                    Iterator<String> keys = legsNode.keys();
+                    while (keys.hasNext()) {
+                        String legKey = keys.next();
+
+                        if ("numoflegs".equals(legKey)) continue;
+
+                        JSONObject leg = legsNode.getJSONObject(legKey);
+
+                        String assetName = leg.optString("assetname", "");
+                        String direction = leg.optString("direction", "");
+                        String startDate = leg.optString("startdate", "");
+                        String endDate   = leg.optString("enddate", "");
+                        String tradeDate = leg.optString("tradedate", tradeDateDb);
+                        String prodRatio = leg.optString("productionratio", "1");
+                        String valueAdj  = leg.optString("valueadj", "0");
+                        // Prefer valueindex when priceindex is "fixedprice"
+                        String indexName = leg.optString("priceindex", "");
+                        if ("fixedprice".equalsIgnoreCase(indexName) || indexName.isBlank()) {
+                            indexName = leg.optString("valueindex", "");
+                        }
+
+                        Object[] row = {
+                            tradeId,
+                            tradeDate,
+                            account,
+                            strategy,
+                            legKey,
+                            assetName,
+                            direction,
+                            indexName,
+                            valueAdj,
+                            startDate,
+                            endDate,
+                            quantity,
+                            prodRatio
+                        };
+                        tableModelAccHeadline.addRow(row);
+                    }
+
+                } catch (Exception e) {
+                    System.out.println("JSON parse error for trade " + tradeId + " → " + e.getMessage());
+                }
             }
-            TableFormat(tableAccHeadline, columnCount,true);
-        }catch(SQLException e){
+
+            TableFormat(tableAccHeadline, stringArray.length, true);
+
+        } catch (SQLException e) {
             System.out.println(e.getMessage());
-        }finally {
+        } finally {
             this.conn.ReleaseStatement();
         }
     }
 
-    private void LoadQTAccDailyReportData(String tradeId){
-        String[] stringArray = {"日期","交易编号","结构","期货合约","入场点位","区间","当日收盘价","交易吨数","代持量","当日收益","累计收益","总观察天数","剩余交易日","行权模式","期权估值"};
-        String query ="SELECT distinct h.date,h.trade_id,structure,h.contract,h.init_price,headline_range,headline_index," +
-                "daily_volume,settle_volume,h.daily_premium,total_premium,h.obs_days,days_to_maturity,case ts.settlement " + 
-                "when 'physical' then '期货代持' else '现金轧差' end as settlement,option_value\n" +
-                "FROM "+ this.dbSchema +".dailyreport as h \n" +
-                "join "+ this.dbSchema +".trade_spreadaccumulator as acc on h.trade_id = acc.trade_id\n" +
-                "join "+ this.dbSchema +".tradesettlement as ts on h.date = ts.date and h.trade_id = ts.trade_id \n" +
-                "where acc.account = '" + ConfigManager.GetConfigManager().getQtAccAccount() +"' and acc.strategy like '%"+ 
-                ConfigManager.GetConfigManager().getQtAccDataStrategy() +"%' and h.trade_id = '"+ tradeId +"' order by h.date desc";
+    private void LoadQTAccDailyReportData(String tradeId,String tradetype){
+
+        String query;
+        String[] stringArray;
+        if (!tradetype.equals("生产")) {
+            stringArray = new String[]{"结算日","现货价格","结算价格","结算数量","待结算数量","实际价格","累计盈利"};
+            query ="select date,init_price,market_index,exc_volume,non_exc_volume,\n" +
+                    "init_price-unit_premium as actual_price,daily_premium from "+ this.dbSchema +
+                    ".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
+        }
+        else{
+            stringArray = new String[]{"结算日","成品价格","原料价格","成品产量","原料消耗","加工利润","单位利润"};
+            query ="select date,"+ 
+            "avg(CASE WHEN Terms='ValueLeg_Leg1' THEN init_price ELSE NULL END) as Product_Price,"+
+            "avg(CASE WHEN Terms='ValueLeg_Leg2' THEN init_price ELSE NULL END) as Materia_Price,"+
+            "sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume ELSE NULL END) as Product_amount,"+
+            "sum(CASE WHEN Terms='ValueLeg_Leg2' THEN exc_volume ELSE NULL END) as Materia_amount,"+
+            "sum(daily_premium) as ProdProfit,"+
+            "sum(daily_premium)/sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume+non_exc_volume ELSE NULL END) as ProdMargin"+
+            " from fsp_uat4.tradesettlement  "+
+            " where trade_id = '"+ tradeId +"' group by date order by date desc";
+        }
+
+
         System.out.println(query);
         tableModelAccDailyReport.setRowCount(0);
         tableModelAccDailyReport.setColumnIdentifiers(stringArray);
@@ -371,10 +435,27 @@ public class PhysicalTradePanel extends JPanel {
         }
     }
 
-    private void LoadQTAccTradeSettlement(String tradeId){
-        String[] stringArray = {"结算日","编号","现货价格","结算价格","结算数量","结算模式"};
-        String query ="select date,trade_id,market_index,strike,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
-                "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
+    private void LoadQTAccTradeSettlement(String tradeId,String tradetype){
+        String query;
+        String[] stringArray;
+        if (!tradetype.equals("生产")) {
+            stringArray = new String[]{"结算日","现货价格","结算价格","结算数量","结算模式"};
+            query ="select date,init_price,market_index,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
+                    "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
+        }
+        else{
+            stringArray = new String[]{"结算日","成品价格","原料价格","成品数量","原料数量","加工利润","单位利润"};
+            query ="select date,"+ 
+            "avg(CASE WHEN Terms='ValueLeg_Leg1' THEN init_price ELSE NULL END) as Product_Price,"+
+            "avg(CASE WHEN Terms='ValueLeg_Leg2' THEN init_price ELSE NULL END) as Materia_Price,"+
+            "sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume ELSE NULL END) as Product_amount,"+
+            "sum(CASE WHEN Terms='ValueLeg_Leg2' THEN exc_volume ELSE NULL END) as Materia_amount,"+
+            "sum(daily_premium) as ProdProfit,"+
+            "sum(daily_premium)/sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume+non_exc_volume ELSE NULL END) as ProdMargin"+
+            " from fsp_uat4.tradesettlement  "+
+            " where trade_id = '"+ tradeId +"' group by date order by date desc";
+        }
+       
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
         tableModelAccTradeSettlement.setColumnIdentifiers(stringArray);
@@ -411,7 +492,8 @@ public class PhysicalTradePanel extends JPanel {
                 }
                 tableModelAccTradeSettlement.addRow(row);
             }
-            tableAccTradeSettlement.getColumnModel().getColumn(5).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
+            if (!tradetype.equals("生产")){
+                tableAccTradeSettlement.getColumnModel().getColumn(columnCount-1).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));}
             TableFormat(tableAccTradeSettlement, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
@@ -470,9 +552,11 @@ public class PhysicalTradePanel extends JPanel {
                 if (row < 0 || column < 0 || row >= tableAccTrade.getRowCount() || column >= tableAccTrade.getColumnCount() )
                     return;
                 strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
+                tradetype = (String) tableAccTrade.getValueAt(row, 3);
                 System.out.println(strCurrentTradeId);
-                LoadQTAccDailyReportData(strCurrentTradeId);
-                LoadQTAccTradeSettlement(strCurrentTradeId);
+                LoadQTAccHeadlineData(strCurrentTradeId);
+                LoadQTAccDailyReportData(strCurrentTradeId,tradetype);
+                LoadQTAccTradeSettlement(strCurrentTradeId,tradetype);
             }
         });
         ExportItem.addActionListener(new ActionListener() {
@@ -549,9 +633,9 @@ public class PhysicalTradePanel extends JPanel {
         refreshItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 System.out.println(strCurrentTradeId);
-                //LoadQTAccHeadlineData();
-                LoadQTAccDailyReportData(strCurrentTradeId);
-                LoadQTAccTradeSettlement(strCurrentTradeId);
+                LoadQTAccHeadlineData(strCurrentTradeId);
+                LoadQTAccDailyReportData(strCurrentTradeId,tradetype);
+                LoadQTAccTradeSettlement(strCurrentTradeId,tradetype);
             }
         });
         saveItem.addActionListener(new ActionListener() {

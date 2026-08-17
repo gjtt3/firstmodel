@@ -71,6 +71,7 @@ public class PhysicalControl extends JPanel {
     public void SetConn(MysqlConnection conn) {
         Connection realConn = conn.getConnection();
         this.conn = realConn;
+       
     }
 
     public class QuoteItem {
@@ -117,7 +118,7 @@ public class PhysicalControl extends JPanel {
         topBar.add(loadButton);
         topBar.add(new JLabel("现货业务管理界面"));
         add(topBar, BorderLayout.NORTH);
-
+        
 
         // ====================== 2. Main horizontal split (left =  panels, right = 1) ======================
         JSplitPane mainHorizontalSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
@@ -439,7 +440,7 @@ public class PhysicalControl extends JPanel {
             return;}
 
         String sql = """
-            INSERT INTO fsp_uat2.trade_physicalswap
+            INSERT INTO fsp_uat4.trade_physicalswap
             (account,tradingaccount,trade_id,strategy,
             asset,swapindex,quantity,trade_date,start_date,end_date,type,details,client_id)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -450,7 +451,7 @@ public class PhysicalControl extends JPanel {
             }
             pstmt.setString(values.length + 1, SwapType);
             pstmt.setString(values.length + 2, jsonText);
-            pstmt.setString(values.length + 3, "YZ"); // Assuming you have a combo box for client ID
+            pstmt.setString(values.length + 3, "XM"); // Assuming you have a combo box for client ID
             int rows = pstmt.executeUpdate();
             
             display.append("═══════════════════════════════════\n")
@@ -949,7 +950,7 @@ public class PhysicalControl extends JPanel {
     }
 
     private void submitCalendar() {
-        String query = "INSERT INTO fsp_uat2.physicalschedule " +
+        String query = "INSERT INTO fsp_uat4.physicalschedule " +
                  " (`trade_id`,`date`,`market_index`,`strike`,`exc_volume`,`settlement`,`action`)" +
                  " VALUES (?,?,?,?,?,?,?)";
 

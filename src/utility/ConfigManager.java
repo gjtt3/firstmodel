@@ -46,9 +46,11 @@ public class ConfigManager {
     public List<String> bookingStrategyList;
     public String QTACC_roleStr;
     public String QTACC_DBStr;
+    public String Physical_DBStr;
     public String Oracle_DBStr;
     
     public String QTACC_DataAccount;
+    public String Physical_Account;
     public String QTACC_DataStrategy;
     public String str_userConfig;
     public String LMFinance_roleStr;
@@ -199,6 +201,8 @@ public class ConfigManager {
         QTACC_DataAccount = "MM1";
         QTACC_DataStrategy = "ACC";
         Oracle_DBStr = "market_maker";
+        Physical_DBStr = "fsp_uat4";
+        Physical_Account = "雨哲现货";
 
         LMFinance_roleStr = "LM_FINANCE";
         LMFinance_DataAccount = "18110166";
@@ -264,11 +268,17 @@ public class ConfigManager {
         return QTACC_DBStr;
     }
 
+    public String getPhysicalDB(){
+        return Physical_DBStr;
+    }
+
     public String getOracleDB(){
         return Oracle_DBStr;
     }
 
     public String getQtAccAccount(){return QTACC_DataAccount;}
+
+    public String getPhysicalAccount(){return Physical_Account;}
 
     public String getLMFinanceAccount(){return LMFinance_DataAccount;}
 
