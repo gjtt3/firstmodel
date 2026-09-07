@@ -371,8 +371,8 @@ public class PhysicalTradePanel extends JPanel {
         String query;
         String[] stringArray;
         if (!tradetype.equals("生产")) {
-            stringArray = new String[]{"结算日","现货价格","结算价格","基差","期货价格",
-                        "结算数量","未结算数量","结算均价","累计盈利"};
+            stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                        "结算吨数","未结算吨数","结算均价","累计盈利"};
             query ="select date,valueindex,priceindex,basis,future,\n" +
                     "settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
                     ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
