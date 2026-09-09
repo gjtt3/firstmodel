@@ -370,26 +370,13 @@ public class PhysicalTradePanel extends JPanel {
 
         String query;
         String[] stringArray;
-        if (!tradetype.equals("生产")) {
-            stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
-                        "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利"};
-            query ="select date,valueindex,priceindex,basis,future,\n" +
-                    "settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
-                    ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
-        }
-        else{
-            stringArray = new String[]{"结算日","成品价格","原料价格","成品产量","原料消耗","加工利润","单位利润"};
-            query ="select date,"+ 
-            "avg(CASE WHEN Terms='ValueLeg_Leg1' THEN init_price ELSE NULL END) as Product_Price,"+
-            "avg(CASE WHEN Terms='ValueLeg_Leg2' THEN init_price ELSE NULL END) as Materia_Price,"+
-            "sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume ELSE NULL END) as Product_amount,"+
-            "sum(CASE WHEN Terms='ValueLeg_Leg2' THEN exc_volume ELSE NULL END) as Materia_amount,"+
-            "sum(daily_premium) as ProdProfit,"+
-            "sum(daily_premium)/sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume+non_exc_volume ELSE NULL END) as ProdMargin"+
-            " from fsp_uat4.tradesettlement  "+
-            " where trade_id = '"+ tradeId +"' group by date order by date desc";
-        }
-
+        stringArray = new String[]{"结算日","品种","类别","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                    "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利"};
+        query ="select date,asset,"+
+                "(CASE WHEN Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
+                " valueindex,priceindex,basis,future,\n" +
+                " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
+                ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
 
         System.out.println(query);
         tableModelAccDailyReport.setRowCount(0);
@@ -439,28 +426,14 @@ public class PhysicalTradePanel extends JPanel {
     private void LoadQTAccTradeSettlement(String tradeId,String tradetype){
         String query;
         String[] stringArray;
-        if (!tradetype.equals("生产")) {
-            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","入库数量"};
-//            query ="select date,init_price,market_index,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
-//                    "from "+ this.dbSchema +".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
-            query ="select t1.date,t1.valueindex,t1.priceindex,t1.settlement,t2.quantity\n" +
-                    " from "+ this.dbSchema +".swapsettlement as t1 join "+ this.dbSchema +".trade_future_physical as t2 \n"+
-                    " on t1.date = t2.date and t1.trade_id = t2.parent_id\n"+
-                    " where t1.trade_id = '"+ tradeId +"' order by date desc";
-
-}
-        else{
-            stringArray = new String[]{"结算日","成品价格","原料价格","成品数量","原料数量","加工利润","单位利润"};
-            query ="select date,"+ 
-            "avg(CASE WHEN Terms='ValueLeg_Leg1' THEN init_price ELSE NULL END) as Product_Price,"+
-            "avg(CASE WHEN Terms='ValueLeg_Leg2' THEN init_price ELSE NULL END) as Materia_Price,"+
-            "sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume ELSE NULL END) as Product_amount,"+
-            "sum(CASE WHEN Terms='ValueLeg_Leg2' THEN exc_volume ELSE NULL END) as Materia_amount,"+
-            "sum(daily_premium) as ProdProfit,"+
-            "sum(daily_premium)/sum(CASE WHEN Terms='ValueLeg_Leg1' THEN exc_volume+non_exc_volume ELSE NULL END) as ProdMargin"+
-            " from fsp_uat4.tradesettlement  "+
-            " where trade_id = '"+ tradeId +"' group by date order by date desc";
-        }
+        stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","入库数量"};
+        query ="select t1.date,t1.asset,\n"+
+                "(CASE WHEN t1.Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,\n"+
+                " t1.valueindex,t1.priceindex,t1.settlement,t2.quantity\n" +
+                " from "+ this.dbSchema +".swapsettlement as t1 join "+ this.dbSchema +".trade_future_physical as t2 \n"+
+                " on t1.date = t2.date and t1.trade_id = t2.parent_id \n"+
+                " and t1.contract = t2.instrument \n"+
+                " where t1.trade_id = '"+ tradeId +"' order by date desc";
        
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
