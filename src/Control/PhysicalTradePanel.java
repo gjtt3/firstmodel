@@ -372,9 +372,9 @@ public class PhysicalTradePanel extends JPanel {
         String[] stringArray;
         if (!tradetype.equals("生产")) {
             stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
-                        "结算吨数","未结算吨数","结算均价","累计盈利"};
+                        "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利"};
             query ="select date,valueindex,priceindex,basis,future,\n" +
-                    "settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
+                    "settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
                     ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
         }
         else{
@@ -440,10 +440,15 @@ public class PhysicalTradePanel extends JPanel {
         String query;
         String[] stringArray;
         if (!tradetype.equals("生产")) {
-            stringArray = new String[]{"结算日","现货价格","结算价格","结算数量","结算模式"};
-            query ="select date,init_price,market_index,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
-                    "from "+ this.dbSchema +".tradesettlement where trade_id = '"+ tradeId +"' order by date desc";
-        }
+            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","入库数量"};
+//            query ="select date,init_price,market_index,exc_volume,case settlement when 'physical' then '期货代持' else '现金轧差' end as settlement\n" +
+//                    "from "+ this.dbSchema +".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
+            query ="select t1.date,t1.valueindex,t1.priceindex,t1.settlement,t2.quantity\n" +
+                    " from "+ this.dbSchema +".swapsettlement as t1 join "+ this.dbSchema +".trade_future_physical as t2 \n"+
+                    " on t1.date = t2.date and t1.trade_id = t2.parent_id\n"+
+                    " where t1.trade_id = '"+ tradeId +"' order by date desc";
+
+}
         else{
             stringArray = new String[]{"结算日","成品价格","原料价格","成品数量","原料数量","加工利润","单位利润"};
             query ="select date,"+ 
