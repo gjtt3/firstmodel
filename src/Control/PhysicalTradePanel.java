@@ -269,7 +269,7 @@ public class PhysicalTradePanel extends JPanel {
         String[] stringArray = {
             "交易ID", "交易日期", "账户", "策略",
             "腿", "资产", "方向", "指数","价格调整",
-            "开始日期", "结束日期", "数量", "生产比例"
+            "开始日期", "结束日期", "数量", "生产比例","含点价"
         };
 
         String query = "SELECT trade_id, trade_date, account, strategy, details " +
@@ -301,7 +301,8 @@ public class PhysicalTradePanel extends JPanel {
                     JSONObject root = new JSONObject(detailsJson);
 
                     // Top-level fields
-                    String quantity = root.optString("quantity", "");
+                    String quantity  = root.optString("quantity", "");
+                    String pricenomi = root.optString("withpricenomination", "false");
                     if (account == null || account.isBlank()) {
                         account = root.optString("account", "");
                     }
@@ -328,6 +329,8 @@ public class PhysicalTradePanel extends JPanel {
                         String tradeDate = leg.optString("tradedate", tradeDateDb);
                         String prodRatio = leg.optString("productionratio", "1");
                         String valueAdj  = leg.optString("valueadj", "0");
+                        
+
                         // Prefer valueindex when priceindex is "fixedprice"
                         String indexName = leg.optString("priceindex", "");
                         if ("fixedprice".equalsIgnoreCase(indexName) || indexName.isBlank()) {
@@ -347,7 +350,8 @@ public class PhysicalTradePanel extends JPanel {
                             startDate,
                             endDate,
                             quantity,
-                            prodRatio
+                            prodRatio,
+                            pricenomi
                         };
                         tableModelAccHeadline.addRow(row);
                     }

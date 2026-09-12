@@ -391,11 +391,21 @@ public class PhysicalControl extends JPanel {
             if (getComboValue("已定价")=="否"){
                 if (getComboValue1("计价方式")=="期货合约价"){
                     Leg1.put("priceindex", getComboValue("挂钩期货"));
-                    Leg1.put("priceindextype","futureindex");}
-                else{
+                    Leg1.put("priceindextype","futureindex");
+                    json.put("withpricenomination","false");}
+                else if(getComboValue1("计价方式")=="现货合约价") {
                     Leg1.put("priceindex", getComboValue("商品指数"));
-                    Leg1.put("priceindextype","spotindex");}
-            }
+                    Leg1.put("priceindextype","spotindex");
+                    json.put("withpricenomination","false");}                    
+                else if(getComboValue1("计价方式")=="期货指数点价") {
+                    Leg1.put("priceindex", getComboValue("挂钩期货"));
+                    Leg1.put("priceindextype","futureindex");
+                    json.put("withpricenomination","true");}
+                else if(getComboValue1("计价方式")=="现货指数点价") {
+                    Leg1.put("priceindex", getComboValue("商品指数"));
+                    Leg1.put("priceindextype","spotindex");
+                    json.put("withpricenomination","true");}
+                }
             else{
                 Leg1.put("priceindex", "fixedprice");
                 Leg1.put("priceindextype","fixedprice");
@@ -800,7 +810,7 @@ public class PhysicalControl extends JPanel {
             quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
 
         else{
-            quoteList.add(new QuoteItem("计价方式", new String[]{"期货合约价","现货合约价","基差点价","累沽","累购"}, "确定定价方式"));
+            quoteList.add(new QuoteItem("计价方式", new String[]{"期货合约价","现货合约价","期货指数点价","现货指数点价","累沽","累购"}, "确定定价方式"));
             //quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
             //quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));
             quoteList.add(new QuoteItem("日历日/交易日", new String[]{"日历日","交易日"}, "选择交货时间是否仅覆盖交易日"));}
