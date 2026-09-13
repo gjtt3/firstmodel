@@ -13,6 +13,8 @@ import java.awt.*;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -49,6 +51,8 @@ public class PhysicalTradePanel extends JPanel {
     private DefaultTableModel tableModelAccTradeSettlement;
 
     private MysqlConnection conn;
+    private Connection conn2;
+    
     private JFrame parentFrame;
     private String user_role;
     private String strCurrentTradeId;
@@ -65,6 +69,8 @@ public class PhysicalTradePanel extends JPanel {
 
     public void SetConn(MysqlConnection conn) {
         this.conn = conn;
+        Connection realConn = conn.getConnection();
+        this.conn2 = realConn;        
     }
 
     public void InitUI(){
@@ -182,8 +188,8 @@ public class PhysicalTradePanel extends JPanel {
         tableTradeConfirm.setComponentPopupMenu(clickTradeSettlement());
 
         vector_SettlementType = new Vector<>();
-        vector_SettlementType.add("此处点价");
-        vector_SettlementType.add("现金轧差");
+        vector_SettlementType.add("此日点价");
+        vector_SettlementType.add("未点价");
 
         comboBox_SettlementType = new JComboBox<String>(vector_SettlementType);
         //下拉框监听
@@ -267,12 +273,12 @@ public class PhysicalTradePanel extends JPanel {
 
     private void LoadQTAccHeadlineData(String TradeId0){
         String[] stringArray = {
-            "交易ID", "交易日期", "账户", "策略",
+            "交易ID", "用户","交易日期", "账户", "交易账户", "策略",
             "腿", "资产", "方向", "指数","价格调整",
             "开始日期", "结束日期", "数量", "生产比例","含点价"
         };
 
-        String query = "SELECT trade_id, trade_date, account, strategy, details " +
+        String query = "SELECT trade_id, client_id, trade_date, account, tradingaccount, strategy, details " +
                     "FROM " + this.dbSchema + ".trade_physicalswap " +
                     "WHERE account = '雨哲现货'  and trade_id = '" + TradeId0 + "' " +
                     "ORDER BY trade_date DESC";
@@ -288,8 +294,10 @@ public class PhysicalTradePanel extends JPanel {
         try {
             while (resultSet.next()) {
                 String tradeId     = resultSet.getString("trade_id");
+                String clientId    = resultSet.getString("client_id");
                 String tradeDateDb = resultSet.getString("trade_date");
                 String account     = resultSet.getString("account");
+                String taccount    = resultSet.getString("tradingaccount");
                 String strategy    = resultSet.getString("strategy");
                 String detailsJson = resultSet.getString("details");
 
@@ -339,8 +347,10 @@ public class PhysicalTradePanel extends JPanel {
 
                         Object[] row = {
                             tradeId,
+                            clientId,
                             tradeDate,
                             account,
+                            taccount,
                             strategy,
                             legKey,
                             assetName,
@@ -501,15 +511,55 @@ public class PhysicalTradePanel extends JPanel {
         }
     }
 
-    private boolean SaveTradeSettlementType(String settlementDate,String tradeId,String settlementType){
+    private boolean SaveTradeSettlementType(String settlementDate,String tradeId,
+        String settlementType,String nominate_qty,String nominate_price,String client_id,
+        String account,String tradingaccount,String priceindex){
         String stMode = "physical";
-        if (settlementType.equals("现金轧差"))
-            stMode = "financial";
+        if (settlementType.equals("此日点价"))
+            stMode = "nominated";
+        String Strategy = "点价";
+        String prelim_Trade_ID = tradeId+"-"+settlementDate;
 
-        String query = "update "+ this.dbSchema +".tradesettlement set settlement = '"+ stMode + "',update_time = now()\n" +
-                "where trade_id = '" + tradeId +"' and left(date,10) = '"+ settlementDate +"'";
+        String query = "update "+ this.dbSchema +".swapsettlement set action_type = '"+ stMode + "',update_time = now(),\n" +
+                "nomination_qty="+nominate_qty+" where trade_id = '" + tradeId +"' and left(date,10) = '"+ settlementDate +"'";
         System.out.println(query);
         Boolean result = this.conn.Update(query);
+        query = "select count(trade_id) as numobs from "+this.dbSchema+".swapsettlement where trade_id like '"+prelim_Trade_ID+"%'";
+        ResultSet resultSet = this.conn.Query(query);
+        String numObs;
+
+
+        query = "INSERT IGNORE INTO " + this.dbSchema + ".trade_future_physical"
+        + " (`client_id`,`account`,`tradingaccount`,`trade_id`,`parent_id`,"
+        + " `date`,`strategy`,`instrument`,"
+        + " `price`,`quantity`,`fee`)"
+        + " VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+
+        try (PreparedStatement ps = conn2.prepareStatement(query)) {
+            ps.setString(1, client_id);
+            ps.setString(2, account);
+            ps.setString(3, tradingaccount);
+            ps.setString(4, prelim_Trade_ID);
+            ps.setString(5, tradeId);
+
+            // date: use a real SQL date, not a raw string
+            ps.setDate(6, java.sql.Date.valueOf(settlementDate)); // settlementDate must be "yyyy-MM-dd"
+
+            ps.setString(7, Strategy);
+            ps.setString(8, priceindex);
+
+            ps.setBigDecimal(9, new java.math.BigDecimal(nominate_price));
+            ps.setBigDecimal(10, new java.math.BigDecimal(nominate_qty));
+            ps.setBigDecimal(11, java.math.BigDecimal.ZERO);
+
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("SQL: " + query);
+            System.err.println("date=" + settlementDate
+                    + " price=" + nominate_price
+                    + " qty=" + nominate_qty);
+        }
+
         if (result)
             JOptionPane.showConfirmDialog(null, "提交成功！", "信息框", JOptionPane.DEFAULT_OPTION);
         else
@@ -644,8 +694,15 @@ public class PhysicalTradePanel extends JPanel {
                 if (row < 0 || column < 0 || row >= tableTradeConfirm.getRowCount() || column >= tableTradeConfirm.getColumnCount() )
                     return;
                 String settlementDate = ((String) tableTradeConfirm.getValueAt(row, 0)).trim();
-                String tradeId = ((String) tableTradeConfirm.getValueAt(row, 1)).trim();
-                String settlementType = ((String) tableTradeConfirm.getValueAt(row, 5)).trim();
+                String tradeId = ((String) tableModelAccHeadline.getValueAt(0, 0)).trim();
+                String clientId= ((String) tableModelAccHeadline.getValueAt(0, 1)).trim();
+                
+                String account = ((String) tableModelAccHeadline.getValueAt(0, 3)).trim();
+                String taccount= ((String) tableModelAccHeadline.getValueAt(0, 4)).trim();
+                String priceindex     = ((String) tableModelAccHeadline.getValueAt(0, 9)).trim();
+                String settlementPrice= ((String) tableTradeConfirm.getValueAt(row, 4)).trim();
+                String settlementType = ((String) tableTradeConfirm.getValueAt(row, 8)).trim();
+                String nominate_qty   = ((String) tableTradeConfirm.getValueAt(row, 9)).trim();
 
                 SimpleDateFormat ft = new SimpleDateFormat("yyyy-MM-dd");
                 try{
@@ -665,8 +722,9 @@ public class PhysicalTradePanel extends JPanel {
                     return;
                 }
 
-                if (settlementType.equals("期货代持") || settlementType.equals("现金轧差")){
-                    SaveTradeSettlementType(settlementDate,tradeId,settlementType);
+                if (settlementType.equals("未点价") || settlementType.equals("此日点价")){
+                    SaveTradeSettlementType(settlementDate,tradeId,settlementType,nominate_qty,settlementPrice,
+                      clientId,account,taccount,priceindex);
                 }else{
                     String error_msg = "结算模式：" + settlementType + "无效！";
                     JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
