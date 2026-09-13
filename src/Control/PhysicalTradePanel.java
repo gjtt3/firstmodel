@@ -45,7 +45,7 @@ public class PhysicalTradePanel extends JPanel {
     private JTable tableAccDailyReport;
     private DefaultTableModel tableModelAccDailyReport;
 
-    private JTable tableAccTradeSettlement;
+    private JTable tableTradeConfirm;
     private DefaultTableModel tableModelAccTradeSettlement;
 
     private MysqlConnection conn;
@@ -131,8 +131,8 @@ public class PhysicalTradePanel extends JPanel {
         JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:期货代持或现金轧差，右键保存选中行");
         tradeSettlementPanel.add(tradeSettlementlable);
         tableModelAccTradeSettlement = new DefaultTableModel();
-        tableAccTradeSettlement = new JTable(tableModelAccTradeSettlement);
-        JScrollPane scrollPanel04 = new JScrollPane(tableAccTradeSettlement);
+        tableTradeConfirm = new JTable(tableModelAccTradeSettlement);
+        JScrollPane scrollPanel04 = new JScrollPane(tableTradeConfirm);
         vSplitPaneTradeSettle.setTopComponent(tradeSettlementPanel);
         vSplitPaneTradeSettle.setBottomComponent(scrollPanel04);
 
@@ -179,10 +179,10 @@ public class PhysicalTradePanel extends JPanel {
         tableAccTrade.setComponentPopupMenu(createRightClickMenuTrade());
         tableAccHeadline.setComponentPopupMenu(createRightClickMenuHeadline());
         tableAccDailyReport.setComponentPopupMenu(createRightClickMenuDailyReport());
-        tableAccTradeSettlement.setComponentPopupMenu(createRightClickMenuTradeSettlement());
+        tableTradeConfirm.setComponentPopupMenu(clickTradeSettlement());
 
         vector_SettlementType = new Vector<>();
-        vector_SettlementType.add("期货代持");
+        vector_SettlementType.add("此处点价");
         vector_SettlementType.add("现金轧差");
 
         comboBox_SettlementType = new JComboBox<String>(vector_SettlementType);
@@ -374,14 +374,24 @@ public class PhysicalTradePanel extends JPanel {
 
         String query;
         String[] stringArray;
-        stringArray = new String[]{"结算日","品种","类别","现货价格","合同价格","现货(基差)","现货(期货价格)",
-                    "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利"};
-        query ="select date,asset,"+
+        if (tradetype=="生产"){
+            stringArray = new String[]{"结算日","品种","类别","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                    "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利","未定价数量"};
+            query ="select date,asset,"+
                 "(CASE WHEN Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
                 " valueindex,priceindex,basis,future,\n" +
-                " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl from "+ this.dbSchema +
+                " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl,unpricedamount from "+ this.dbSchema +
                 ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
-
+        }
+        else{
+            stringArray = new String[]{"结算日","品种","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                 "当日结算吨数","累计结算吨数","未结算吨数","结算均价","累计盈利","未定价数量"};
+            query ="select date,asset,"+
+                " valueindex,priceindex,basis,future,\n" +
+                " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl,unpricedamount from "+ this.dbSchema +
+                ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
+        }
+        
         System.out.println(query);
         tableModelAccDailyReport.setRowCount(0);
         tableModelAccDailyReport.setColumnIdentifiers(stringArray);
@@ -430,11 +440,14 @@ public class PhysicalTradePanel extends JPanel {
     private void LoadQTAccTradeSettlement(String tradeId,String tradetype){
         String query;
         String[] stringArray;
-        stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","入库数量"};
+        stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","未定价数量","入库数量","点价与否","点价数量"};
         query ="select t1.date,t1.asset,\n"+
                 "(CASE WHEN t1.Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,\n"+
-                " t1.valueindex,t1.priceindex,t1.settlement,t2.quantity\n" +
-                " from "+ this.dbSchema +".swapsettlement as t1 join "+ this.dbSchema +".trade_future_physical as t2 \n"+
+                " t1.valueindex,t1.priceindex,t1.settlement,t1.unpricedamount,t2.quantity,"+
+                "(CASE WHEN t1.action_type in ('price_nomination') THEN '此日点价' ELSE '未点价' END) as action_type,\n"+
+                "t1.nomination_qty\n" +
+                " from "+ this.dbSchema +".swapsettlement as t1 left join "+ this.dbSchema +
+                ".trade_future_physical as t2 \n"+
                 " on t1.date = t2.date and t1.trade_id = t2.parent_id \n"+
                 " and t1.contract = t2.instrument \n"+
                 " where t1.trade_id = '"+ tradeId +"' order by date desc";
@@ -476,8 +489,11 @@ public class PhysicalTradePanel extends JPanel {
                 tableModelAccTradeSettlement.addRow(row);
             }
             if (!tradetype.equals("生产")){
-                tableAccTradeSettlement.getColumnModel().getColumn(columnCount-1).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));}
-            TableFormat(tableAccTradeSettlement, columnCount,true);
+                tableTradeConfirm.getColumnModel().getColumn(columnCount-2).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
+                tableTradeConfirm.getColumnModel().getColumn(columnCount-1).setCellEditor(new DefaultCellEditor(new JTextField()));
+            }
+            
+            TableFormat(tableTradeConfirm, columnCount,true);
         }catch(SQLException e){
             System.out.println(e.getMessage());
         }finally {
@@ -609,7 +625,7 @@ public class PhysicalTradePanel extends JPanel {
         return rightClickMenu;
     }
 
-    private JPopupMenu createRightClickMenuTradeSettlement(){
+    private JPopupMenu clickTradeSettlement(){
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem refreshItem  = new JMenuItem("刷新");
         JMenuItem saveItem  = new JMenuItem("保存选中行");
@@ -623,13 +639,13 @@ public class PhysicalTradePanel extends JPanel {
         });
         saveItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row    = tableAccTradeSettlement.getSelectedRow();
-                int column = tableAccTradeSettlement.getSelectedColumn();
-                if (row < 0 || column < 0 || row >= tableAccTradeSettlement.getRowCount() || column >= tableAccTradeSettlement.getColumnCount() )
+                int row    = tableTradeConfirm.getSelectedRow();
+                int column = tableTradeConfirm.getSelectedColumn();
+                if (row < 0 || column < 0 || row >= tableTradeConfirm.getRowCount() || column >= tableTradeConfirm.getColumnCount() )
                     return;
-                String settlementDate = ((String) tableAccTradeSettlement.getValueAt(row, 0)).trim();
-                String tradeId = ((String) tableAccTradeSettlement.getValueAt(row, 1)).trim();
-                String settlementType = ((String) tableAccTradeSettlement.getValueAt(row, 5)).trim();
+                String settlementDate = ((String) tableTradeConfirm.getValueAt(row, 0)).trim();
+                String tradeId = ((String) tableTradeConfirm.getValueAt(row, 1)).trim();
+                String settlementType = ((String) tableTradeConfirm.getValueAt(row, 5)).trim();
 
                 SimpleDateFormat ft = new SimpleDateFormat("yyyy-MM-dd");
                 try{
@@ -637,11 +653,11 @@ public class PhysicalTradePanel extends JPanel {
                     Date currentDate = new Date();
                     String current_Str = ft.format(currentDate);
                     Date cmp_date = ft.parse(current_Str);
-                    if (date_update.before(cmp_date)){
-                        String error_msg = "无法修改历史数据！";
-                        JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
-                        return;
-                    }
+                    //if (date_update.before(cmp_date)){
+                    //    String error_msg = "无法修改历史数据！";
+                    //    JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
+                    //    return;
+                    //}
                 }catch(ParseException pe){
                     pe.printStackTrace();
                     String error_msg = "结算日无效！";
