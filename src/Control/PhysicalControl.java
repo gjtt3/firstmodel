@@ -54,6 +54,7 @@ public class PhysicalControl extends JPanel {
     private DefaultTableModel CalendarModel; 
     private JTable CalendarTable;
 
+    private String dbSchema;
     private JPanel midleftPanel;
     private JPanel panelB;
     private JPanel rightPanel;
@@ -83,6 +84,7 @@ public class PhysicalControl extends JPanel {
             this.title = title;
             this.parameters = parameters;
             this.hint = hint;
+            this.dbSchema = ConfigManager.GetConfigManager().getPhysicalDB();
         }
         public String getTitle() { return title; }
         public Object[] getParameters() { return parameters; }
@@ -216,6 +218,27 @@ public class PhysicalControl extends JPanel {
         return assets.toArray(new String[0]);
     }
 
+    public String[] CollectAccountList() {
+        String sql = "SELECT distinct AccountName FROM market_maker.account_management";
+        System.out.println(sql);
+        List<String> accounts = new ArrayList<>();
+        try(Statement stmt = this.conn.createStatement();
+            ResultSet resultSet = stmt.executeQuery(sql)){
+                while (resultSet.next()) {
+                    String account = resultSet.getString(1);  // column index 1 = "asset"
+                    if (account != null) {
+                        accounts.add(account.trim());  // optional: trim whitespace
+                    }
+                }
+    
+                // Convert List → String[]
+                return accounts.toArray(new String[0]);
+        }catch(SQLException e){
+            System.out.println(e.getMessage());
+        }
+        return accounts.toArray(new String[0]);
+    }
+
     private void buildOriginalUI(JPanel panel){
         panel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
@@ -223,9 +246,11 @@ public class PhysicalControl extends JPanel {
         gbc.insets = new Insets(10, 10, 10, 10);
 
         String[] AssetList = CollectAssetList();
+        String[] AccountList = CollectAccountList();
+        
         List<QuoteItem> quoteList = new ArrayList<>();
-        quoteList.add(new QuoteItem("业务账户", new String[]{"雨哲现货","清特现货","南胶现货","LH_Phy"}, "选择现货业务账户"));
-        quoteList.add(new QuoteItem("交易对手", new String[]{"雨哲现货","清特现货","南胶现货","LH_Phy"}, "选择现货业务对手方"));
+        quoteList.add(new QuoteItem("业务账户", AccountList, "选择现货业务账户"));
+        quoteList.add(new QuoteItem("交易对手", AccountList, "选择现货业务对手方"));
         quoteList.add(new QuoteItem("策略名称", new String[]{"采购","销售","库存","生产"}, "选择现货策略名称"));
         quoteList.add(new QuoteItem("商品名称", AssetList, "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
