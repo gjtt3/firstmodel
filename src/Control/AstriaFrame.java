@@ -408,9 +408,10 @@ public class AstriaFrame extends JFrame {
             quoteRequest_acc.SetConn(conn);
             quoteRequest_acc.QuoteRequestForm_ACC();
 
-            physicalcontrol = new PhysicalControl();
+            physicalcontrol = new PhysicalControl(this,this.user_role);
             physicalcontrol.SetConn(conn);
             physicalcontrol.PhysicalControl_Init();
+            physicalcontrol.InitData();
 
             physicaltradepanel = new PhysicalTradePanel(this, this.user_role);
             physicaltradepanel.InitUI();

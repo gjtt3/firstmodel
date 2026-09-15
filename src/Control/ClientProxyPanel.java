@@ -160,8 +160,6 @@ public class ClientProxyPanel extends JPanel {
             }
         });
 
-        constraints.weightx=1;    //恢复默认值
-        constraints.weighty=1;    //恢复默认值
         MakePanel(hSplitPane,this,gbaglayout,constraints);
 
         JSplitPane vSplitPane2 = new JSplitPane(JSplitPane.VERTICAL_SPLIT);

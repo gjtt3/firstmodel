@@ -23,6 +23,12 @@ public class ConfigManager {
     public List<String> bookingUserParamList_LM;
     public List<String> userParamList_YZ;
     public List<String> bookingUserParamList_YZ;
+    public List<String> userParamList_XM;
+    public List<String> bookingUserParamList_XM;
+    public List<String> userParamList_XHH;
+    public List<String> bookingUserParamList_XHH;
+
+
     public List<String> userParamList_QT;
     public List<String> bookingUserParamList_QT;
     public List<String> userParamList_CHJ;
@@ -71,6 +77,8 @@ public class ConfigManager {
         dbUserMap.put("山海一号", "fsp_sh01");
         dbUserMap.put("骛实一号", "fsp_wus01");
         dbUserMap.put("骛实二号", "fsp_wus02");
+        dbUserMap.put("测试账户二", "fsp_uat4");
+        dbUserMap.put("新恒汇", "fsp_xhh");
         
         bookingUserMap= new HashMap<>();
         bookingUserMap.put("绿盟", "fsp_uat");
@@ -82,6 +90,9 @@ public class ConfigManager {
         bookingUserMap.put("山海一号", "fsp_sh01");
         bookingUserMap.put("骛实一号", "fsp_wus01");
         bookingUserMap.put("骛实二号", "fsp_wus02");
+        bookingUserMap.put("测试账户二", "fsp_uat4");
+        bookingUserMap.put("新恒汇", "fsp_xhh");
+
 
         bookingDirectionMap= new HashMap<>();
         bookingDirectionMap.put("买", "buy");
@@ -96,7 +107,9 @@ public class ConfigManager {
         userValueMap.put("清特期权", "QT_Option");
         userValueMap.put("山海一号", "SH01");
         userValueMap.put("骛实一号", "WUS01");
-        userValueMap.put("骛实二号", "WUS02");                
+        userValueMap.put("骛实二号", "WUS02");
+        userValueMap.put("测试账户二", "XM");   
+        userValueMap.put("新恒汇", "XHH");                
 
         roleValueMap= new HashMap<>();
         roleValueMap.put("LM","Prop");
@@ -123,6 +136,8 @@ public class ConfigManager {
         userParamList_ALL.add("山海一号");
         userParamList_ALL.add("骛实一号");
         userParamList_ALL.add("骛实二号");
+        userParamList_ALL.add("测试账户二");
+        userParamList_ALL.add("新恒汇");
 
         bookingUserParamList_ALL= new ArrayList<>();
         bookingUserParamList_ALL.add("绿盟");
@@ -134,7 +149,8 @@ public class ConfigManager {
         bookingUserParamList_ALL.add("山海一号");
         bookingUserParamList_ALL.add("骛实一号");
         bookingUserParamList_ALL.add("骛实二号");
-
+        bookingUserParamList_ALL.add("测试账户二");
+        bookingUserParamList_ALL.add("新恒汇");
 
         userParamList_LM =  new ArrayList<>();
         userParamList_LM.add("绿盟");
@@ -147,6 +163,12 @@ public class ConfigManager {
 
         bookingUserParamList_YZ= new ArrayList<>();
         bookingUserParamList_YZ.add("雨哲");
+
+        userParamList_XM =  new ArrayList<>();
+        userParamList_XM.add("测试账户二");
+
+        bookingUserParamList_XM= new ArrayList<>();
+        bookingUserParamList_XM.add("测试账户二");
 
         userParamList_QT =  new ArrayList<>();
         userParamList_QT.add("清特");
@@ -190,6 +212,12 @@ public class ConfigManager {
         bookingUserParamList_WUS02= new ArrayList<>();
         bookingUserParamList_WUS02.add("骛实二号");             
 
+        userParamList_XHH =  new ArrayList<>();
+        userParamList_XHH.add("新恒汇");
+
+        bookingUserParamList_XHH= new ArrayList<>();
+        bookingUserParamList_XHH.add("新恒汇");             
+
         
         userParamList_Market= new ArrayList<>();
         userParamList_Market.add("市场");
@@ -225,12 +253,20 @@ public class ConfigManager {
             return userParamList_LM;
         else if(userRole.equalsIgnoreCase("YZ"))
             return userParamList_YZ;
+        else if(userRole.equalsIgnoreCase("XM"))
+            return userParamList_XM;
         else if(userRole.equalsIgnoreCase("QT"))
             return userParamList_QT;
         else if(userRole.equalsIgnoreCase("CHJ"))
             return userParamList_CHJ;
         else if(userRole.equalsIgnoreCase("NJ"))
             return userParamList_NJ;
+        else if(userRole.equalsIgnoreCase("XM"))
+            return userParamList_XM;
+        else if(userRole.equalsIgnoreCase("XHH"))
+            return userParamList_XHH;
+
+
         else if(userRole.equalsIgnoreCase("QT_Option"))
             return userParamList_QTOption;
 

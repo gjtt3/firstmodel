@@ -34,6 +34,7 @@ import java.util.spi.CalendarDataProvider;
 import java.util.stream.Collectors;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.plaf.TreeUI;
 
 import utility.ConfigManager;
 import utility.ExcelExporter;
@@ -53,8 +54,10 @@ public class PhysicalControl extends JPanel {
     private DefaultTableModel InputTableModel; 
     private DefaultTableModel CalendarModel; 
     private JTable CalendarTable;
-
+    private JComboBox userCmb;
+    private String user_role;
     private String dbSchema;
+    private String dbSchema_Oracle;    
     private JPanel midleftPanel;
     private JPanel panelB;
     private JPanel rightPanel;
@@ -63,16 +66,24 @@ public class PhysicalControl extends JPanel {
     private Map<String, JComboBox<String>> comboMap2= new HashMap<>();
 
     private Connection conn;
+    private JFrame parentFrame;    
     private JButton submitButton;
     public record SpotIndex(String asset, String name,String longname) {};
     private List<SpotIndex> spotIndexData;
     private Map<String, SpotIndex> spotIndexMap = new HashMap<>();
     private Set<LocalDate> HOLIDAYS;
 
+
+    public PhysicalControl(JFrame frame,String user_role) {
+        parentFrame = frame;
+        this.user_role = user_role;
+        this.dbSchema = ConfigManager.GetConfigManager().getPhysicalDB();
+        this.dbSchema_Oracle = ConfigManager.GetConfigManager().getOracleDB();
+    }
+
     public void SetConn(MysqlConnection conn) {
         Connection realConn = conn.getConnection();
         this.conn = realConn;
-       
     }
 
     public class QuoteItem {
@@ -84,7 +95,7 @@ public class PhysicalControl extends JPanel {
             this.title = title;
             this.parameters = parameters;
             this.hint = hint;
-            this.dbSchema = ConfigManager.GetConfigManager().getPhysicalDB();
+            
         }
         public String getTitle() { return title; }
         public Object[] getParameters() { return parameters; }
@@ -107,7 +118,11 @@ public class PhysicalControl extends JPanel {
         panel.add(pane);
     }
 
+    public void InitData(){
 
+        loadButton.setText("刷新数据");
+        loadButton.setEnabled(true);
+    }
 
     public void PhysicalControl_Init() {
 
@@ -115,12 +130,57 @@ public class PhysicalControl extends JPanel {
         HOLIDAYS = loadHolidaysFromDB();
 
         // ====================== 1. Top toolbar (full width) ======================
-        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 8));
-        loadButton = new JButton("刷新输入");
-        topBar.add(loadButton);
-        topBar.add(new JLabel("现货业务管理界面"));
-        add(topBar, BorderLayout.NORTH);
+        //JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 8));
+        //loadButton = new JButton("刷新输入");
+        //topBar.add(loadButton);
+        //topBar.add(new JLabel("现货业务管理界面"));
+        //add(topBar, BorderLayout.NORTH);
         
+        //添加输入框、按钮
+        gbaglayout =new GridBagLayout(); 
+        constraints=new GridBagConstraints();
+        setLayout(gbaglayout);    //使用GridBagLayout布局管理器
+        constraints.fill=GridBagConstraints.BOTH;    //组件填充显示区域
+        constraints.weightx=0.0;    //恢复默认值
+        constraints.gridwidth = GridBagConstraints.REMAINDER;    //结束行
+
+        JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel userlable = new JLabel("用户:");
+        userCmb = new JComboBox();
+        userCmb.setSize(200,20);
+
+        loadButton = new JButton("刷新数据");
+        JLabel commentlable = new JLabel("表格支持右键展示明细和右键导出");
+        InitUserCmb();
+
+        inputPanel.add(userlable);
+        inputPanel.add(userCmb);
+        inputPanel.add(loadButton);
+        inputPanel.add(commentlable);
+        constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
+        gbaglayout.setConstraints(inputPanel,constraints);
+        add(inputPanel);
+
+        JPanel formWrapper = new JPanel();
+        formWrapper.setLayout(new BoxLayout(formWrapper, BoxLayout.Y_AXIS));
+        formWrapper.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        loadButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                loadButton.setText("Loading....");
+                loadButton.setEnabled(false);
+                //System.out.println("Loading....");
+                setPrice(midleftPanel);//,"已入库/已定价");
+                setStartEndDate(panelB);    
+                InitUserCmb(); 
+                //buildOriginalUI(formWrapper);
+                loadButton.setText("刷新数据");
+                loadButton.setEnabled(true);
+            }
+        });
+        loadButton.setText("Loading....");
+        loadButton.setEnabled(false);
 
         // ====================== 2. Main horizontal split (left =  panels, right = 1) ======================
         JSplitPane mainHorizontalSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
@@ -135,12 +195,12 @@ public class PhysicalControl extends JPanel {
         leftVerticalSplit.setDividerSize(8);
         leftVerticalSplit.setResizeWeight(0.4);           // top panel gets 60% of left space
 
+        constraints.weightx=1;    //恢复默认值
+        constraints.weighty=1;    //恢复默认值
+
         JPanel upperleftPanel = new JPanel(new BorderLayout());
         upperleftPanel.setBorder(BorderFactory.createTitledBorder("新增/编辑 现货业务"));
 
-        JPanel formWrapper = new JPanel();
-        formWrapper.setLayout(new BoxLayout(formWrapper, BoxLayout.Y_AXIS));
-        formWrapper.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         upperleftPanel.add(new JScrollPane(formWrapper), BorderLayout.CENTER);
         leftVerticalSplit.setTopComponent(upperleftPanel);
@@ -170,29 +230,49 @@ public class PhysicalControl extends JPanel {
         rightPanel = new JPanel(new BorderLayout());
         rightPanel.setBorder(BorderFactory.createTitledBorder("现货交割-结算日历"));
 
+        rightPanel.add(new JScrollPane(CalendarTable), BorderLayout.CENTER);
+        mainHorizontalSplit.setRightComponent(rightPanel);
+
         JPanel formWrapper2 = new JPanel();
         formWrapper2.setLayout(new BoxLayout(formWrapper2, BoxLayout.Y_AXIS));
         formWrapper2.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        rightPanel.add(new JScrollPane(CalendarTable), BorderLayout.CENTER);
-        mainHorizontalSplit.setRightComponent(rightPanel);
 
         // ====================== 3. Add everything ======================
-        add(mainHorizontalSplit, BorderLayout.CENTER);
+        //add(mainHorizontalSplit, BorderLayout.CENTER);
+        MakePanel(mainHorizontalSplit,this,gbaglayout,constraints);
         buildOriginalUI(formWrapper);  
         setPrice(midleftPanel);//,"已入库/已定价");
         setStartEndDate(panelB);
         //setCalendar();
-        loadButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                loadButton.setText("Loading....");
-                loadButton.setEnabled(false);
-                System.out.println("Loading....");
-                setPrice(midleftPanel);//,"已入库/已定价");
-                setStartEndDate(panelB);                
-                loadButton.setText("刷新数据");
-                loadButton.setEnabled(true);
+
+    }
+
+
+    private void  InitUserCmb(){
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,false);
+        for (int i = 0; i < userList.size(); i++){
+            userCmb.addItem(userList.get(i));
+        }
+        String DFUser = userCmb.getSelectedItem().toString();// "雨哲";
+        if (DFUser=="绿盟" )
+           DFUser = "雨哲";
+        if (DFUser=="清特")
+           DFUser = "清特";
+        
+        // dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(DFUser);
+        
+        userCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                if (event.getStateChange() != ItemEvent.SELECTED) return;
+
+                dbSchema = ConfigManager.GetConfigManager()
+                        .dbUserMap.get(userCmb.getSelectedItem().toString());
+
+                // 只刷新「业务账户」这一格的下拉列表
+                String[] accountList1 = CollectAccountList("True");
+                updateComboBoxItems("业务账户", accountList1, comboMap);
             }
         });
     }
@@ -218,8 +298,13 @@ public class PhysicalControl extends JPanel {
         return assets.toArray(new String[0]);
     }
 
-    public String[] CollectAccountList() {
-        String sql = "SELECT distinct AccountName FROM market_maker.account_management";
+    public String[] CollectAccountList(String ExclFlag) {
+        String sql;
+        if (ExclFlag=="True"){
+            sql = "SELECT distinct AccountName FROM market_maker.account_management where Address='"+this.dbSchema+"'";
+        }else{
+            sql = "SELECT distinct AccountName FROM market_maker.account_management";
+        }
         System.out.println(sql);
         List<String> accounts = new ArrayList<>();
         try(Statement stmt = this.conn.createStatement();
@@ -246,11 +331,12 @@ public class PhysicalControl extends JPanel {
         gbc.insets = new Insets(10, 10, 10, 10);
 
         String[] AssetList = CollectAssetList();
-        String[] AccountList = CollectAccountList();
+        String[] AccountList1 = CollectAccountList("True");
+        String[] AccountList2 = CollectAccountList("False");
         
         List<QuoteItem> quoteList = new ArrayList<>();
-        quoteList.add(new QuoteItem("业务账户", AccountList, "选择现货业务账户"));
-        quoteList.add(new QuoteItem("交易对手", AccountList, "选择现货业务对手方"));
+        quoteList.add(new QuoteItem("业务账户", AccountList1, "选择现货业务账户"));
+        quoteList.add(new QuoteItem("交易对手", AccountList2, "选择现货业务对手方"));
         quoteList.add(new QuoteItem("策略名称", new String[]{"采购","销售","库存","生产"}, "选择现货策略名称"));
         quoteList.add(new QuoteItem("商品名称", AssetList, "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
@@ -479,11 +565,11 @@ public class PhysicalControl extends JPanel {
             return;}
 
         String sql = """
-            INSERT INTO fsp_uat4.trade_physicalswap
+            INSERT INTO %s.trade_physicalswap
             (account,tradingaccount,trade_id,strategy,
             asset,swapindex,quantity,trade_date,start_date,end_date,type,details,client_id)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-            """;
+            """.formatted(this.dbSchema);
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             for (int i = 0; i < values.length; i++) {
                 pstmt.setString(i + 1, values[i]);
@@ -989,7 +1075,7 @@ public class PhysicalControl extends JPanel {
     }
 
     private void submitCalendar() {
-        String query = "INSERT INTO fsp_uat4.physicalschedule " +
+        String query = "INSERT INTO "+ this.dbSchema+".physicalschedule " +
                  " (`trade_id`,`date`,`market_index`,`strike`,`exc_volume`,`settlement`,`action`)" +
                  " VALUES (?,?,?,?,?,?,?)";
 
