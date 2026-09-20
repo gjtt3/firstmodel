@@ -37,6 +37,7 @@ public class PhysicalTradePanel extends JPanel {
     private GridBagConstraints constraints;
     private String dbSchema;
     private JButton loadButton;
+    private JComboBox userCmb;
 
     private JTable tableAccTrade;
     private DefaultTableModel tableModelAccTrade;
@@ -83,13 +84,22 @@ public class PhysicalTradePanel extends JPanel {
 
         //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
+        JLabel userlable = new JLabel("用户:");
+        userCmb = new JComboBox();
+        userCmb.setSize(200,20);
+
         loadButton = new JButton("刷新数据");
         JLabel commentlable = new JLabel("表格支持右键展示明细和右键导出");
+        InitUserCmb();
+
+        inputPanel.add(userlable);
+        inputPanel.add(userCmb);
         inputPanel.add(loadButton);
         inputPanel.add(commentlable);
         constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
         gbaglayout.setConstraints(inputPanel,constraints);
         add(inputPanel);
+;
         loadButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -211,12 +221,37 @@ public class PhysicalTradePanel extends JPanel {
         loadButton.setEnabled(true);
     }
 
+    private void  InitUserCmb(){
+        List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,false);
+        for (int i = 0; i < userList.size(); i++){
+            userCmb.addItem(userList.get(i));
+        }
+        String DFUser = userCmb.getSelectedItem().toString();// "雨哲";
+        if (DFUser=="绿盟" )
+           DFUser = "雨哲";
+        if (DFUser=="清特")
+           DFUser = "清特";
+        
+        // dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
+        dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(DFUser);
+        
+        userCmb.addItemListener(new ItemListener(){
+            public void itemStateChanged(ItemEvent event) {
+                if (event.getStateChange() != ItemEvent.SELECTED) return;
+
+                dbSchema = ConfigManager.GetConfigManager()
+                        .dbUserMap.get(userCmb.getSelectedItem().toString());
+            }
+        });
+    }
+
+
     private void LoadPhysicalTradeData(){
 
         String[] stringArray = {"交易ID","交易日期","交易账户","策略","指数","开始日期","结束日期","数量"};
         String query ="select trade_id,trade_date,tradingaccount,strategy,"+
                       "swapindex,start_date,end_date, quantity\n" +
-                      "FROM "+ this.dbSchema +".trade_physicalswap where account = '雨哲现货'"; 
+                      "FROM "+ this.dbSchema +".trade_physicalswap "; 
                       //ConfigManager.GetConfigManager().getQtAccAccount() +"' order by trade_date desc";
         System.out.println(query);
         tableModelAccTrade.setRowCount(0);
@@ -280,7 +315,7 @@ public class PhysicalTradePanel extends JPanel {
 
         String query = "SELECT trade_id, client_id, trade_date, account, tradingaccount, strategy, details " +
                     "FROM " + this.dbSchema + ".trade_physicalswap " +
-                    "WHERE account = '雨哲现货'  and trade_id = '" + TradeId0 + "' " +
+                    "WHERE trade_id = '" + TradeId0 + "' " +
                     "ORDER BY trade_date DESC";
 
         System.out.println(query);
@@ -563,9 +598,9 @@ public class PhysicalTradePanel extends JPanel {
 
         query = "INSERT IGNORE INTO " + this.dbSchema + ".trade_future_physical"
         + " (`client_id`,`account`,`tradingaccount`,`trade_id`,`parent_id`,"
-        + " `date`,`strategy`,`instrument`,"
+        + " `date`,`strategy`,`instrument`,`indexname`,"
         + " `price`,`quantity`,`fee`)"
-        + " VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+        + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
 
         try (PreparedStatement ps = conn2.prepareStatement(query)) {
             ps.setString(1, client_id);
@@ -579,10 +614,11 @@ public class PhysicalTradePanel extends JPanel {
 
             ps.setString(7, Strategy);
             ps.setString(8, priceindex);
+            ps.setString(9, priceindex);
 
-            ps.setBigDecimal(9, new java.math.BigDecimal(nominate_price));
-            ps.setBigDecimal(10, new java.math.BigDecimal(nominate_qty));
-            ps.setBigDecimal(11, java.math.BigDecimal.ZERO);
+            ps.setBigDecimal(10, new java.math.BigDecimal(nominate_price));
+            ps.setBigDecimal(11, new java.math.BigDecimal(nominate_qty));
+            ps.setBigDecimal(12, java.math.BigDecimal.ZERO);
 
             ps.executeUpdate();
         } catch (SQLException e) {

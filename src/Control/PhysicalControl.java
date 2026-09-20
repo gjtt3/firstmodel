@@ -125,8 +125,6 @@ public class PhysicalControl extends JPanel {
     }
 
     public void PhysicalControl_Init() {
-
-        setLayout(new BorderLayout());
         HOLIDAYS = loadHolidaysFromDB();
 
         // ====================== 1. Top toolbar (full width) ======================

@@ -229,7 +229,7 @@ public class ConfigManager {
         QTACC_DataAccount = "MM1";
         QTACC_DataStrategy = "ACC";
         Oracle_DBStr = "market_maker";
-        Physical_DBStr = "fsp_uat4";
+        Physical_DBStr = "fsp_xhh";
         Physical_Account = "雨哲现货";
 
         LMFinance_roleStr = "LM_FINANCE";
