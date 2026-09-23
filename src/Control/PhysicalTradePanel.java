@@ -58,6 +58,7 @@ public class PhysicalTradePanel extends JPanel {
     private String user_role;
     private String strCurrentTradeId;
     private String tradetype;
+    private String pricenominationflag;
     private Vector<String> vector_SettlementType;
     private JComboBox<String> comboBox_SettlementType;
 
@@ -399,6 +400,8 @@ public class PhysicalTradePanel extends JPanel {
                             pricenomi
                         };
                         tableModelAccHeadline.addRow(row);
+                        tradetype = strategy;
+                        pricenominationflag = pricenomi;
                     }
 
                 } catch (Exception e) {
@@ -419,37 +422,63 @@ public class PhysicalTradePanel extends JPanel {
 
         String query;
         String[] stringArray;
-        if (tradetype=="生产"){
-            stringArray = new String[]{"结算日","品种","类别","现货价格","合同价格","现货(基差)","现货(期货价格)",
-                    "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利","未定价数量"};
-            query ="select date,asset,"+
-                "(CASE WHEN Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
-                " valueindex,priceindex,basis,future,\n" +
-                " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl,unpricedamount from "+ this.dbSchema +
-                ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
-        }
-        else{
-            stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
-                    "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利","未定价数量"};
-            //query0 ="select date,"+
+        if (tradetype.equals("生产")){
+            //stringArray = new String[]{"结算日","品种","类别","现货价格","合同价格","现货(基差)","现货(期货价格)",
+            //        "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利","未定价数量"};
+            //query ="select date,asset,"+
+            //    "(CASE WHEN Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
             //    " valueindex,priceindex,basis,future,\n" +
             //    " settlement,cum_settlement,non_settle_amount,avg_settle_cost,cumpnl,unpricedamount from "+ this.dbSchema +
             //    ".swapsettlement where trade_id = '"+ tradeId +"' order by date desc";
-            query = "select S.date,\n"+
-                " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
-                " S.non_settle_amount,S.avg_settle_cost,S.cumpnl,"+
-                " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty \n"+
-                " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
-                " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
-                " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+
-                " group by date, parent_id, strategy, instrument) P \n"+
-                " on P.date<=S.date and P.parent_id = S.trade_id \n"+
-                " where S.trade_id ='"+ tradeId +"' \n"+
-                " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
-                " S.unpricedamount \n "+
-                " order by S.date desc";
-
-
+            stringArray = new String[]{"结算日","品种","类别", "现货价格","合同价格","现货(基差)","现货(期货价格)",
+                    "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利"};
+            query = " select S.date,S.asset,\n"+
+                    "(CASE WHEN S.Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
+                    " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
+                    " S.non_settle_amount,S.avg_settle_cost,S.cumpnl,"+
+                    " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty \n"+
+                    " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
+                    " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
+                    " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+
+                    " group by date, parent_id, strategy, instrument) P \n"+
+                    " on P.date<=S.date and P.parent_id = S.trade_id \n"+
+                    " where S.trade_id ='"+ tradeId +"' \n"+
+                    " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty\n"+
+                    //" S.unpricedamount \n "+
+                    " order by S.date desc";
+        }
+        else{
+            if (pricenominationflag.equals("true")){
+                stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                        "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利","未定价数量"};
+                query = " select S.date,\n"+
+                        " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
+                        " S.non_settle_amount,S.avg_settle_cost,S.cumpnl,"+
+                        " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty \n"+
+                        " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
+                        " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
+                        " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+
+                        " group by date, parent_id, strategy, instrument) P \n"+
+                        " on P.date<=S.date and P.parent_id = S.trade_id \n"+
+                        " where S.trade_id ='"+ tradeId +"' \n"+
+                        " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
+                        " S.unpricedamount \n "+
+                        " order by S.date desc";
+                }else{
+                stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                        "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利"};
+                query = " select S.date,\n"+
+                        " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
+                        " S.non_settle_amount,S.avg_settle_cost,S.cumpnl"+
+                        " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
+                        " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
+                        " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+
+                        " group by date, parent_id, strategy, instrument) P \n"+
+                        " on P.date<=S.date and P.parent_id = S.trade_id \n"+
+                        " where S.trade_id ='"+ tradeId +"' \n"+
+                        " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type\n"+
+                        " order by S.date desc";                
+                }
         }
         
         System.out.println(query);
@@ -502,20 +531,10 @@ public class PhysicalTradePanel extends JPanel {
         String[] stringArray;
 
         //stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","未定价数量","入库数量","点价与否","点价数量"};
-        stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","未定价数量","点价与否","点价数量"};
-        
-        //query ="select t1.date,t1.asset,\n"+
-        //        "(CASE WHEN t1.Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,\n"+
-        //        " t1.valueindex,t1.priceindex,t1.settlement,t1.unpricedamount,t2.quantity,"+
-        //        "(CASE WHEN t1.action_type in ('nominated') THEN '此日点价' ELSE '未点价' END) as action_type,\n"+
-        //        "t1.nomination_qty\n" +
-        //        " from "+ this.dbSchema +".swapsettlement as t1 left join "+ this.dbSchema +
-        //        ".trade_future_physical as t2 \n"+
-        //        " on t1.date = t2.date and t1.trade_id = t2.parent_id \n"+
-        //        " and t1.contract = t2.instrument \n"+
-        //        " where t1.trade_id = '"+ tradeId +"' order by date desc";
-       
-        query = "select S.date,\n"+
+
+        if (pricenominationflag.equals("true")){
+            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","未定价数量","点价与否","点价数量"};
+            query = "select S.date,\n"+
                 " S.valueindex,S.priceindex,S.settlement,\n"+
                 " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty,\n"+
                 "(CASE WHEN S.action_type in ('nominated') THEN '此日点价' ELSE '未点价' END) as action_type,\n"+
@@ -529,6 +548,21 @@ public class PhysicalTradePanel extends JPanel {
                 " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
                 " S.unpricedamount \n "+
                 " order by S.date desc";
+        }else{
+            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","未定价数量"};
+            query = "select S.date,\n"+
+                " S.valueindex,S.priceindex,S.settlement,\n"+
+                " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty\n"+
+                " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
+                " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
+                " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+
+                " group by date, parent_id, strategy, instrument) P \n"+
+                " on P.date<=S.date and P.parent_id = S.trade_id \n"+
+                " where S.trade_id ='"+ tradeId +"' \n"+
+                " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
+                " S.unpricedamount \n "+
+                " order by S.date desc";
+        }
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
         tableModelAccTradeSettlement.setColumnIdentifiers(stringArray);
@@ -669,7 +703,8 @@ public class PhysicalTradePanel extends JPanel {
                 if (row < 0 || column < 0 || row >= tableAccTrade.getRowCount() || column >= tableAccTrade.getColumnCount() )
                     return;
                 strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
-                tradetype = (String) tableAccTrade.getValueAt(row, 3);
+                //tradetype = (String) tableAccTrade.getValueAt(row,5);// 3);
+                //pricenominationflag = (String) tableAccTrade.getValueAt(row,15);// 3);
                 System.out.println(strCurrentTradeId);
                 LoadQTAccHeadlineData(strCurrentTradeId);
                 LoadQTAccDailyReportData(strCurrentTradeId,tradetype);
