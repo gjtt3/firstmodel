@@ -27,6 +27,7 @@ public class AstriaFrame extends JFrame {
     private QuoteRequestForm_ACC quoteRequest_acc;    
     private PhysicalControl physicalcontrol;
     private PhysicalTradePanel physicaltradepanel;
+    private PhysicalInventoryPanel physicalinventorypanel;
     private MMPanel mmpanel;
     private QTACCPanel qtaccPanel;
     private QTSACCPanel qtsaccPanel;
@@ -270,6 +271,16 @@ public class AstriaFrame extends JFrame {
             }
         });
 
+        JMenuItem PhysicalControl3 = new JMenuItem("库存管理");
+        PhysicalControl3.setActionCommand("PhysicalControl3");
+        PhysicalControl3.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                setTitle(version + "    " + PhysicalControl3.getText());
+                cardLayout.show(mainPanel, "P21");
+            }
+        });
+
+
 
         if(this.user_role.equals(ConfigManager.GetConfigManager().getQtAccRole())){
             qtaccPanel = new QTACCPanel(this, this.user_role);
@@ -418,6 +429,11 @@ public class AstriaFrame extends JFrame {
             physicaltradepanel.SetConn(conn);
             physicaltradepanel.InitData();
 
+            physicalinventorypanel = new PhysicalInventoryPanel(this, this.user_role);
+            physicalinventorypanel.InitUI();
+            physicalinventorypanel.SetConn(conn);
+            physicalinventorypanel.InitData();            
+
             mainPanel.add(pnlPanel,"P1");
             mainPanel.add(senarioPanel,"P2");
             mainPanel.add(daliyPnlPanel,"P3");
@@ -438,7 +454,8 @@ public class AstriaFrame extends JFrame {
             mainPanel.add(quoteRequest,"P17");
             mainPanel.add(quoteRequest_acc,"P18");
             mainPanel.add(physicalcontrol,"P19");     
-            mainPanel.add(physicaltradepanel,"P20");            
+            mainPanel.add(physicaltradepanel,"P20");  
+            mainPanel.add(physicalinventorypanel,"P21");            
 
             menuBar.add(profitMenu);
             menuBar.add(analysisMenu);
@@ -474,6 +491,7 @@ public class AstriaFrame extends JFrame {
 
             physicalMenu.add(PhysicalControl1);
             physicalMenu.add(PhysicalControl2);
+            physicalMenu.add(PhysicalControl3);
         }
     }
 }

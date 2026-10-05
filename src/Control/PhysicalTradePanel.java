@@ -254,6 +254,9 @@ public class PhysicalTradePanel extends JPanel {
                       "swapindex,start_date,end_date, quantity\n" +
                       "FROM "+ this.dbSchema +".trade_physicalswap "; 
                       //ConfigManager.GetConfigManager().getQtAccAccount() +"' order by trade_date desc";
+
+
+      //ConfigManager.GetConfigManager().getQtAccAccount() +"' order by trade_date desc";
         System.out.println(query);
         tableModelAccTrade.setRowCount(0);
         tableModelAccTrade.setColumnIdentifiers(stringArray);
