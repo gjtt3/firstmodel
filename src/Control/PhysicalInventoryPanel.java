@@ -259,7 +259,7 @@ public class PhysicalInventoryPanel extends JPanel {
                       " sum(CASE WHEN b.strategy like '%销售%' THEN c.quantity ELSE 0 END) as 销售,"+
                       " sum(CASE WHEN b.strategy like '%生产%' THEN c.quantity ELSE 0 END) as 生产"+
                       " from "+ this.dbSchema +".trade_future_physical c "+
-                      " join (select * from fundamental.spotindex_definition) a "+
+                      " join (select * from fundamental.spotindex_definition where type ='price') a "+
                       " join (select * from "+ this.dbSchema +".trade_physicalswap) b "+
                       " on c.instrument = a.note and c.parent_id= b.trade_id"+
                       " group by a.asset";
