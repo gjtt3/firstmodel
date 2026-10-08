@@ -25,6 +25,9 @@ public class ConfigManager {
     public List<String> bookingUserParamList_YZ;
     public List<String> userParamList_XM;
     public List<String> bookingUserParamList_XM;
+    public List<String> userParamList_Test;
+    public List<String> bookingUserParamList_Test;
+
     public List<String> userParamList_XHH;
     public List<String> bookingUserParamList_XHH;
 
@@ -77,6 +80,7 @@ public class ConfigManager {
         dbUserMap.put("山海一号", "fsp_sh01");
         dbUserMap.put("骛实一号", "fsp_wus01");
         dbUserMap.put("骛实二号", "fsp_wus02");
+        dbUserMap.put("测试账户一", "fsp_uat_model");
         dbUserMap.put("测试账户二", "fsp_uat4");
         dbUserMap.put("新恒汇", "fsp_xhh");
         
@@ -90,6 +94,7 @@ public class ConfigManager {
         bookingUserMap.put("山海一号", "fsp_sh01");
         bookingUserMap.put("骛实一号", "fsp_wus01");
         bookingUserMap.put("骛实二号", "fsp_wus02");
+        bookingUserMap.put("测试账户一", "fsp_uat_model");        
         bookingUserMap.put("测试账户二", "fsp_uat4");
         bookingUserMap.put("新恒汇", "fsp_xhh");
 
@@ -108,6 +113,7 @@ public class ConfigManager {
         userValueMap.put("山海一号", "SH01");
         userValueMap.put("骛实一号", "WUS01");
         userValueMap.put("骛实二号", "WUS02");
+        userValueMap.put("测试账户一", "Test");   
         userValueMap.put("测试账户二", "XM");   
         userValueMap.put("新恒汇", "XHH");                
 
@@ -136,6 +142,7 @@ public class ConfigManager {
         userParamList_ALL.add("山海一号");
         userParamList_ALL.add("骛实一号");
         userParamList_ALL.add("骛实二号");
+        userParamList_ALL.add("测试账户一");
         userParamList_ALL.add("测试账户二");
         userParamList_ALL.add("新恒汇");
 
@@ -149,6 +156,7 @@ public class ConfigManager {
         bookingUserParamList_ALL.add("山海一号");
         bookingUserParamList_ALL.add("骛实一号");
         bookingUserParamList_ALL.add("骛实二号");
+        bookingUserParamList_ALL.add("测试账户一");
         bookingUserParamList_ALL.add("测试账户二");
         bookingUserParamList_ALL.add("新恒汇");
 
@@ -169,6 +177,12 @@ public class ConfigManager {
 
         bookingUserParamList_XM= new ArrayList<>();
         bookingUserParamList_XM.add("测试账户二");
+
+        userParamList_Test =  new ArrayList<>();
+        userParamList_Test.add("测试账户一");
+
+        bookingUserParamList_Test= new ArrayList<>();
+        bookingUserParamList_Test.add("测试账户一");
 
         userParamList_QT =  new ArrayList<>();
         userParamList_QT.add("清特");
@@ -265,6 +279,9 @@ public class ConfigManager {
             return userParamList_XM;
         else if(userRole.equalsIgnoreCase("XHH"))
             return userParamList_XHH;
+        else if(userRole.equalsIgnoreCase("Test"))
+            return userParamList_Test;
+
 
 
         else if(userRole.equalsIgnoreCase("QT_Option"))
