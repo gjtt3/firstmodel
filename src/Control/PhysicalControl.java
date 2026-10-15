@@ -339,7 +339,8 @@ public class PhysicalControl extends JPanel {
         quoteList.add(new QuoteItem("商品名称", AssetList, "选择交易商品"));
         quoteList.add(new QuoteItem("挂钩期货", new String[]{"TA601","EG2601"}, "选择挂钩期货合约"));
         quoteList.add(new QuoteItem("商品指数", new String[]{"index1","index2"}, "选择挂钩现货指数"));
-        quoteList.add(new QuoteItem("价格调整", new Double[]{0.0,1.0}, "输入价格调整幅度"));
+        quoteList.add(new QuoteItem("合同价格调整", new Double[]{0.0,1.0}, "输入价格调整幅度"));
+        quoteList.add(new QuoteItem("物流费用", new Double[]{0.0,1.0}, "物流费用"));
         quoteList.add(new QuoteItem("物流环节", new String[]{"采购","销售","库存","生产"}, "选择业务类别"));
         quoteList.add(new QuoteItem("已入库", new String[]{"是","否"}, "现货是否已经入库"));
         quoteList.add(new QuoteItem("已定价", new String[]{"是","否"}, "是否已定价"));
@@ -352,7 +353,7 @@ public class PhysicalControl extends JPanel {
         comboMap.clear(); // Optional: clear old mappings if needed
         int ColumnAdj = 0;
         int RowAdj = 0;
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 14; i++) {
             String itemName = quoteList.get(i).getTitle();
             String hintText = quoteList.get(i).getHint();
             Object[] inputinfo = quoteList.get(i).getParameters();
@@ -380,7 +381,7 @@ public class PhysicalControl extends JPanel {
             panel.add(hint, gbc);
             comboMap.put(itemName, inputBox);
         }
-        gbc.gridx = 0; gbc.gridy = 13;
+        gbc.gridx = 0; gbc.gridy = 14;
         gbc.gridwidth = 6;
         gbc.anchor    = GridBagConstraints.CENTER;
         gbc.insets    = new Insets(30, 0, 10, 0);
@@ -451,7 +452,8 @@ public class PhysicalControl extends JPanel {
 
             Leg1.put("valueindex", getComboValue("商品指数"));
             Leg1.put("valueindextype","spotindex");
-            Leg1.put("valueadj",getComboValue("价格调整"));
+            Leg1.put("valueadj",Double.parseDouble(getComboValue("合同价格调整"))
+                                        +Double.parseDouble(getComboValue("物流费用")));
             Leg1.put("direction","buy");
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             Leg1.put("startdate", getComboValue2("交货起始").toString());
@@ -488,8 +490,8 @@ public class PhysicalControl extends JPanel {
             Leg1.put("assetname", getComboValue("商品名称"));
             Leg1.put("valueindex", getComboValue("商品指数"));
             Leg1.put("valueindextype","spotindex");
-            Leg1.put("valueadj",getComboValue("价格调整"));
-
+            Leg1.put("valueadj",Double.parseDouble(getComboValue("合同价格调整"))
+                                        +Double.parseDouble(getComboValue("物流费用")));
             Leg1.put("direction",Direction);
             Leg1.put("tradedate", getComboValue2("交易日").toString());
             
