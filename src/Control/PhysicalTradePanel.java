@@ -438,8 +438,7 @@ public class PhysicalTradePanel extends JPanel {
             query = " select S.date,S.asset,\n"+
                     "(CASE WHEN S.Terms like '%Leg1' THEN '产品' ELSE '原料' END) as type,"+
                     " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
-                    " S.non_settle_amount,S.avg_settle_cost,S.cumpnl,"+
-                    " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty \n"+
+                    " S.non_settle_amount,S.avg_settle_cost,S.cumpnl \n"+
                     " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
                     " (select date, parent_id, strategy, instrument, sum(quantity) as quantity \n"+
                     " from "+ this.dbSchema +".trade_future_physical where strategy = '点价' \n"+

@@ -531,28 +531,48 @@ public class PhysicalInventoryPanel extends JPanel {
 
         //stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","未定价数量","入库数量","点价与否","点价数量"};
 
-        stringArray = new String[]{"结算日","品种","总库存",
-                                  "采购","销售","生产","总损益","采销合同","库存损益","点价盈亏"};
-        query = " select 日期,品种,采购+销售+生产 as 总量,采购,销售,生产, \n"+
-                " sum(合同浮盈亏+库存损益+点价损益) over (ORDER BY 日期) as 总盈亏,\n"+
-                " sum(合同浮盈亏) over (ORDER BY 日期) as 合同累计盈亏,\n"+
-                " sum(库存损益) over (ORDER BY 日期) as 库存累计盈亏,\n"+
-                " sum(点价损益) over (ORDER BY 日期) as 点价累计盈亏\n"+
-                " from\n"+
-                " (SELECT c.trade_date as 日期,\n"+
-                "      c.asset AS 品种,\n"+
-                "      SUM(CASE WHEN b.strategy LIKE '%采购%' THEN c.quantity/2 ELSE 0 END) AS 采购,\n"+
-                "      SUM(CASE WHEN b.strategy LIKE '%销售%' THEN c.quantity/2 ELSE 0 END) AS 销售,\n"+
-                "      SUM(CASE WHEN b.strategy LIKE '%生产%' THEN c.quantity/2 ELSE 0 END) AS 生产,\n"+
-                "    	 SUM(CASE WHEN c.dealtype = 'GenSwap' THEN c.total_pnl ELSE 0 END) as 合同浮盈亏,\n"+
-                " 	 SUM(CASE WHEN c.dealtype = 'Future' and c.strategy = '库存' THEN total_pnl ELSE 0 END) as 库存损益,\n"+
-                " 	 SUM(CASE WHEN c.dealtype = 'Future' and c.strategy = '点价' THEN total_pnl ELSE 0 END) as 点价损益     \n"+
-                "  FROM fsp_uat4.pnltable2 c \n"+
-                "  JOIN fsp_uat4.trade_physicalswap b \n"+
-                "    ON c.parent_id = b.trade_id \n"+
-                "  WHERE c.asset = '"+tradeId+"'  \n"+
-                "  GROUP BY c.asset, c.trade_date ) d\n"+
-                "  order by d.日期 desc ";
+        stringArray = new String[]{"结算日","品种","总库存","套保头寸","合同头寸",
+                                  "采购","销售","生产","合同损益","总损益","采销合同","库存损益","点价盈亏","套保盈亏"};
+        query = "SELECT d.trade_date, \n"+
+                " d.asset,\n"+
+                " d.采购 + d.销售 + d.生产+a.合同头寸 AS 现货库存,\n"+
+                " a.套保头寸,\n"+
+                " a.合同头寸,\n"+
+                " d.采购,\n"+
+                " d.销售,\n"+
+                " d.生产,\n"+
+                " a.合同损益,\n"+
+                " SUM(d.合同浮盈亏 + d.库存损益 + d.点价损益) OVER (ORDER BY d.trade_date) AS 现货总盈亏,\n"+
+                " SUM(d.合同浮盈亏) OVER (ORDER BY d.trade_date) AS 合同累计盈亏,\n"+
+                " SUM(d.库存损益) OVER (ORDER BY d.trade_date) AS 库存累计盈亏,\n"+
+                " SUM(d.点价损益) OVER (ORDER BY d.trade_date) AS 点价累计盈亏,\n"+
+                " SUM(a.套保损益) OVER (ORDER BY a.trade_date) AS 套保累计盈亏 \n"+                
+                " FROM (\n"+
+                    " SELECT \n"+ 
+                        " c.trade_date, \n"+
+                        " c.asset, \n"+
+                        " SUM(CASE WHEN b.strategy LIKE '%采购%' THEN c.quantity / 2 ELSE 0 END) AS 采购, \n"+
+                        " SUM(CASE WHEN b.strategy LIKE '%销售%' THEN c.quantity / 2 ELSE 0 END) AS 销售, \n"+
+                        " SUM(CASE WHEN b.strategy LIKE '%生产%' THEN c.quantity / 2 ELSE 0 END) AS 生产, \n"+
+                        " SUM(CASE WHEN c.dealtype = 'GenSwap' THEN c.total_pnl ELSE 0 END) AS 合同浮盈亏, \n"+
+                        " SUM(CASE WHEN c.dealtype = 'Future' AND c.strategy = '库存' THEN c.total_pnl ELSE 0 END) AS 库存损益, \n"+
+                        " SUM(CASE WHEN c.dealtype = 'Future' AND c.strategy = '点价' THEN c.total_pnl ELSE 0 END) AS 点价损益 \n"+
+                    " FROM fsp_uat4.pnltable2 c \n"+
+                    " JOIN fsp_uat4.trade_physicalswap b  \n"+
+                    " ON c.parent_id = b.trade_id \n"+
+                    " GROUP BY c.asset, c.trade_date ) d \n"+
+                " LEFT JOIN ( \n"+
+                "     SELECT trade_date, \n"+
+                "         asset, \n"+
+                "         SUM(CASE WHEN dealtype = 'Future' AND contract_type = 'futureindex' THEN delta ELSE 0 END) AS 套保头寸,\n"+
+                "         SUM(CASE WHEN dealtype = 'Future' AND contract_type = 'futureindex' THEN total_pnl ELSE 0 END) AS 套保损益,\n"+   
+                "         SUM(CASE WHEN dealtype = 'GenSwap' AND contract_type = 'basisindex' THEN delta ELSE 0 END) AS 合同头寸,\n"+  
+                "         SUM(CASE WHEN dealtype = 'GenSwap' THEN total_pnl ELSE 0 END) AS 合同损益\n"+               
+                "     FROM fsp_uat4.pnltable2 \n"+
+                "     GROUP BY asset, trade_date) a  \n"+
+                " ON d.asset = a.asset AND d.trade_date = a.trade_date \n"+
+                " where a.asset = '"+tradeId+"'  \n"+
+                " ORDER BY d.trade_date DESC; ";
          
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
