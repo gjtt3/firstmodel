@@ -31,7 +31,6 @@ public class ConfigManager {
     public List<String> userParamList_XHH;
     public List<String> bookingUserParamList_XHH;
 
-
     public List<String> userParamList_QT;
     public List<String> bookingUserParamList_QT;
     public List<String> userParamList_CHJ;
@@ -48,6 +47,8 @@ public class ConfigManager {
 
     public List<String> userParamList_QTOption;
     public List<String> bookingUserParamList_QTOption;
+    public List<String> userParamList_RX;
+    public List<String> bookingUserParamList_RX;
 
     
     public List<String> userParamList_Market;
@@ -83,6 +84,7 @@ public class ConfigManager {
         dbUserMap.put("测试账户一", "fsp_uat_model");
         dbUserMap.put("测试账户二", "fsp_uat4");
         dbUserMap.put("新恒汇", "fsp_xhh");
+        dbUserMap.put("仁信", "fsp_sh");        
         
         bookingUserMap= new HashMap<>();
         bookingUserMap.put("绿盟", "fsp_uat");
@@ -97,6 +99,7 @@ public class ConfigManager {
         bookingUserMap.put("测试账户一", "fsp_uat_model");        
         bookingUserMap.put("测试账户二", "fsp_uat4");
         bookingUserMap.put("新恒汇", "fsp_xhh");
+        bookingUserMap.put("仁信", "fsp_sh");
 
 
         bookingDirectionMap= new HashMap<>();
@@ -115,7 +118,8 @@ public class ConfigManager {
         userValueMap.put("骛实二号", "WUS02");
         userValueMap.put("测试账户一", "Test");   
         userValueMap.put("测试账户二", "XM");   
-        userValueMap.put("新恒汇", "XHH");                
+        userValueMap.put("新恒汇", "XHH");  
+        userValueMap.put("仁信", "RX");                
 
         roleValueMap= new HashMap<>();
         roleValueMap.put("LM","Prop");
@@ -145,6 +149,7 @@ public class ConfigManager {
         userParamList_ALL.add("测试账户一");
         userParamList_ALL.add("测试账户二");
         userParamList_ALL.add("新恒汇");
+        userParamList_ALL.add("仁信");
 
         bookingUserParamList_ALL= new ArrayList<>();
         bookingUserParamList_ALL.add("绿盟");
@@ -159,6 +164,7 @@ public class ConfigManager {
         bookingUserParamList_ALL.add("测试账户一");
         bookingUserParamList_ALL.add("测试账户二");
         bookingUserParamList_ALL.add("新恒汇");
+        bookingUserParamList_ALL.add("仁信");
 
         userParamList_LM =  new ArrayList<>();
         userParamList_LM.add("绿盟");
@@ -232,6 +238,11 @@ public class ConfigManager {
         bookingUserParamList_XHH= new ArrayList<>();
         bookingUserParamList_XHH.add("新恒汇");             
 
+        userParamList_XHH =  new ArrayList<>();
+        userParamList_XHH.add("仁信");
+
+        bookingUserParamList_XHH= new ArrayList<>();
+        bookingUserParamList_XHH.add("仁信");          
         
         userParamList_Market= new ArrayList<>();
         userParamList_Market.add("市场");
@@ -281,7 +292,8 @@ public class ConfigManager {
             return userParamList_XHH;
         else if(userRole.equalsIgnoreCase("Test"))
             return userParamList_Test;
-
+        else if(userRole.equalsIgnoreCase("RX"))
+            return userParamList_Test;
 
 
         else if(userRole.equalsIgnoreCase("QT_Option"))

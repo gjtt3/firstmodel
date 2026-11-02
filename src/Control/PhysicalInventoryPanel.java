@@ -24,7 +24,9 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Vector;
@@ -61,11 +63,89 @@ public class PhysicalInventoryPanel extends JPanel {
     private String pricenominationflag;
     private Vector<String> vector_SettlementType;
     private JComboBox<String> comboBox_SettlementType;
+    // 累计损益
+    private final String[] CUMULATIVE_PNL_COLUMNS = {
+        "结算日", "品种", "期货价", "基差", 
+        "现货总盈亏", "库存累计盈亏", "采购合同累计盈亏", "销售合同累计盈亏",
+        "加工利润累计盈亏", "套保累计盈亏", "基差累计盈亏", "套保后盈亏"
+    };
+
+    // 库存存量（累积库存水平）
+    private final String[] STOCK_LEVEL_COLUMNS = {
+        "结算日", "品种","期货价", "基差", 
+        "现货库存", "昨日库存",
+        "采购", "销售", "生产",
+        "采销在途", "生产计划用量", "基差头寸", "套保头寸"
+    };
+
+    // 每日库存增量
+    private final String[] DAILY_QTY_DELTA_COLUMNS = {
+        "结算日", "品种","期货价", "基差", 
+        "库存增量", "采购增量", "销售增量", "生产增量"
+    };
+
+    // 每日损益
+    private final String[] DAILY_PNL_COLUMNS = {
+        "结算日", "品种","期货价", "基差", 
+        "每日库存损益", "每日采购合同损益", "每日销售合同损益", "每日加工利润",
+        "每日套保损益", "每日基差损益", "每日现货损益", "每日套保后损益"
+    };
+
+    // 全部变量
+    private final String[] ALL_COLUMNS = {
+        "结算日", "品种","期货价", "基差", 
+        "现货库存", "昨日库存",
+        "采购", "销售", "生产",
+        "采销在途", "生产计划用量", "基差头寸", "套保头寸",
+        "库存增量", "采购增量", "销售增量", "生产增量",
+        "每日库存损益", "每日采购合同损益", "每日销售合同损益", "每日加工利润",
+        "每日套保损益", "每日基差损益", "每日现货损益", "每日套保后损益",
+        "现货总盈亏", "库存累计盈亏", "采购合同累计盈亏", "销售合同累计盈亏",
+        "加工利润累计盈亏", "套保累计盈亏", "基差累计盈亏", "套保后盈亏"
+    };
+
+
+    private final Map<String, Integer> COLUMN_INDEX_MAP = new HashMap<String, Integer>() {{
+        put("结算日", 0);
+        put("品种", 1);
+        put("现货库存", 2);
+        put("昨日库存", 3);
+        put("库存增量", 4);
+        put("采购", 5);
+        put("采购增量", 6);
+        put("销售", 7);
+        put("销售增量", 8);
+        put("生产", 9);
+        put("生产增量", 10);
+        put("采销在途", 11);
+        put("生产计划用量", 12);
+        put("基差头寸", 13);
+        put("套保头寸", 14);
+        put("每日库存损益", 15);
+        put("每日采购合同损益", 16);
+        put("每日销售合同损益", 17);
+        put("每日加工利润", 18);
+        put("每日套保损益", 19);
+        put("每日基差损益", 20);
+        put("每日现货损益", 21);
+        put("每日套保后损益", 22);
+        put("现货总盈亏", 23);
+        put("库存累计盈亏", 24);
+        put("采购合同累计盈亏", 25);
+        put("销售合同累计盈亏", 26);
+        put("加工利润累计盈亏", 27);
+        put("套保累计盈亏", 28);
+        put("基差累计盈亏", 29);
+        put("套保后盈亏", 30);
+        put("期货价", 31);
+        put("基差", 32);        
+    }};
+
+    private JComboBox<String> sectionCombo;  // 板块选择
 
     public PhysicalInventoryPanel(JFrame frame,String user_role) {
         parentFrame = frame;
         this.user_role = user_role;
-        //this.dbSchema = ConfigManager.GetConfigManager().getQtAccDB();
         this.dbSchema = ConfigManager.GetConfigManager().getPhysicalDB();
     }
 
@@ -76,14 +156,13 @@ public class PhysicalInventoryPanel extends JPanel {
     }
 
     public void InitUI(){
-        gbaglayout = new GridBagLayout();    //创建GridBagLayout布局管理器
+        gbaglayout = new GridBagLayout();
         constraints= new GridBagConstraints();
-        setLayout(gbaglayout);    //使用GridBagLayout布局管理器
-        constraints.fill=GridBagConstraints.BOTH;    //组件填充显示区域
-        constraints.weightx=0.0;    //恢复默认值
-        constraints.gridwidth = GridBagConstraints.REMAINDER;    //结束行
+        setLayout(gbaglayout);
+        constraints.fill=GridBagConstraints.BOTH;
+        constraints.weightx=0.0;
+        constraints.gridwidth = GridBagConstraints.REMAINDER;
 
-        //添加输入框、按钮
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
         JLabel userlable = new JLabel("用户:");
         userCmb = new JComboBox();
@@ -97,10 +176,10 @@ public class PhysicalInventoryPanel extends JPanel {
         inputPanel.add(userCmb);
         inputPanel.add(loadButton);
         inputPanel.add(commentlable);
-        constraints.gridwidth=GridBagConstraints.REMAINDER;    //结束行
+        constraints.gridwidth=GridBagConstraints.REMAINDER;
         gbaglayout.setConstraints(inputPanel,constraints);
         add(inputPanel);
-;
+
         loadButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -108,7 +187,6 @@ public class PhysicalInventoryPanel extends JPanel {
                 loadButton.setEnabled(false);
                 System.out.println("Loading....");
                 LoadPhysicalTradeData();
-                //LoadQTAccHeadlineData();
                 if(strCurrentTradeId != null && !strCurrentTradeId.isEmpty()
                     && tradetype != null && !tradetype.isEmpty()) {    
                     LoadQTAccHeadlineData(strCurrentTradeId);
@@ -121,7 +199,6 @@ public class PhysicalInventoryPanel extends JPanel {
         });
         loadButton.setText("Loading....");
         loadButton.setEnabled(false);
-
 
         tableModelAccTrade = new DefaultTableModel();
         tableAccTrade = new JTable(tableModelAccTrade);
@@ -147,6 +224,26 @@ public class PhysicalInventoryPanel extends JPanel {
         JPanel tradeSettlementPanel = new JPanel(new FlowLayout(FlowLayout.LEFT,10,1));
         JLabel tradeSettlementlable = new JLabel("可以编辑行权模式:期货代持或现金轧差，右键保存选中行");
         tradeSettlementPanel.add(tradeSettlementlable);
+
+        // 更新板块下拉框选项
+        sectionCombo = new JComboBox<>(new String[]{
+            "全部变量",
+            "每日损益",
+            "每日库存增量",
+            "累计损益",
+            "库存存量"
+        });
+
+        sectionCombo.setSelectedItem("全部板块");
+        sectionCombo.addActionListener(e -> {
+            if (strCurrentTradeId != null && !strCurrentTradeId.isEmpty() && tradetype != null && !tradetype.isEmpty()) {
+                String section = (String) sectionCombo.getSelectedItem();
+                LoadQTAccTradeSettlement(strCurrentTradeId, tradetype, section);
+            }
+        });
+        tradeSettlementPanel.add(new JLabel("板块:"));
+        tradeSettlementPanel.add(sectionCombo);
+
         tableModelAccTradeSettlement = new DefaultTableModel();
         tableAccTradeSettlement = new JTable(tableModelAccTradeSettlement);
         JScrollPane scrollPanel04 = new JScrollPane(tableAccTradeSettlement);
@@ -162,8 +259,8 @@ public class PhysicalInventoryPanel extends JPanel {
             }
         });
 
-        constraints.weightx=1;    //恢复默认值
-        constraints.weighty=1;    //恢复默认值
+        constraints.weightx=1;
+        constraints.weighty=1;
         MakePanel(hSplitPane,this,gbaglayout,constraints);
 
         JSplitPane vSplitPane2 = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
@@ -192,20 +289,15 @@ public class PhysicalInventoryPanel extends JPanel {
         hSplitPane.setLeftComponent(vSplitPane);
         hSplitPane.setRightComponent(vSplitPaneTradeSettle);
 
-        //右键菜单
         tableAccTrade.setComponentPopupMenu(createRightClickMenuTrade());
         tableAccHeadline.setComponentPopupMenu(createRightClickMenuHeadline());
-        //tableAccDailyReport.setComponentPopupMenu(createRightClickMenuDailyReport());
-        //tableAccTradeSettlement.setComponentPopupMenu(clickTradeSettlement());
 
         vector_SettlementType = new Vector<>();
         vector_SettlementType.add("此日点价");
         vector_SettlementType.add("未点价");
 
         comboBox_SettlementType = new JComboBox<String>(vector_SettlementType);
-        //下拉框监听
         comboBox_SettlementType.addItemListener(new ItemListener() {
-
             @Override
             public void itemStateChanged(ItemEvent e) {
                 if(e.getStateChange() == ItemEvent.SELECTED) {
@@ -213,46 +305,38 @@ public class PhysicalInventoryPanel extends JPanel {
                 }
             }
         });
-
     }
 
     public void InitData(){
         LoadPhysicalTradeData();
-        
         loadButton.setText("刷新数据");
         loadButton.setEnabled(true);
     }
 
-    private void  InitUserCmb(){
+    private void InitUserCmb(){
         List<String> userList = ConfigManager.GetConfigManager().getUserList(this.user_role,false);
         for (int i = 0; i < userList.size(); i++){
             userCmb.addItem(userList.get(i));
         }
-        String DFUser = userCmb.getSelectedItem().toString();// "雨哲";
-        if (DFUser=="绿盟" )
+        String DFUser = userCmb.getSelectedItem().toString();
+        if (DFUser.equals("绿盟"))
            DFUser = "雨哲";
-        if (DFUser=="清特")
+        if (DFUser.equals("清特"))
            DFUser = "清特";
         
-        // dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(userCmb.getSelectedItem().toString());
         dbSchema = ConfigManager.GetConfigManager().dbUserMap.get(DFUser);
         
         userCmb.addItemListener(new ItemListener(){
             public void itemStateChanged(ItemEvent event) {
                 if (event.getStateChange() != ItemEvent.SELECTED) return;
-
                 dbSchema = ConfigManager.GetConfigManager()
                         .dbUserMap.get(userCmb.getSelectedItem().toString());
             }
         });
     }
 
-
     private void LoadPhysicalTradeData(){
-
-        //String[] stringArray = {"交易ID","交易日期","交易账户","策略","指数","开始日期","结束日期","数量"};
         String [] stringArray = {"品种","总量","采购","销售","生产"};
-
 
         String query= " SELECT a.asset as 品种,sum(c.quantity) as 总量,"+
                       " sum(CASE WHEN b.strategy like '%采购%' THEN c.quantity ELSE 0 END) as 采购,"+
@@ -285,10 +369,10 @@ public class PhysicalInventoryPanel extends JPanel {
                 for (int i = 1; i <= columnCount; i++) {
                     if (resultSet.getObject(i) == null )
                         continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    if ((columnTypes[i-1].equals("DOUBLE")||columnTypes[i-1].equals("DECIMAL") )){
+                        row[i - 1] = String.format("%.2f", resultSet.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
+                    else if ((columnTypes[i-1].equals("DATETIME") )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
@@ -296,15 +380,6 @@ public class PhysicalInventoryPanel extends JPanel {
                     }
                     else{
                         row[i - 1] = resultSet.getObject(i).toString();
-                        if (columnNames[i-1].equals("contract1")){
-                            String w1 = resultSet.getObject(columnCount+1).toString();
-                            row[i-1] = w1+"*"+ row[i-1];
-                        }
-                        else if (columnNames[i-1].equals("contract2")){
-                            String w2 = resultSet.getObject(columnCount+2).toString();
-                            row[i-1] = w2+"*"+ row[i-1];
-                        }
-                    
                     }
                 }
                 tableModelAccTrade.addRow(row);
@@ -354,7 +429,6 @@ public class PhysicalInventoryPanel extends JPanel {
                 try {
                     JSONObject root = new JSONObject(detailsJson);
 
-                    // Top-level fields
                     String quantity  = root.optString("quantity", "");
                     String pricenomi = root.optString("withpricenomination", "false");
                     if (account == null || account.isBlank()) {
@@ -367,7 +441,6 @@ public class PhysicalInventoryPanel extends JPanel {
                     JSONObject legsNode = root.optJSONObject("Legs");
                     if (legsNode == null) continue;
 
-                    // Iterate all legs (Leg1, Leg2, ...)
                     Iterator<String> keys = legsNode.keys();
                     while (keys.hasNext()) {
                         String legKey = keys.next();
@@ -384,8 +457,6 @@ public class PhysicalInventoryPanel extends JPanel {
                         String prodRatio = leg.optString("productionratio", "1");
                         String valueAdj  = leg.optString("valueadj", "0");
                         
-
-                        // Prefer valueindex when priceindex is "fixedprice"
                         String indexName = leg.optString("priceindex", "");
                         if ("fixedprice".equalsIgnoreCase(indexName) || indexName.isBlank()) {
                             indexName = leg.optString("valueindex", "");
@@ -429,12 +500,11 @@ public class PhysicalInventoryPanel extends JPanel {
     }
 
     private void LoadQTAccDailyReportData(String tradeId,String tradetype){
-
         String query;
         String[] stringArray;
 
         stringArray = new String[]{"结算日","品种","当日结算量", "累计总量","未结算量","未定价量","累计损益"};
-        query = " SELECT date,\n"+
+        query = " SELECT date,\n"+      
                 " 品种,\n"+
                 " 当日结算量,\n"+
                 " SUM(当日结算量) OVER (ORDER BY date) AS 累计总量,\n"+
@@ -448,7 +518,7 @@ public class PhysicalInventoryPanel extends JPanel {
                 " sum(unpricedamount) as 未定价量,\n"+
                 " sum(cum_settlement) as 总结算量,\n"+
                 " sum(cumpnl) as 累计损益\n"+
-                " from fsp_uat4.swapsettlement S \n"+
+                " from " + this.dbSchema + ".swapsettlement S \n"+
                 " where asset ='"+tradeId+"' \n"+
                 " group by date,asset) d\n"+
                 " order by date desc";
@@ -474,10 +544,10 @@ public class PhysicalInventoryPanel extends JPanel {
                 for (int i = 1; i <= columnCount; i++) {
                     if (resultSet.getObject(i) == null )
                         continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
+                    if ((columnTypes[i-1].equals("DOUBLE")||columnTypes[i-1].equals("DECIMAL") )){
+                        row[i - 1] = String.format("%.2f", resultSet.getObject(i));
                     }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
+                    else if ((columnTypes[i-1].equals("DATETIME") )){
                         Date tmpDate = resultSet.getDate(columnNames[i-1]);
                         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
                         String formattedDate = dateFormat.format(tmpDate);
@@ -515,8 +585,6 @@ public class PhysicalInventoryPanel extends JPanel {
                     menu.show(e.getComponent(), e.getX(), e.getY());
                 }
             });
-    
-
 
         }catch(SQLException e){
             System.out.println(e.getMessage());
@@ -525,128 +593,147 @@ public class PhysicalInventoryPanel extends JPanel {
         }
     }
 
-    private void LoadQTAccTradeSettlement(String tradeId,String tradetype){
-        String query;
-        String[] stringArray;
+    // 2参数重载，默认全部板块
+    private void LoadQTAccTradeSettlement(String tradeId, String tradetype) {
+        String section = (sectionCombo != null && sectionCombo.getSelectedItem() != null) 
+                         ? (String) sectionCombo.getSelectedItem() 
+                         : "全部板块";
+        LoadQTAccTradeSettlement(tradeId, tradetype, section);
+    }
 
-        //stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","未定价数量","入库数量","点价与否","点价数量"};
+    private void LoadQTAccTradeSettlement(String tradeId, String tradetype, String section) {
+        // 改为从视图读取
+        String query = "SELECT " +
+            "a.trade_date AS 结算日, a.asset AS 品种, " +
+            "a.现货库存, a.昨日库存, a.库存增量, " +
+            "a.采购, a.采购增量, a.销售, a.销售增量, a.生产, a.生产增量, " +
+            "a.采销在途, a.生产计划用量, a.基差头寸, a.套保头寸, " +
+            "a.每日库存损益, a.每日采购合同损益, a.每日销售合同损益, a.每日加工利润, " +
+            "a.每日套保损益, a.每日基差损益, a.每日现货损益, a.每日套保后损益, " +
+            "a.现货总盈亏, a.库存累计盈亏, a.采购合同累计盈亏, a.销售合同累计盈亏, " +
+            "a.加工利润累计盈亏, a.套保累计盈亏, a.基差累计盈亏, a.套保后盈亏, "+
+            "b.future as 期货价, b.basis as 基差 From (" +
+            "select * FROM " + this.dbSchema + ".v_spot_inventory_summary " +
+            "WHERE asset = '" + tradeId + "' " +
+            "ORDER BY trade_date DESC ) a join "+
+            "(select * from " + this.dbSchema + ".v_pnltable_asset_price) b "+
+            "on a.trade_date = b.trade_date and a.asset=b.asset ";
 
-        stringArray = new String[]{"结算日","品种","总库存","套保头寸","合同头寸",
-                                  "采购","销售","生产","合同损益","总损益","采销合同","库存损益","点价盈亏","套保盈亏"};
-        query = "SELECT d.trade_date, \n"+
-                " d.asset,\n"+
-                " d.采购 + d.销售 + d.生产+a.合同头寸 AS 现货库存,\n"+
-                " a.套保头寸,\n"+
-                " a.合同头寸,\n"+
-                " d.采购,\n"+
-                " d.销售,\n"+
-                " d.生产,\n"+
-                " a.合同损益,\n"+
-                " SUM(d.合同浮盈亏 + d.库存损益 + d.点价损益) OVER (ORDER BY d.trade_date) AS 现货总盈亏,\n"+
-                " SUM(d.合同浮盈亏) OVER (ORDER BY d.trade_date) AS 合同累计盈亏,\n"+
-                " SUM(d.库存损益) OVER (ORDER BY d.trade_date) AS 库存累计盈亏,\n"+
-                " SUM(d.点价损益) OVER (ORDER BY d.trade_date) AS 点价累计盈亏,\n"+
-                " SUM(a.套保损益) OVER (ORDER BY a.trade_date) AS 套保累计盈亏 \n"+                
-                " FROM (\n"+
-                    " SELECT \n"+ 
-                        " c.trade_date, \n"+
-                        " c.asset, \n"+
-                        " SUM(CASE WHEN b.strategy LIKE '%采购%' THEN c.quantity / 2 ELSE 0 END) AS 采购, \n"+
-                        " SUM(CASE WHEN b.strategy LIKE '%销售%' THEN c.quantity / 2 ELSE 0 END) AS 销售, \n"+
-                        " SUM(CASE WHEN b.strategy LIKE '%生产%' THEN c.quantity / 2 ELSE 0 END) AS 生产, \n"+
-                        " SUM(CASE WHEN c.dealtype = 'GenSwap' THEN c.total_pnl ELSE 0 END) AS 合同浮盈亏, \n"+
-                        " SUM(CASE WHEN c.dealtype = 'Future' AND c.strategy = '库存' THEN c.total_pnl ELSE 0 END) AS 库存损益, \n"+
-                        " SUM(CASE WHEN c.dealtype = 'Future' AND c.strategy = '点价' THEN c.total_pnl ELSE 0 END) AS 点价损益 \n"+
-                    " FROM fsp_uat4.pnltable2 c \n"+
-                    " JOIN fsp_uat4.trade_physicalswap b  \n"+
-                    " ON c.parent_id = b.trade_id \n"+
-                    " GROUP BY c.asset, c.trade_date ) d \n"+
-                " LEFT JOIN ( \n"+
-                "     SELECT trade_date, \n"+
-                "         asset, \n"+
-                "         SUM(CASE WHEN dealtype = 'Future' AND contract_type = 'futureindex' THEN delta ELSE 0 END) AS 套保头寸,\n"+
-                "         SUM(CASE WHEN dealtype = 'Future' AND contract_type = 'futureindex' THEN total_pnl ELSE 0 END) AS 套保损益,\n"+   
-                "         SUM(CASE WHEN dealtype = 'GenSwap' AND contract_type = 'basisindex' THEN delta ELSE 0 END) AS 合同头寸,\n"+  
-                "         SUM(CASE WHEN dealtype = 'GenSwap' THEN total_pnl ELSE 0 END) AS 合同损益\n"+               
-                "     FROM fsp_uat4.pnltable2 \n"+
-                "     GROUP BY asset, trade_date) a  \n"+
-                " ON d.asset = a.asset AND d.trade_date = a.trade_date \n"+
-                " where a.asset = '"+tradeId+"'  \n"+
-                " ORDER BY d.trade_date DESC; ";
-         
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
-        tableModelAccTradeSettlement.setColumnIdentifiers(stringArray);
+
+        String[] targetColumns;
+        switch (section) {
+            case "每日损益":
+                targetColumns = DAILY_PNL_COLUMNS;
+                break;
+            case "每日库存增量":
+                targetColumns = DAILY_QTY_DELTA_COLUMNS;
+                break;
+            case "累计损益":
+                targetColumns = CUMULATIVE_PNL_COLUMNS;
+                break;
+            case "库存存量":
+                targetColumns = STOCK_LEVEL_COLUMNS;
+                break;
+            case "全部变量":
+                targetColumns = DAILY_PNL_COLUMNS;
+                break;                
+            default:
+                targetColumns = DAILY_PNL_COLUMNS;
+                break;
+        }
+        
+        tableModelAccTradeSettlement.setColumnIdentifiers(targetColumns);
+
         ResultSet resultSet = this.conn.Query(query);
-        if (resultSet == null)
-            return;
-        try{
+        if (resultSet == null) return;
+
+        try {
             ResultSetMetaData metaData = resultSet.getMetaData();
             int columnCount = metaData.getColumnCount();
-            String[] columnNames = new String[columnCount];
             String[] columnTypes = new String[columnCount];
-
             for (int i = 1; i <= columnCount; i++) {
-                columnNames[i-1] = metaData.getColumnName(i);
-                columnTypes[i-1] = metaData.getColumnTypeName(i);
+                columnTypes[i - 1] = metaData.getColumnTypeName(i);
             }
             while (resultSet.next()) {
-                Object[] row = new Object[columnCount];
+                Object[] fullRow = new Object[columnCount];
                 for (int i = 1; i <= columnCount; i++) {
-                    if (resultSet.getObject(i) == null )
-                        continue;
-                    if ((columnTypes[i-1]=="DOUBLE"||columnTypes[i-1]=="DECIMAL" )){
-                        row[i - 1] = String.format("%.2f", resultSet.getObject(i)); //decimalFormat.format(rs.getObject(i));
-                    }
-                    else if ((columnTypes[i-1]=="DATETIME" )){
-                        Date tmpDate = resultSet.getDate(columnNames[i-1]);
-                        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String formattedDate = dateFormat.format(tmpDate);
-                        row[i - 1] = formattedDate;
-                    }
-                    else{
-                        row[i - 1] = resultSet.getObject(i).toString();
+                    if (resultSet.getObject(i) == null) continue;
+            
+                    if ("DOUBLE".equals(columnTypes[i - 1]) || "DECIMAL".equals(columnTypes[i - 1])) {
+                        // 千分位 + 只显示整数
+                        double val = resultSet.getDouble(i);
+                        fullRow[i - 1] = String.format("%,.0f", val);
+                    } else if ("DATETIME".equals(columnTypes[i - 1]) || "DATE".equals(columnTypes[i - 1])) {
+                        Date tmpDate = resultSet.getDate(i);
+                        if (tmpDate != null) {
+                            fullRow[i - 1] = new SimpleDateFormat("yyyy-MM-dd").format(tmpDate);
+                        }
+                    } else {
+                        fullRow[i - 1] = resultSet.getObject(i).toString();
                     }
                 }
-                tableModelAccTradeSettlement.addRow(row);
+
+                Object[] filteredRow = new Object[targetColumns.length];
+                for (int j = 0; j < targetColumns.length; j++) {
+                    Integer srcIdx = COLUMN_INDEX_MAP.get(targetColumns[j]);
+                    if (srcIdx != null && srcIdx < fullRow.length) {
+                        filteredRow[j] = fullRow[srcIdx];
+                    }
+                }
+                tableModelAccTradeSettlement.addRow(filteredRow);
             }
-            if (!tradetype.equals("生产")){
-                tableAccTradeSettlement.getColumnModel().getColumn(columnCount-2).setCellEditor(new DefaultCellEditor(comboBox_SettlementType));
-                tableAccTradeSettlement.getColumnModel().getColumn(columnCount-1).setCellEditor(new DefaultCellEditor(new JTextField()));
-            }
-            
-            TableFormat(tableAccTradeSettlement, columnCount,true);
+
+            int displayColCount = targetColumns.length;
+            TableFormat(tableAccTradeSettlement, displayColCount, true);
+            // 鼠标右键菜单（结算日、品种仍在前两列）
             tableAccTradeSettlement.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) { maybeShowPopup(e); }
                 @Override
                 public void mouseReleased(MouseEvent e) { maybeShowPopup(e); }
-            
+
                 private void maybeShowPopup(MouseEvent e) {
                     if (!e.isPopupTrigger()) return;
                     int row = tableAccTradeSettlement.rowAtPoint(e.getPoint());
                     if (row < 0) return;
                     tableAccTradeSettlement.setRowSelectionInterval(row, row);
-            
+
                     int modelRow = tableAccTradeSettlement.convertRowIndexToModel(row);
                     String date = String.valueOf(tableModelAccTradeSettlement.getValueAt(modelRow, 0));
                     String asset = String.valueOf(tableModelAccTradeSettlement.getValueAt(modelRow, 1));
-            
+
                     JPopupMenu menu = new JPopupMenu();
+
+                    // 原有：查看明细
                     JMenuItem detail = new JMenuItem("查看 " + date + " 库存明细");
                     detail.addActionListener(ev -> showPhysicalDetail(date, asset));
                     menu.add(detail);
+
+                    // 新增：绘制选中列
+                    JMenuItem plotItem = new JMenuItem("绘制选中列");
+                    plotItem.addActionListener(ev -> {
+                        int col = tableAccTradeSettlement.getSelectedColumn();
+                        if (col < 0) {
+                            JOptionPane.showMessageDialog(tableAccTradeSettlement,
+                                "请先选中一列", "提示", JOptionPane.INFORMATION_MESSAGE);
+                            return;
+                        }
+                        plotSettlementColumn(col);
+                    });
+                    menu.add(plotItem);
+
                     menu.show(e.getComponent(), e.getX(), e.getY());
                 }
             });
 
-        }catch(SQLException e){
+        } catch (SQLException e) {
             System.out.println(e.getMessage());
-        }finally {
+        } finally {
             this.conn.ReleaseStatement();
         }
     }
-
 
     private void showSettlementDetail(String date, String asset) {
         if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) return;
@@ -655,7 +742,7 @@ public class PhysicalInventoryPanel extends JPanel {
         String query =
             "SELECT date, asset, contract, trade_id, " +
             "settlement, non_settle_amount, unpricedamount, cumpnl " +
-            "FROM fsp_uat4.swapsettlement " +
+            "FROM " + this.dbSchema + ".swapsettlement " +
             "WHERE asset = '" + asset + "' AND date = '" + date + "' " +
             "ORDER BY contract, trade_id";
     
@@ -694,49 +781,313 @@ public class PhysicalInventoryPanel extends JPanel {
         frame.setLocationRelativeTo(tableAccDailyReport);
         frame.setVisible(true);
     }
-
     private void showPhysicalDetail(String date, String asset) {
         if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) return;
     
-        String[] cols = {"日期", "品种", "parent_id", "数量", "损益"};
-        String query = " SELECT DATE(trade_date) as tradedate, asset, parent_id,\n"+
-                " sum(case when contract_type like '%futureindex' then quantity else 0 end) as quantity,\n"+
-                " sum(total_pnl) as total_pnl\n"+
-                " FROM fsp_uat4.pnltable2 \n"+
-                " WHERE asset = '"+asset+"' AND DATE(trade_date) = '"+date+"' \n"+
-                " GROUP BY asset, parent_id,DATE(trade_date) ";
+        // ========== 1. 库存表 ==========
+        String[] stockCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+        String stockQuery =
+            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
+            "parent_id as 源头合同, " +
+            "SUM(quantity - quantity1) as 当日敞口变化, " +
+            "SUM(total_pnl) as 当日损益, " +
+            "SUM(quantity) as 敞口存量, " +
+            "SUM(cumpnl) as 敞口累计损益 " +
+            "FROM " + this.dbSchema + ".pnltable2 " +
+            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
+            "AND contract_type IN ('basisindex') " +
+            "AND strategy IN ('库存') " +
+            "GROUP BY asset, strategy, parent_id, DATE(trade_date) " +
+            "ORDER BY strategy DESC";
     
-        DefaultTableModel detailModel = new DefaultTableModel(cols, 0) {
+        JTable stockTable = createDetailTable(stockQuery, stockCols);
+    
+        // ========== 2. 采购/销售/生产表 ==========
+        String[] physicalCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+        String physicalQuery =
+            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
+            "parent_id as 源头合同, " +
+            "SUM(quantity - quantity1) as 当日敞口变化, " +
+            "SUM(total_pnl) as 当日损益, " +
+            "SUM(quantity) as 敞口存量, " +
+            "SUM(cumpnl) as 敞口累计损益 " +
+            "FROM " + this.dbSchema + ".pnltable2 " +
+            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
+            "AND contract_type IN ('basisindex') " +
+            "AND strategy IN ('采购','销售','生产') " +
+            "GROUP BY asset, strategy, parent_id, DATE(trade_date) " +
+            "ORDER BY strategy DESC";
+    
+        JTable physicalTable = createDetailTable(physicalQuery, physicalCols);
+    
+        // ========== 3. 套保表 ==========
+        String[] hedgeCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+        String hedgeQuery =
+            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
+            "parent_id as 源头合同, " +
+            "SUM(quantity - quantity1) as 当日敞口变化, " +
+            "SUM(total_pnl) as 当日损益, " +
+            "SUM(quantity) as 敞口存量, " +
+            "SUM(cumpnl) as 敞口累计损益 " +
+            "FROM " + this.dbSchema + ".pnltable2 " +
+            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
+            "AND dealtype = 'Future' " +
+            "AND contract_type IN ('futureindex','Future') " +
+            "AND strategy NOT IN ('库存','采购','销售','生产') " +
+            "GROUP BY asset, strategy, parent_id, DATE(trade_date)";
+    
+        JTable hedgeTable = createDetailTable(hedgeQuery, hedgeCols);
+    
+        // ========== 三表垂直布局 ==========
+        JSplitPane split1 = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+        split1.setTopComponent(createLabeledPanel("库存", stockTable));
+        split1.setBottomComponent(createLabeledPanel("采购 / 销售 / 生产", physicalTable));
+        split1.setDividerLocation(0.4);
+        split1.setResizeWeight(0.4);
+    
+        JSplitPane split2 = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+        split2.setTopComponent(split1);
+        split2.setBottomComponent(createLabeledPanel("套保", hedgeTable));
+        split2.setDividerLocation(0.65);
+        split2.setResizeWeight(0.65);
+    
+        JFrame frame = new JFrame(asset + " 明细 " + date);
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.add(split2);
+        frame.setSize(1100, 850);
+        frame.setLocationRelativeTo(tableAccTradeSettlement);
+        frame.setVisible(true);
+    }
+    
+    private JTable createDetailTable(String query, String[] columns) {
+        DefaultTableModel model = new DefaultTableModel(columns, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
-        JTable detailTable = new JTable(detailModel);
-        detailTable.setAutoCreateRowSorter(true);
+        JTable table = new JTable(model);
+        table.setAutoCreateRowSorter(true);
     
         ResultSet rs = this.conn.Query(query);
-        if (rs == null) return;
+        if (rs == null) return table;
+    
+        double[] sums = new double[4];
+        int numericStartCol = 4;
+    
         try {
             while (rs.next()) {
-                detailModel.addRow(new Object[]{
-                    rs.getString("tradedate"),
-                    rs.getString("asset"),
-                    rs.getString("parent_id"),
-                    rs.getObject("quantity"),
-                    rs.getObject("total_pnl")
+                Object[] row = new Object[columns.length];
+                row[0] = rs.getString("tradedate");
+                row[1] = rs.getString("asset");
+                row[2] = rs.getString("strategy");
+                row[3] = rs.getString("源头合同");
+    
+                for (int i = 0; i < 4; i++) {
+                    Object val = rs.getObject(i + 5);
+                    double d = 0;
+                    if (val != null) {
+                        try {
+                            d = Double.parseDouble(val.toString());
+                        } catch (NumberFormatException ignored) {}
+                    }
+                    sums[i] += d;
+                    row[numericStartCol + i] = formatNumber(d);
+                }
+                model.addRow(row);
+            }
+    
+            if (model.getRowCount() > 0) {
+                Object[] sumRow = new Object[columns.length];
+                sumRow[0] = "合计";
+                sumRow[1] = "";
+                sumRow[2] = "";
+                sumRow[3] = "";
+                for (int i = 0; i < 4; i++) {
+                    sumRow[numericStartCol + i] = formatNumber(sums[i]);
+                }
+                model.addRow(sumRow);
+    
+                // 给合计行加粗上边框
+                int sumRowIndex = model.getRowCount() - 1;
+                table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+                    @Override
+                    public Component getTableCellRendererComponent(JTable table, Object value,
+                                                                   boolean isSelected, boolean hasFocus,
+                                                                   int row, int column) {
+                        Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                        if (row == sumRowIndex) {
+                            setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, Color.BLACK));
+                            setFont(getFont().deriveFont(Font.BOLD));
+                        } else {
+                            setBorder(null);
+                            setFont(getFont().deriveFont(Font.PLAIN));
+                        }
+                        setHorizontalAlignment(column >= 4 ? SwingConstants.RIGHT : SwingConstants.LEFT);
+                        return c;
+                    }
                 });
             }
+    
         } catch (SQLException ex) {
             System.out.println(ex.getMessage());
-            return;
         } finally {
             this.conn.ReleaseStatement();
         }
+        return table;
+    }
     
-        JFrame frame = new JFrame(asset + " 库存明细 " + date);
-        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.add(new JScrollPane(detailTable));
-        frame.setSize(860, 460);
-        frame.setLocationRelativeTo(tableAccTradeSettlement);
-        frame.setVisible(true);
+    private JPanel createLabeledPanel(String title, JTable table) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JLabel(title, SwingConstants.CENTER), BorderLayout.NORTH);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        return panel;
+    }
+    
+    private String formatNumber(Object value) {
+        if (value == null) return "";
+        try {
+            double d = Double.parseDouble(value.toString());
+            return String.format("%,.0f", d);
+        } catch (NumberFormatException e) {
+            return value.toString();
+        }
+    }
+    
+    private void plotSettlementColumn(int col) {
+        DefaultTableModel model = tableModelAccTradeSettlement;
+        List<Double> values = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        int rowCount = model.getRowCount();
+
+        // 先收集数据（排除合计行）
+        for (int r = 0; r < rowCount; r++) {
+            Object val = model.getValueAt(r, col);
+            if (val == null) continue;
+            try {
+                String s = val.toString().replace(",", "");
+                values.add(Double.parseDouble(s));
+                Object dateObj = model.getValueAt(r, 0);
+                labels.add(dateObj == null ? String.valueOf(r) : dateObj.toString());
+            } catch (NumberFormatException ignored) {}
+        }
+
+        if (values.isEmpty()) {
+            JOptionPane.showMessageDialog(tableAccTradeSettlement,
+                "该列没有可绘制的数值", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        // 反转顺序，让日期从早到晚
+        Collections.reverse(values);
+        Collections.reverse(labels);
+
+        String colName = tableAccTradeSettlement.getColumnName(col);
+        JFrame chartFrame = new JFrame("绘制: " + colName);
+        chartFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        chartFrame.add(new SimpleBarChart(values, labels, colName));
+        chartFrame.setSize(800, 500);
+        chartFrame.setLocationRelativeTo(tableAccTradeSettlement);
+        chartFrame.setVisible(true);
+    }
+
+    private static class SimpleBarChart extends JPanel {
+        private final List<Double> values;
+        private final List<String> labels;
+        private final String title;
+    
+        SimpleBarChart(List<Double> values, List<String> labels, String title) {
+            this.values = values;
+            this.labels = labels;
+            this.title = title;
+            setBackground(Color.WHITE);
+        }
+    
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (values.isEmpty()) return;
+    
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    
+            int w = getWidth();
+            int h = getHeight();
+            int padLeft = 70;
+            int padRight = 30;
+            int padTop = 40;
+            int padBottom = 50;
+    
+            double min = values.stream().min(Double::compare).orElse(0.0);
+            double max = values.stream().max(Double::compare).orElse(1.0);
+    
+            // 确保 0 在范围内
+            if (min > 0) min = 0;
+            if (max < 0) max = 0;
+            if (min == max) {
+                max = min + 1;
+                min = min - 1;
+            }
+    
+            double range = max - min;
+    
+            // 计算 y=0 对应的像素位置
+            int zeroY = h - padBottom - (int) ((h - padTop - padBottom) * ((0 - min) / range));
+    
+            // 标题
+            g2.setColor(Color.BLACK);
+            g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+            g2.drawString(title, padLeft, 25);
+    
+            // Y 轴
+            g2.setColor(Color.GRAY);
+            g2.drawLine(padLeft, padTop, padLeft, h - padBottom);
+    
+            // X 轴画在 y=0 的位置
+            g2.setColor(Color.BLACK);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawLine(padLeft, zeroY, w - padRight, zeroY);
+            g2.setStroke(new BasicStroke(1f));
+    
+            // Y 轴刻度
+            int yTicks = 5;
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            for (int i = 0; i <= yTicks; i++) {
+                double val = min + range * i / yTicks;
+                int y = h - padBottom - (int) ((h - padTop - padBottom) * (i / (double) yTicks));
+    
+                g2.setColor(Color.LIGHT_GRAY);
+                g2.drawLine(padLeft, y, w - padRight, y);
+    
+                g2.setColor(Color.BLACK);
+                String label = String.format("%,.0f", val);
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(label, padLeft - fm.stringWidth(label) - 8, y + 4);
+            }
+    
+            // 柱状图
+            int n = values.size();
+            int barWidth = Math.max(4, (w - padLeft - padRight) / n - 4);
+            for (int i = 0; i < n; i++) {
+                int x = padLeft + (w - padLeft - padRight) * i / n + 2;
+                double v = values.get(i);
+                int barHeight = (int) ((h - padTop - padBottom) * (Math.abs(v) / range));
+                int y = (v >= 0) ? zeroY - barHeight : zeroY;
+    
+                // 正数蓝色，负数红色
+                g2.setColor(v >= 0 ? new Color(70, 130, 180) : new Color(220, 80, 80));
+                g2.fillRect(x, y, barWidth, barHeight);
+                g2.setColor(Color.DARK_GRAY);
+                g2.drawRect(x, y, barWidth, barHeight);
+    
+                // X 轴标签（画在最底部）
+                g2.setColor(Color.DARK_GRAY);
+                g2.setFont(new Font("SansSerif", Font.PLAIN, 9));
+                String lab = labels.get(i);
+                if (lab.length() > 10) lab = lab.substring(0, 8) + "..";
+                g2.rotate(Math.toRadians(45), x + barWidth / 2, h - padBottom + 15);
+                g2.drawString(lab, x + barWidth / 2, h - padBottom + 15);
+                g2.rotate(Math.toRadians(-45), x + barWidth / 2, h - padBottom + 15);
+            }
+        }
     }
 
     private boolean SaveTradeSettlementType(String settlementDate,String tradeId,
@@ -756,7 +1107,6 @@ public class PhysicalInventoryPanel extends JPanel {
         ResultSet resultSet = this.conn.Query(query);
         String numObs;
 
-
         query = "INSERT IGNORE INTO " + this.dbSchema + ".trade_future_physical"
         + " (`client_id`,`account`,`tradingaccount`,`trade_id`,`parent_id`,"
         + " `date`,`strategy`,`instrument`,`indexname`,"
@@ -769,18 +1119,13 @@ public class PhysicalInventoryPanel extends JPanel {
             ps.setString(3, tradingaccount);
             ps.setString(4, prelim_Trade_ID);
             ps.setString(5, tradeId);
-
-            // date: use a real SQL date, not a raw string
-            ps.setDate(6, java.sql.Date.valueOf(settlementDate)); // settlementDate must be "yyyy-MM-dd"
-
+            ps.setDate(6, java.sql.Date.valueOf(settlementDate));
             ps.setString(7, Strategy);
             ps.setString(8, priceindex);
             ps.setString(9, priceindex);
-
             ps.setBigDecimal(10, new java.math.BigDecimal(nominate_price));
             ps.setBigDecimal(11, new java.math.BigDecimal(nominate_qty));
             ps.setBigDecimal(12, java.math.BigDecimal.ZERO);
-
             ps.executeUpdate();
         } catch (SQLException e) {
             System.err.println("SQL: " + query);
@@ -797,7 +1142,6 @@ public class PhysicalInventoryPanel extends JPanel {
         return result;
     }
 
-    //向JFrame中添加JScrollPane按钮
     public void MakePanel(JComponent pane,JPanel panel,GridBagLayout gridBagLayout,GridBagConstraints constraints) {
         gridBagLayout.setConstraints(pane,constraints);
         panel.add(pane);
@@ -814,11 +1158,10 @@ public class PhysicalInventoryPanel extends JPanel {
                 table.getColumnModel().getColumn(i-1).setCellRenderer(centerRenderer);
                 continue;
             }
-            table.getColumnModel().getColumn(i-1).setCellRenderer(rightRenderer); // Age column
+            table.getColumnModel().getColumn(i-1).setCellRenderer(rightRenderer);
         }
     }
 
-    //Method to create a right-click (context) menu
     private JPopupMenu createRightClickMenuTrade() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem detailItem  = new JMenuItem("展示明细");
@@ -830,8 +1173,6 @@ public class PhysicalInventoryPanel extends JPanel {
                 if (row < 0 || column < 0 || row >= tableAccTrade.getRowCount() || column >= tableAccTrade.getColumnCount() )
                     return;
                 strCurrentTradeId = (String) tableAccTrade.getValueAt(row, 0);
-                //tradetype = (String) tableAccTrade.getValueAt(row,5);// 3);
-                //pricenominationflag = (String) tableAccTrade.getValueAt(row,15);// 3);
                 System.out.println(strCurrentTradeId);
                 LoadQTAccHeadlineData(strCurrentTradeId);
                 LoadQTAccDailyReportData(strCurrentTradeId,tradetype);
@@ -857,7 +1198,6 @@ public class PhysicalInventoryPanel extends JPanel {
         return rightClickMenu;
     }
 
-    //Method to create a right-click (context) menu
     private JPopupMenu createRightClickMenuHeadline() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem ExportItem  = new JMenuItem("导出");
@@ -881,7 +1221,6 @@ public class PhysicalInventoryPanel extends JPanel {
         return rightClickMenu;
     }
 
-    //Method to create a right-click (context) menu
     private JPopupMenu createRightClickMenuDailyReport() {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem ExportItem  = new JMenuItem("导出");
@@ -940,11 +1279,6 @@ public class PhysicalInventoryPanel extends JPanel {
                     Date currentDate = new Date();
                     String current_Str = ft.format(currentDate);
                     Date cmp_date = ft.parse(current_Str);
-                    //if (date_update.before(cmp_date)){
-                    //    String error_msg = "无法修改历史数据！";
-                    //    JOptionPane.showConfirmDialog(null, error_msg, "警示框", JOptionPane.DEFAULT_OPTION);
-                    //    return;
-                    //}
                 }catch(ParseException pe){
                     pe.printStackTrace();
                     String error_msg = "结算日无效！";
@@ -971,19 +1305,15 @@ public class PhysicalInventoryPanel extends JPanel {
         public Component getTableCellRendererComponent(JTable table, Object value,
                                                        boolean isSelected, boolean hasFocus,
                                                        int row, int column) {
-            // Get the default rendering component
             Component cell = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
-            // Highlight condition (for example, highlight Age > 30)
-            if (column == 2 && (int) value > 30) {
-                cell.setBackground(Color.YELLOW); // Highlight color
+            if (column == 2 && value instanceof Number && ((Number) value).intValue() > 30) {
+                cell.setBackground(Color.YELLOW);
             } else {
-                cell.setBackground(Color.WHITE); // Default color
+                cell.setBackground(Color.WHITE);
             }
 
             return cell;
         }
     }
-
-
 }
