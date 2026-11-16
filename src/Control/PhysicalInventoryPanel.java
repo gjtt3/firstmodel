@@ -781,61 +781,71 @@ public class PhysicalInventoryPanel extends JPanel {
         frame.setLocationRelativeTo(tableAccDailyReport);
         frame.setVisible(true);
     }
+
+
     private void showPhysicalDetail(String date, String asset) {
         if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) return;
-    
-        // ========== 1. 库存表 ==========
-        String[] stockCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+
+        String[] stockCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "库存价值", "敞口累计损益"};
         String stockQuery =
-            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
-            "parent_id as 源头合同, " +
-            "SUM(quantity - quantity1) as 当日敞口变化, " +
-            "SUM(total_pnl) as 当日损益, " +
-            "SUM(quantity) as 敞口存量, " +
-            "SUM(cumpnl) as 敞口累计损益 " +
-            "FROM " + this.dbSchema + ".pnltable2 " +
-            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
-            "AND contract_type IN ('basisindex') " +
-            "AND strategy IN ('库存') " +
-            "GROUP BY asset, strategy, parent_id, DATE(trade_date) " +
-            "ORDER BY strategy DESC";
-    
+            "WITH daily AS (" +
+            "  SELECT DATE(trade_date) AS tradedate, asset, strategy, parent_id," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity-quantity1 ELSE 0 END) AS daily_exposure_change," +
+            "    SUM(total_pnl) AS daily_pnl," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity ELSE 0 END) AS exposure_stock," +
+            "    SUM(pv) AS inventory_value," +
+            "    SUM(SUM(total_pnl)) OVER (PARTITION BY asset, strategy, parent_id ORDER BY DATE(trade_date)) AS cumulative_pnl" +
+            "  FROM " + this.dbSchema + ".pnltable2" +
+            "  WHERE asset='" + asset + "' AND DATE(trade_date)<='" + date + "'" +
+            "    AND contract_type IN ('basisindex','spotfutureindex') AND strategy IN ('库存')" +
+            "  GROUP BY asset, strategy, parent_id, DATE(trade_date)" +
+            ") SELECT tradedate, asset, strategy, parent_id," +
+            "    daily_exposure_change, daily_pnl, exposure_stock, inventory_value, cumulative_pnl" +
+            "  FROM daily WHERE tradedate='" + date + "' ORDER BY strategy DESC";
+
         JTable stockTable = createDetailTable(stockQuery, stockCols);
     
         // ========== 2. 采购/销售/生产表 ==========
-        String[] physicalCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+        String[] physicalCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "合同价值", "敞口累计损益"};
         String physicalQuery =
-            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
-            "parent_id as 源头合同, " +
-            "SUM(quantity - quantity1) as 当日敞口变化, " +
-            "SUM(total_pnl) as 当日损益, " +
-            "SUM(quantity) as 敞口存量, " +
-            "SUM(cumpnl) as 敞口累计损益 " +
-            "FROM " + this.dbSchema + ".pnltable2 " +
-            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
-            "AND contract_type IN ('basisindex') " +
-            "AND strategy IN ('采购','销售','生产') " +
-            "GROUP BY asset, strategy, parent_id, DATE(trade_date) " +
-            "ORDER BY strategy DESC";
-    
+            "WITH daily AS (" +
+            "  SELECT DATE(trade_date) AS tradedate, asset, strategy, parent_id," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity-quantity1 ELSE 0 END) AS daily_exposure_change," +
+            "    SUM(total_pnl) AS daily_pnl," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity ELSE 0 END) AS exposure_stock," +
+            "    SUM(pv) AS inventory_value," +
+            "    SUM(SUM(total_pnl)) OVER (PARTITION BY asset, strategy, parent_id ORDER BY DATE(trade_date)) AS cumulative_pnl" +
+            "  FROM " + this.dbSchema + ".pnltable2" +
+            "  WHERE asset='" + asset + "' AND DATE(trade_date)<='" + date + "'" +
+            "    AND contract_type IN ('basisindex','spotfutureindex')" +
+            "    AND strategy IN ('采购','销售','生产')" +
+            "  GROUP BY asset, strategy, parent_id, DATE(trade_date)" +
+            ") SELECT tradedate, asset, strategy, parent_id," +
+            "    daily_exposure_change, daily_pnl, exposure_stock, inventory_value, cumulative_pnl" +
+            "  FROM daily WHERE tradedate='" + date + "' ORDER BY strategy DESC";
+
         JTable physicalTable = createDetailTable(physicalQuery, physicalCols);
-    
+
         // ========== 3. 套保表 ==========
-        String[] hedgeCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "敞口累计损益"};
+        String[] hedgeCols = {"日期", "品种", "策略", "源头合同", "当日敞口变化", "当日损益", "敞口存量", "合同价值", "敞口累计损益"};
         String hedgeQuery =
-            "SELECT DATE(trade_date) as tradedate, asset, strategy, " +
-            "parent_id as 源头合同, " +
-            "SUM(quantity - quantity1) as 当日敞口变化, " +
-            "SUM(total_pnl) as 当日损益, " +
-            "SUM(quantity) as 敞口存量, " +
-            "SUM(cumpnl) as 敞口累计损益 " +
-            "FROM " + this.dbSchema + ".pnltable2 " +
-            "WHERE asset = '" + asset + "' AND DATE(trade_date) = '" + date + "' " +
-            "AND dealtype = 'Future' " +
-            "AND contract_type IN ('futureindex','Future') " +
-            "AND strategy NOT IN ('库存','采购','销售','生产') " +
-            "GROUP BY asset, strategy, parent_id, DATE(trade_date)";
-    
+            "WITH daily AS (" +
+            "  SELECT DATE(trade_date) AS tradedate, asset, strategy, parent_id," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity-quantity1 ELSE 0 END) AS daily_exposure_change," +
+            "    SUM(total_pnl) AS daily_pnl," +
+            "    SUM(CASE WHEN contract_type='basisindex' THEN quantity ELSE 0 END) AS exposure_stock," +
+            "    SUM(pv) AS inventory_value," +
+            "    SUM(SUM(total_pnl)) OVER (PARTITION BY asset, strategy, parent_id ORDER BY DATE(trade_date)) AS cumulative_pnl" +
+            "  FROM " + this.dbSchema + ".pnltable2" +
+            "  WHERE asset='" + asset + "' AND DATE(trade_date)<='" + date + "'" +
+            "    AND dealtype = 'Future'" +
+            "    AND contract_type IN ('futureindex','Future')" +
+            "    AND strategy NOT IN ('库存','采购','销售','生产')" +
+            "  GROUP BY asset, strategy, parent_id, DATE(trade_date)" +
+            ") SELECT tradedate, asset, strategy, parent_id," +
+            "    daily_exposure_change, daily_pnl, exposure_stock, inventory_value, cumulative_pnl" +
+            "  FROM daily WHERE tradedate='" + date + "' ORDER BY strategy DESC";
+
         JTable hedgeTable = createDetailTable(hedgeQuery, hedgeCols);
     
         // ========== 三表垂直布局 ==========
@@ -865,53 +875,43 @@ public class PhysicalInventoryPanel extends JPanel {
         };
         JTable table = new JTable(model);
         table.setAutoCreateRowSorter(true);
-    
+
         ResultSet rs = this.conn.Query(query);
         if (rs == null) return table;
-    
-        double[] sums = new double[4];
-        int numericStartCol = 4;
-    
+
+        double[] sums = new double[5];
+        String[] numericCols = {"daily_exposure_change", "daily_pnl", "exposure_stock", "inventory_value", "cumulative_pnl"};
+
         try {
             while (rs.next()) {
                 Object[] row = new Object[columns.length];
                 row[0] = rs.getString("tradedate");
                 row[1] = rs.getString("asset");
                 row[2] = rs.getString("strategy");
-                row[3] = rs.getString("源头合同");
-    
-                for (int i = 0; i < 4; i++) {
-                    Object val = rs.getObject(i + 5);
+                row[3] = rs.getString("parent_id");
+
+                for (int i = 0; i < 5; i++) {
                     double d = 0;
+                    Object val = rs.getObject(numericCols[i]);
                     if (val != null) {
-                        try {
-                            d = Double.parseDouble(val.toString());
-                        } catch (NumberFormatException ignored) {}
+                        try { d = Double.parseDouble(val.toString()); } catch (NumberFormatException ignored) {}
                     }
                     sums[i] += d;
-                    row[numericStartCol + i] = formatNumber(d);
+                    row[4 + i] = formatNumber(d);
                 }
                 model.addRow(row);
             }
-    
+
             if (model.getRowCount() > 0) {
                 Object[] sumRow = new Object[columns.length];
                 sumRow[0] = "合计";
-                sumRow[1] = "";
-                sumRow[2] = "";
-                sumRow[3] = "";
-                for (int i = 0; i < 4; i++) {
-                    sumRow[numericStartCol + i] = formatNumber(sums[i]);
-                }
+                for (int i = 0; i < 5; i++) sumRow[4 + i] = formatNumber(sums[i]);
                 model.addRow(sumRow);
-    
-                // 给合计行加粗上边框
+
                 int sumRowIndex = model.getRowCount() - 1;
                 table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
                     @Override
-                    public Component getTableCellRendererComponent(JTable table, Object value,
-                                                                   boolean isSelected, boolean hasFocus,
-                                                                   int row, int column) {
+                    public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                         Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
                         if (row == sumRowIndex) {
                             setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, Color.BLACK));
@@ -925,7 +925,6 @@ public class PhysicalInventoryPanel extends JPanel {
                     }
                 });
             }
-    
         } catch (SQLException ex) {
             System.out.println(ex.getMessage());
         } finally {
