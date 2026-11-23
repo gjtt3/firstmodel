@@ -67,14 +67,14 @@ public class PhysicalInventoryPanel extends JPanel {
     private final String[] CUMULATIVE_PNL_COLUMNS = {
         "结算日", "品种", "期货价", "基差", 
         "现货总盈亏", "库存累计盈亏", "采购合同累计盈亏", "销售合同累计盈亏",
-        "加工利润累计盈亏", "套保累计盈亏", "基差累计盈亏", "套保后盈亏"
+        "加工利润累计盈亏", "套保累计盈亏","初始库存累计盈亏", "基差累计盈亏", "套保后盈亏"
     };
 
     // 库存存量（累积库存水平）
     private final String[] STOCK_LEVEL_COLUMNS = {
         "结算日", "品种","期货价", "基差", 
         "现货库存", "昨日库存",
-        "采购", "销售", "生产",
+        "采购", "销售", "生产","初始库存",
         "采销在途", "生产计划用量", "基差头寸", "套保头寸"
     };
 
@@ -95,13 +95,13 @@ public class PhysicalInventoryPanel extends JPanel {
     private final String[] ALL_COLUMNS = {
         "结算日", "品种","期货价", "基差", 
         "现货库存", "昨日库存",
-        "采购", "销售", "生产",
+        "采购", "销售", "生产","初始库存",
         "采销在途", "生产计划用量", "基差头寸", "套保头寸",
         "库存增量", "采购增量", "销售增量", "生产增量",
         "每日库存损益", "每日采购合同损益", "每日销售合同损益", "每日加工利润",
         "每日套保损益", "每日基差损益", "每日现货损益", "每日套保后损益",
         "现货总盈亏", "库存累计盈亏", "采购合同累计盈亏", "销售合同累计盈亏",
-        "加工利润累计盈亏", "套保累计盈亏", "基差累计盈亏", "套保后盈亏"
+        "加工利润累计盈亏", "初始库存累计盈亏","套保累计盈亏", "基差累计盈亏", "套保后盈亏"
     };
 
 
@@ -134,11 +134,13 @@ public class PhysicalInventoryPanel extends JPanel {
         put("采购合同累计盈亏", 25);
         put("销售合同累计盈亏", 26);
         put("加工利润累计盈亏", 27);
-        put("套保累计盈亏", 28);
-        put("基差累计盈亏", 29);
-        put("套保后盈亏", 30);
-        put("期货价", 31);
-        put("基差", 32);        
+        put("初始库存累计盈亏", 28);
+        put("套保累计盈亏", 29);
+        put("基差累计盈亏", 30);
+        put("套保后盈亏", 31);
+        put("期货价", 32);
+        put("基差", 33);        
+        put("初始库存", 34);                
     }};
 
     private JComboBox<String> sectionCombo;  // 板块选择
@@ -336,16 +338,17 @@ public class PhysicalInventoryPanel extends JPanel {
     }
 
     private void LoadPhysicalTradeData(){
-        String [] stringArray = {"品种","总量","采购","销售","生产"};
+        String [] stringArray = {"品种","总量","采购","销售","生产","初始库存"};
 
         String query= " SELECT a.asset as 品种,sum(c.quantity) as 总量,"+
                       " sum(CASE WHEN b.strategy like '%采购%' THEN c.quantity ELSE 0 END) as 采购,"+
                       " sum(CASE WHEN b.strategy like '%销售%' THEN c.quantity ELSE 0 END) as 销售,"+
-                      " sum(CASE WHEN b.strategy like '%生产%' THEN c.quantity ELSE 0 END) as 生产"+
+                      " sum(CASE WHEN b.strategy like '%生产%' THEN c.quantity ELSE 0 END) as 生产,"+
+                      " sum(CASE WHEN b.strategy like '%库存%' THEN c.quantity ELSE 0 END) as 初始库存"+
                       " from "+ this.dbSchema +".trade_future_physical c "+
-                      " join (select * from fundamental.spotindex_definition where type ='price') a "+
+                      " join (select distinct asset,indexname from fsp_sh.pnltable2) a "+
                       " join (select * from "+ this.dbSchema +".trade_physicalswap) b "+
-                      " on c.instrument = a.note and c.parent_id= b.trade_id"+
+                      " on c.instrument = a.indexname and c.parent_id= b.trade_id"+
                       " group by a.asset";
 
         System.out.println(query);
@@ -606,13 +609,13 @@ public class PhysicalInventoryPanel extends JPanel {
         String query = "SELECT " +
             "a.trade_date AS 结算日, a.asset AS 品种, " +
             "a.现货库存, a.昨日库存, a.库存增量, " +
-            "a.采购, a.采购增量, a.销售, a.销售增量, a.生产, a.生产增量, " +
+            "a.采购, a.采购增量, a.销售, a.销售增量, a.生产, a.生产增量," +
             "a.采销在途, a.生产计划用量, a.基差头寸, a.套保头寸, " +
             "a.每日库存损益, a.每日采购合同损益, a.每日销售合同损益, a.每日加工利润, " +
             "a.每日套保损益, a.每日基差损益, a.每日现货损益, a.每日套保后损益, " +
             "a.现货总盈亏, a.库存累计盈亏, a.采购合同累计盈亏, a.销售合同累计盈亏, " +
-            "a.加工利润累计盈亏, a.套保累计盈亏, a.基差累计盈亏, a.套保后盈亏, "+
-            "b.future as 期货价, b.basis as 基差 From (" +
+            "a.加工利润累计盈亏, a.初始库存累计盈亏, a.套保累计盈亏, a.基差累计盈亏, a.套保后盈亏, "+
+            "b.future as 期货价, b.basis as 基差, a.初始库存 From (" +
             "select * FROM " + this.dbSchema + ".v_spot_inventory_summary " +
             "WHERE asset = '" + tradeId + "' " +
             "ORDER BY trade_date DESC ) a join "+
@@ -798,6 +801,7 @@ public class PhysicalInventoryPanel extends JPanel {
             "  FROM " + this.dbSchema + ".pnltable2" +
             "  WHERE asset='" + asset + "' AND DATE(trade_date)<='" + date + "'" +
             "    AND contract_type IN ('basisindex','spotfutureindex') AND strategy IN ('库存')" +
+            "    AND dealtype = 'Future'" +
             "  GROUP BY asset, strategy, parent_id, DATE(trade_date)" +
             ") SELECT tradedate, asset, strategy, parent_id," +
             "    daily_exposure_change, daily_pnl, exposure_stock, inventory_value, cumulative_pnl" +
@@ -818,7 +822,8 @@ public class PhysicalInventoryPanel extends JPanel {
             "  FROM " + this.dbSchema + ".pnltable2" +
             "  WHERE asset='" + asset + "' AND DATE(trade_date)<='" + date + "'" +
             "    AND contract_type IN ('basisindex','spotfutureindex')" +
-            "    AND strategy IN ('采购','销售','生产')" +
+            "    AND strategy IN ('采购','销售','生产','库存')" +
+            "    AND dealtype IN ('GenSwap')" +
             "  GROUP BY asset, strategy, parent_id, DATE(trade_date)" +
             ") SELECT tradedate, asset, strategy, parent_id," +
             "    daily_exposure_change, daily_pnl, exposure_stock, inventory_value, cumulative_pnl" +
