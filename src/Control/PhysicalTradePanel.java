@@ -467,9 +467,9 @@ public class PhysicalTradePanel extends JPanel {
                         " S.unpricedamount \n "+
                         " order by S.date desc";
                 }else{
-                stringArray = new String[]{"结算日","现货价格","合同价格","现货(基差)","现货(期货价格)",
+                stringArray = new String[]{"结算日","成分指数","现货价格","合同价格","现货(基差)","现货(期货价格)",
                         "当日交割吨数","累计交割吨数","未交割吨数","市场均价","累计盈利"};
-                query = " select S.date,\n"+
+                query = " select S.date,S.contract,\n"+
                         " S.valueindex,S.priceindex,S.basis,S.future,S.settlement,S.cum_settlement,\n"+
                         " S.non_settle_amount,S.avg_settle_cost,S.cumpnl"+
                         " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
@@ -478,7 +478,7 @@ public class PhysicalTradePanel extends JPanel {
                         " group by date, parent_id, strategy, instrument) P \n"+
                         " on P.date<=S.date and P.parent_id = S.trade_id \n"+
                         " where S.trade_id ='"+ tradeId +"' \n"+
-                        " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type\n"+
+                        " group by S.date,S.contract,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type\n"+
                         " order by S.date desc";                
                 }
         }
@@ -535,8 +535,8 @@ public class PhysicalTradePanel extends JPanel {
         //stringArray = new String[]{"结算日","品种","类别","现货价格","结算价格","结算吨数","未定价数量","入库数量","点价与否","点价数量"};
 
         if (pricenominationflag.equals("true")){
-            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","未定价数量","点价与否","点价数量"};
-            query = "select S.date,\n"+
+            stringArray = new String[]{"结算日","成分指数","现货价格","结算价格","结算吨数","未定价数量","点价与否","点价数量"};
+            query = "select S.date,S.contract,\n"+
                 " S.valueindex,S.priceindex,S.settlement,\n"+
                 " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty,\n"+
                 "(CASE WHEN S.action_type in ('nominated') THEN '此日点价' ELSE '未点价' END) as action_type,\n"+
@@ -547,12 +547,12 @@ public class PhysicalTradePanel extends JPanel {
                 " group by date, parent_id, strategy, instrument) P \n"+
                 " on P.date<=S.date and P.parent_id = S.trade_id \n"+
                 " where S.trade_id ='"+ tradeId +"' \n"+
-                " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
+                " group by S.date,S.asset,S.contract,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
                 " S.unpricedamount \n "+
                 " order by S.date desc";
         }else{
-            stringArray = new String[]{"结算日","现货价格","结算价格","结算吨数","未定价数量"};
-            query = "select S.date,\n"+
+            stringArray = new String[]{"结算日","成分指数","现货价格","结算价格","结算吨数","未定价数量"};
+            query = "select S.date,S.contract,\n"+
                 " S.valueindex,S.priceindex,S.settlement,\n"+
                 " (S.unpricedamount+COALESCE(sum(P.quantity),0)) as nominated_qty\n"+
                 " from "+ this.dbSchema +".swapsettlement S left JOIN \n"+
@@ -561,7 +561,7 @@ public class PhysicalTradePanel extends JPanel {
                 " group by date, parent_id, strategy, instrument) P \n"+
                 " on P.date<=S.date and P.parent_id = S.trade_id \n"+
                 " where S.trade_id ='"+ tradeId +"' \n"+
-                " group by S.date,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
+                " group by S.date,S.contract,S.asset,S.Terms,S.valueindex,S.priceindex,S.settlement,S.action_type,S.nomination_qty,\n"+
                 " S.unpricedamount \n "+
                 " order by S.date desc";
         }
