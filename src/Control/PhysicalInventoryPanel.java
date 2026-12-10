@@ -64,6 +64,7 @@ public class PhysicalInventoryPanel extends JPanel {
     private Vector<String> vector_SettlementType;
     private JComboBox<String> comboBox_SettlementType;
     private JTextField startDateField;
+    private JTextField endDateField;
 
     // 累计损益
     private final String[] CUMULATIVE_PNL_COLUMNS = {
@@ -176,8 +177,16 @@ public class PhysicalInventoryPanel extends JPanel {
         JLabel startDateLabel = new JLabel("开始日期:");
         startDateField = new JTextField(10);
         startDateField.setText("2026-11-01");   // default
+        
+        JLabel endDateLabel = new JLabel("结束日期:");
+        endDateField = new JTextField(10);
+        endDateField.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))); // 
+        
+        startDateField.setText("2026-11-01");   // default
         inputPanel.add(startDateLabel);
         inputPanel.add(startDateField);
+        inputPanel.add(endDateLabel);
+        inputPanel.add(endDateField);
 
         loadButton = new JButton("刷新数据");
         JLabel commentlable = new JLabel("表格支持右键展示明细和右键导出");
@@ -632,10 +641,12 @@ public class PhysicalInventoryPanel extends JPanel {
         //     "on a.trade_date = b.trade_date and a.asset=b.asset ";
 
         String startDate = (startDateField != null && !startDateField.getText().trim().isEmpty())
-        ? startDateField.getText().trim()
-        : "2026-11-01";
+                        ? startDateField.getText().trim()
+                        : "2026-11-01";
 
-        String endDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String endDate = (endDateField != null && !endDateField.getText().trim().isEmpty())
+                        ? endDateField.getText().trim()
+                        : LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
         String query = "CALL " + this.dbSchema + ".sp_spot_inventory_window('"
             + startDate + "', '" + endDate + "', '" + tradeId + "');";
