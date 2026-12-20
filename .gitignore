@@ -1,2 +1,17 @@
+# Compiled / build output
 *.class
 *.lst
+bin/
+target/
+
+# OS files
+.DS_Store
+
+# Built artifacts / distributed binaries
+*.jar
+!lib/*.jar
+*.dmg
+*.xls
+
+# Runtime local config (may contain credentials)
+userconfig.txt

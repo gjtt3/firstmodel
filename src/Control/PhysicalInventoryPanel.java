@@ -3,6 +3,19 @@ import utility.ConfigManager;
 import utility.ExcelExporter;
 import utility.MysqlConnection;
 import org.json.JSONObject;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartMouseEvent;
+import org.jfree.chart.ChartMouseListener;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.util.Iterator;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -743,17 +756,9 @@ public class PhysicalInventoryPanel extends JPanel {
                     detail.addActionListener(ev -> showPhysicalDetail(date, asset));
                     menu.add(detail);
 
-                    // 新增：绘制选中列
-                    JMenuItem plotItem = new JMenuItem("绘制选中列");
-                    plotItem.addActionListener(ev -> {
-                        int col = tableAccTradeSettlement.getSelectedColumn();
-                        if (col < 0) {
-                            JOptionPane.showMessageDialog(tableAccTradeSettlement,
-                                "请先选中一列", "提示", JOptionPane.INFORMATION_MESSAGE);
-                            return;
-                        }
-                        plotSettlementColumn(col);
-                    });
+                    // 新增：绘制列2-期货价（固定绘制“期货价”列，带悬停摘要与点击下钻）
+                    JMenuItem plotItem = new JMenuItem("绘制列2-期货价");
+                    plotItem.addActionListener(ev -> showFuturePriceChart(asset));
                     menu.add(plotItem);
 
                     menu.show(e.getComponent(), e.getX(), e.getY());
@@ -985,142 +990,334 @@ public class PhysicalInventoryPanel extends JPanel {
         }
     }
     
-    private void plotSettlementColumn(int col) {
-        DefaultTableModel model = tableModelAccTradeSettlement;
-        List<Double> values = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        int rowCount = model.getRowCount();
+    // ========== 期货价图表：悬停摘要 + 点击下钻 ==========
 
-        // 先收集数据（排除合计行）
-        for (int r = 0; r < rowCount; r++) {
-            Object val = model.getValueAt(r, col);
-            if (val == null) continue;
+    /** 某一日的摘要数据，用于图表悬停提示。 */
+    private static class DaySummary {
+        String date;
+        String asset;
+        double futurePrice = 0;      // 期货价
+        double stockExposure = 0;    // 库存敞口存量
+        double buyQty = 0;           // 采购总量
+        double sellQty = 0;          // 销售总量
+        double prodQty = 0;          // 生产总量
+        double hedgeExposure = 0;    // 套保敞口存量
+
+        double totalExposure() {
+            return stockExposure + hedgeExposure;
+        }
+    }
+
+    /**
+     * 绘制“期货价”折线图（列2-期货价）：
+     *  - 悬停数据点：显示当日摘要（库存敞口、采购/销售/生产总量、敞口存量）
+     *  - 点击数据点：打开该日“库存明细”
+     */
+    private void showFuturePriceChart(final String asset) {
+        DefaultTableModel model = tableModelAccTradeSettlement;
+
+        // 1. 按列名定位“期货价”和“结算日”列
+        int priceCol = -1;
+        int dateCol = -1;
+        for (int c = 0; c < model.getColumnCount(); c++) {
+            String name = model.getColumnName(c);
+            if ("期货价".equals(name)) priceCol = c;
+            if ("结算日".equals(name)) dateCol = c;
+        }
+        if (priceCol < 0) {
+            JOptionPane.showMessageDialog(tableAccTradeSettlement,
+                "当前板块没有“期货价”列", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (dateCol < 0) dateCol = 0;
+
+        // 2. 收集 (日期 -> 期货价)
+        final Map<String, Double> priceByDate = new HashMap<>();
+        final List<String> allDates = new ArrayList<>();
+        for (int r = 0; r < model.getRowCount(); r++) {
+            Object dv = model.getValueAt(r, dateCol);
+            Object pv = model.getValueAt(r, priceCol);
+            if (dv == null || pv == null) continue;
+            String date = dv.toString().trim();
+            if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) continue;
             try {
-                String s = val.toString().replace(",", "");
-                values.add(Double.parseDouble(s));
-                Object dateObj = model.getValueAt(r, 0);
-                labels.add(dateObj == null ? String.valueOf(r) : dateObj.toString());
+                double price = Double.parseDouble(pv.toString().replace(",", ""));
+                priceByDate.put(date, price);
+                allDates.add(date);
             } catch (NumberFormatException ignored) {}
         }
-
-        if (values.isEmpty()) {
+        if (allDates.isEmpty()) {
             JOptionPane.showMessageDialog(tableAccTradeSettlement,
                 "该列没有可绘制的数值", "提示", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        Collections.sort(allDates);
 
-        // 反转顺序，让日期从早到晚
-        Collections.reverse(values);
-        Collections.reverse(labels);
+        // 3. 预加载每日摘要（一次聚合查询），避免悬停时在 EDT 上查库
+        final Map<String, DaySummary> summaryByDate = loadDaySummaries(asset, allDates);
+        for (String d : allDates) {
+            DaySummary s = summaryByDate.computeIfAbsent(d, k -> {
+                DaySummary ns = new DaySummary();
+                ns.date = k;
+                ns.asset = asset;
+                return ns;
+            });
+            s.futurePrice = priceByDate.getOrDefault(d, 0.0);
+        }
 
-        String colName = tableAccTradeSettlement.getColumnName(col);
-        JFrame chartFrame = new JFrame("绘制: " + colName);
+        // 4. 组装 TimeSeries 数据集（用日序号作为 X）
+        final Map<Integer, String> idxToDate = new HashMap<>();
+        XYSeries series = new XYSeries("期货价");
+        for (int i = 0; i < allDates.size(); i++) {
+            String d = allDates.get(i);
+            idxToDate.put(i + 1, d);
+            series.add(i + 1, priceByDate.get(d));
+        }
+        XYSeriesCollection dataset = new XYSeriesCollection(series);
+
+        // 5. 建图（折线 + 数据点）
+        JFreeChart chart = ChartFactory.createXYLineChart(
+            asset + " 期货价",
+            "日期",
+            "期货价",
+            dataset,
+            PlotOrientation.VERTICAL,
+            false, true, false
+        );
+        XYPlot plot = (XYPlot) chart.getPlot();
+        XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(true, true);
+        renderer.setDefaultShapesVisible(true);
+        renderer.setSeriesPaint(0, new Color(70, 130, 180));
+        renderer.setSeriesStroke(0, new BasicStroke(1.5f));
+        plot.setRenderer(renderer);
+        plot.setBackgroundPaint(Color.WHITE);
+        plot.setDomainGridlinePaint(new Color(230, 230, 230));
+        plot.setRangeGridlinePaint(new Color(230, 230, 230));
+
+        // X 轴：用日期替换数字序号
+        NumberAxis domainAxis = (NumberAxis) plot.getDomainAxis();
+        domainAxis.setNumberFormatOverride(new java.text.NumberFormat() {
+            @Override public Number parse(String source, java.text.ParsePosition parsePosition) { return null; }
+            @Override public StringBuffer format(double number, StringBuffer toAppendTo, java.text.FieldPosition pos) {
+                String d = idxToDate.get((int) Math.round(number));
+                return toAppendTo.append(d == null ? "" : d);
+            }
+            @Override public StringBuffer format(long number, StringBuffer toAppendTo, java.text.FieldPosition pos) {
+                return format((double) number, toAppendTo, pos);
+            }
+        });
+        domainAxis.setTickLabelFont(domainAxis.getTickLabelFont().deriveFont(10f));
+        domainAxis.setAutoRange(false);
+        domainAxis.setRange(0.5, allDates.size() + 0.5);
+        domainAxis.setStandardTickUnits(NumberAxis.createIntegerTickUnits());
+
+        ChartPanel chartPanel = new ChartPanel(chart);
+        chartPanel.setPreferredSize(new Dimension(900, 520));
+        chartPanel.setMouseWheelEnabled(true);
+
+        // 6. 鼠标事件：悬停显示浮动摘要窗口、点击下钻明细
+        final DaySummaryPopup summaryPopup = new DaySummaryPopup();
+        chartPanel.addChartMouseListener(new ChartMouseListener() {
+            @Override
+            public void chartMouseMoved(ChartMouseEvent event) {
+                MouseEvent trigger = event.getTrigger();
+                java.awt.Point screenPt = new java.awt.Point(trigger.getXOnScreen(), trigger.getYOnScreen());
+                String date = nearestDate(event.getTrigger().getPoint(), chartPanel, plot, idxToDate, allDates.size());
+                if (date == null) {
+                    summaryPopup.hide();
+                    return;
+                }
+                DaySummary s = summaryByDate.get(date);
+                if (s == null) {
+                    summaryPopup.hide();
+                    return;
+                }
+                summaryPopup.showFor(s, screenPt);
+            }
+
+            @Override
+            public void chartMouseClicked(ChartMouseEvent event) {
+                String date = nearestDate(event.getTrigger().getPoint(), chartPanel, plot, idxToDate, allDates.size());
+                if (date != null) {
+                    summaryPopup.hide();
+                    showPhysicalDetail(date, asset);
+                }
+            }
+        });
+
+        // 鼠标离开绘图区/窗口时隐藏浮动摘要
+        chartPanel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseExited(MouseEvent e) {
+                summaryPopup.hide();
+            }
+        });
+
+        JFrame chartFrame = new JFrame("绘制列2-期货价: " + asset);
         chartFrame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        chartFrame.add(new SimpleBarChart(values, labels, colName));
-        chartFrame.setSize(800, 500);
+        chartFrame.add(chartPanel);
+        chartFrame.pack();
         chartFrame.setLocationRelativeTo(tableAccTradeSettlement);
+        chartFrame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                summaryPopup.hide();
+            }
+        });
         chartFrame.setVisible(true);
     }
 
-    private static class SimpleBarChart extends JPanel {
-        private final List<Double> values;
-        private final List<String> labels;
-        private final String title;
-    
-        SimpleBarChart(List<Double> values, List<String> labels, String title) {
-            this.values = values;
-            this.labels = labels;
-            this.title = title;
-            setBackground(Color.WHITE);
+    /**
+     * 跟随鼠标的浮动摘要窗口。用 {@link JWindow}（无边框）实现，
+     * 在被悬停数据点处显示该日期的关键指标。
+     */
+    private static class DaySummaryPopup {
+        private final JWindow window;
+        private final JPanel content;
+
+        DaySummaryPopup() {
+            window = new JWindow();
+            window.setFocusableWindowState(false);
+            content = new JPanel(new GridBagLayout());
+            content.setBackground(new Color(255, 255, 235));
+            content.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(180, 180, 120)),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+            window.setContentPane(content);
         }
-    
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            if (values.isEmpty()) return;
-    
-            Graphics2D g2 = (Graphics2D) g;
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-    
-            int w = getWidth();
-            int h = getHeight();
-            int padLeft = 70;
-            int padRight = 30;
-            int padTop = 40;
-            int padBottom = 50;
-    
-            double min = values.stream().min(Double::compare).orElse(0.0);
-            double max = values.stream().max(Double::compare).orElse(1.0);
-    
-            // 确保 0 在范围内
-            if (min > 0) min = 0;
-            if (max < 0) max = 0;
-            if (min == max) {
-                max = min + 1;
-                min = min - 1;
+
+        /** 用给定摘要刷新内容，并在屏幕坐标 screenPt 附近显示。 */
+        void showFor(DaySummary s, java.awt.Point screenPt) {
+            content.removeAll();
+            GridBagConstraints gbc = new GridBagConstraints();
+            gbc.gridx = 0;
+            gbc.anchor = GridBagConstraints.WEST;
+            gbc.insets = new Insets(1, 0, 1, 0);
+
+            // 标题（日期）
+            JLabel title = new JLabel(s.date);
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 13f));
+            gbc.gridy = 0;
+            content.add(title, gbc);
+
+            gbc.gridy = 1;
+            content.add(rowLabel("期货价", String.format("%,.2f", s.futurePrice)), gbc);
+            gbc.gridy = 2;
+            content.add(rowLabel("库存敞口存量", String.format("%,.0f", s.stockExposure)), gbc);
+            gbc.gridy = 3;
+            content.add(rowLabel("采购/销售/生产",
+                String.format("%,.0f / %,.0f / %,.0f", s.buyQty, s.sellQty, s.prodQty)), gbc);
+            gbc.gridy = 4;
+            content.add(rowLabel("总敞口存量", String.format("%,.0f", s.totalExposure())), gbc);
+
+            JLabel hint = new JLabel("点击查看明细");
+            hint.setForeground(Color.GRAY);
+            hint.setFont(hint.getFont().deriveFont(Font.ITALIC, 11f));
+            gbc.gridy = 5;
+            content.add(hint, gbc);
+
+            content.revalidate();
+            window.pack();
+
+            if (screenPt != null) {
+                // 稍微偏移，避免遮住鼠标 / 数据点
+                int x = screenPt.x + 16;
+                int y = screenPt.y + 16;
+                // 防止弹窗超出屏幕
+                Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+                if (x + window.getWidth() > screen.width) x = screenPt.x - window.getWidth() - 16;
+                if (y + window.getHeight() > screen.height) y = screenPt.y - window.getHeight() - 16;
+                window.setLocation(Math.max(0, x), Math.max(0, y));
             }
-    
-            double range = max - min;
-    
-            // 计算 y=0 对应的像素位置
-            int zeroY = h - padBottom - (int) ((h - padTop - padBottom) * ((0 - min) / range));
-    
-            // 标题
-            g2.setColor(Color.BLACK);
-            g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-            g2.drawString(title, padLeft, 25);
-    
-            // Y 轴
-            g2.setColor(Color.GRAY);
-            g2.drawLine(padLeft, padTop, padLeft, h - padBottom);
-    
-            // X 轴画在 y=0 的位置
-            g2.setColor(Color.BLACK);
-            g2.setStroke(new BasicStroke(1.5f));
-            g2.drawLine(padLeft, zeroY, w - padRight, zeroY);
-            g2.setStroke(new BasicStroke(1f));
-    
-            // Y 轴刻度
-            int yTicks = 5;
-            g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-            for (int i = 0; i <= yTicks; i++) {
-                double val = min + range * i / yTicks;
-                int y = h - padBottom - (int) ((h - padTop - padBottom) * (i / (double) yTicks));
-    
-                g2.setColor(Color.LIGHT_GRAY);
-                g2.drawLine(padLeft, y, w - padRight, y);
-    
-                g2.setColor(Color.BLACK);
-                String label = String.format("%,.0f", val);
-                FontMetrics fm = g2.getFontMetrics();
-                g2.drawString(label, padLeft - fm.stringWidth(label) - 8, y + 4);
-            }
-    
-            // 柱状图
-            int n = values.size();
-            int barWidth = Math.max(4, (w - padLeft - padRight) / n - 4);
-            for (int i = 0; i < n; i++) {
-                int x = padLeft + (w - padLeft - padRight) * i / n + 2;
-                double v = values.get(i);
-                int barHeight = (int) ((h - padTop - padBottom) * (Math.abs(v) / range));
-                int y = (v >= 0) ? zeroY - barHeight : zeroY;
-    
-                // 正数蓝色，负数红色
-                g2.setColor(v >= 0 ? new Color(70, 130, 180) : new Color(220, 80, 80));
-                g2.fillRect(x, y, barWidth, barHeight);
-                g2.setColor(Color.DARK_GRAY);
-                g2.drawRect(x, y, barWidth, barHeight);
-    
-                // X 轴标签（画在最底部）
-                g2.setColor(Color.DARK_GRAY);
-                g2.setFont(new Font("SansSerif", Font.PLAIN, 9));
-                String lab = labels.get(i);
-                if (lab.length() > 10) lab = lab.substring(0, 8) + "..";
-                g2.rotate(Math.toRadians(45), x + barWidth / 2, h - padBottom + 15);
-                g2.drawString(lab, x + barWidth / 2, h - padBottom + 15);
-                g2.rotate(Math.toRadians(-45), x + barWidth / 2, h - padBottom + 15);
+            if (!window.isVisible()) {
+                window.setVisible(true);
             }
         }
+
+        void hide() {
+            if (window.isVisible()) {
+                window.setVisible(false);
+            }
+        }
+
+        /** 生成一行 “标签: 值” 的 HTML 标签。 */
+        private static JLabel rowLabel(String name, String value) {
+            JLabel l = new JLabel("<html><span style='color:#666'>" + name + ":</span> <b>" + value + "</b></html>");
+            l.setFont(l.getFont().deriveFont(12f));
+            return l;
+        }
+    }
+
+    /**
+     * 把屏幕坐标映射到最近的日期点；若鼠标不在绘图区内则返回 null。
+     */
+    private String nearestDate(java.awt.Point screenPoint, ChartPanel chartPanel, XYPlot plot,
+                              Map<Integer, String> idxToDate, int n) {
+        if (screenPoint == null || n == 0) return null;
+        Point2D p = chartPanel.translateScreenToJava2D(screenPoint);
+        Rectangle2D dataArea = chartPanel.getScreenDataArea();
+        if (dataArea == null || p.getX() < dataArea.getMinX() || p.getX() > dataArea.getMaxX()
+                || p.getY() < dataArea.getMinY() || p.getY() > dataArea.getMaxY()) {
+            return null;
+        }
+        double chartX = plot.getDomainAxis().java2DToValue(p.getX(), dataArea, plot.getDomainAxisEdge());
+        int idx = (int) Math.round(chartX);
+        if (idx < 1 || idx > n) return null;
+        return idxToDate.get(idx);
+    }
+
+    /**
+     * 一次性聚合加载每个日期的摘要：
+     *  - 库存敞口存量 (strategy='库存', dealtype='Future')
+     *  - 采购/销售/生产 总量 (strategy in 采购/销售/生产, dealtype='GenSwap')
+     *  - 套保敞口存量 (dealtype='Future', contract_type futureindex/Future, 非库存采销生产)
+     */
+    private Map<String, DaySummary> loadDaySummaries(String asset, List<String> dates) {
+        Map<String, DaySummary> result = new HashMap<>();
+        if (dates == null || dates.isEmpty()) return result;
+
+        String minDate = dates.get(0);
+        String maxDate = dates.get(dates.size() - 1);
+
+        String query =
+            "SELECT DATE(trade_date) AS d," +
+            "  SUM(CASE WHEN strategy='库存' AND dealtype='Future' AND contract_type IN ('basisindex','spotfutureindex')" +
+            "       THEN quantity ELSE 0 END) AS stock_exposure," +
+            "  SUM(CASE WHEN dealtype='Future' AND contract_type IN ('futureindex','Future')" +
+            "       AND strategy NOT IN ('库存','采购','销售','生产') THEN quantity ELSE 0 END) AS hedge_exposure," +
+            "  SUM(CASE WHEN strategy LIKE '%采购%' AND dealtype IN ('GenSwap') AND contract_type IN ('basisindex','spotfutureindex')" +
+            "       THEN quantity ELSE 0 END) AS buy_qty," +
+            "  SUM(CASE WHEN strategy LIKE '%销售%' AND dealtype IN ('GenSwap') AND contract_type IN ('basisindex','spotfutureindex')" +
+            "       THEN quantity ELSE 0 END) AS sell_qty," +
+            "  SUM(CASE WHEN strategy LIKE '%生产%' AND dealtype IN ('GenSwap') AND contract_type IN ('basisindex','spotfutureindex')" +
+            "       THEN quantity ELSE 0 END) AS prod_qty" +
+            " FROM " + this.dbSchema + ".pnltable2" +
+            " WHERE asset='" + asset + "'" +
+            "   AND DATE(trade_date) BETWEEN '" + minDate + "' AND '" + maxDate + "'" +
+            " GROUP BY DATE(trade_date)";
+
+        ResultSet rs = this.conn.Query(query);
+        if (rs == null) return result;
+        try {
+            while (rs.next()) {
+                String d = rs.getString("d");
+                if (d == null) continue;
+                DaySummary s = new DaySummary();
+                s.date = d;
+                s.asset = asset;
+                s.stockExposure = rs.getDouble("stock_exposure");
+                s.buyQty = rs.getDouble("buy_qty");
+                s.sellQty = rs.getDouble("sell_qty");
+                s.prodQty = rs.getDouble("prod_qty");
+                s.hedgeExposure = rs.getDouble("hedge_exposure");
+                result.put(d, s);
+            }
+        } catch (SQLException e) {
+            System.out.println(e.getMessage());
+        } finally {
+            this.conn.ReleaseStatement();
+        }
+        return result;
     }
 
     private boolean SaveTradeSettlementType(String settlementDate,String tradeId,
