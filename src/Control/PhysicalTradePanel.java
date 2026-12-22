@@ -698,6 +698,8 @@ public class PhysicalTradePanel extends JPanel {
         JPopupMenu rightClickMenu = new JPopupMenu();
         JMenuItem detailItem  = new JMenuItem("展示明细");
         JMenuItem ExportItem  = new JMenuItem("导出");
+        JMenuItem flowCurveItem = new JMenuItem("物流流量图");
+        JMenuItem flowStageItem = new JMenuItem("物流环节堆叠图");
         detailItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 int row    = tableAccTrade.getSelectedRow();
@@ -727,8 +729,30 @@ public class PhysicalTradePanel extends JPanel {
                 }
             }
         });
+        flowCurveItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row = tableAccTrade.getSelectedRow();
+                if (row < 0 || row >= tableAccTrade.getRowCount()) return;
+                String tradeId = (String) tableAccTrade.getValueAt(row, 0);
+                SwingUtilities.invokeLater(() ->
+                    LogisticsFlowPlotter.plotSettlementFlow(dbSchema, tradeId, conn));
+            }
+        });
+        flowStageItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int row = tableAccTrade.getSelectedRow();
+                if (row < 0 || row >= tableAccTrade.getRowCount()) return;
+                String tradeId = (String) tableAccTrade.getValueAt(row, 0);
+                SwingUtilities.invokeLater(() ->
+                    LogisticsFlowPlotter.plotStageFlow(dbSchema, tradeId, conn));
+            }
+        });
+
         rightClickMenu.add(detailItem);
         rightClickMenu.add(ExportItem);
+        rightClickMenu.addSeparator();
+        rightClickMenu.add(flowCurveItem);
+        rightClickMenu.add(flowStageItem);
         return rightClickMenu;
     }
 

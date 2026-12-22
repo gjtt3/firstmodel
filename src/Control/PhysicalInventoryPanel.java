@@ -637,32 +637,32 @@ public class PhysicalInventoryPanel extends JPanel {
 
     private void LoadQTAccTradeSettlement(String tradeId, String tradetype, String section) {
         // 改为从视图读取
-        String query = "SELECT " +
-            "a.trade_date AS 结算日, a.asset AS 品种, " +
-            "a.现货库存, a.昨日库存, a.库存增量, " +
-            "a.采购, a.采购增量, a.销售, a.销售增量, a.生产, a.生产增量," +
-            "a.采销在途, a.生产计划用量, a.基差头寸, a.套保头寸, " +
-            "a.每日库存损益, a.每日采购合同损益, a.每日销售合同损益, a.每日加工利润, " +
-            "a.每日套保损益, a.每日基差损益, a.每日现货损益, a.每日套保后损益, " +
-            "a.现货总盈亏, a.库存累计盈亏, a.采购合同累计盈亏, a.销售合同累计盈亏, " +
-            "a.加工利润累计盈亏, a.初始库存累计盈亏, a.套保累计盈亏, a.基差累计盈亏, a.套保后盈亏, "+
-            "b.future as 期货价, b.basis as 基差, a.初始库存 From (" +
-            "select * FROM " + this.dbSchema + ".v_spot_inventory_summary " +
-            "WHERE asset = '" + tradeId + "' " +
-            "ORDER BY trade_date DESC ) a join "+
-            "(select * from " + this.dbSchema + ".v_pnltable_asset_price) b "+
-            "on a.trade_date = b.trade_date and a.asset=b.asset ";
+        // String query = "SELECT " +
+        //     "a.trade_date AS 结算日, a.asset AS 品种, " +
+        //     "a.现货库存, a.昨日库存, a.库存增量, " +
+        //     "a.采购, a.采购增量, a.销售, a.销售增量, a.生产, a.生产增量," +
+        //     "a.采销在途, a.生产计划用量, a.基差头寸, a.套保头寸, " +
+        //     "a.每日库存损益, a.每日采购合同损益, a.每日销售合同损益, a.每日加工利润, " +
+        //     "a.每日套保损益, a.每日基差损益, a.每日现货损益, a.每日套保后损益, " +
+        //     "a.现货总盈亏, a.库存累计盈亏, a.采购合同累计盈亏, a.销售合同累计盈亏, " +
+        //     "a.加工利润累计盈亏, a.初始库存累计盈亏, a.套保累计盈亏, a.基差累计盈亏, a.套保后盈亏, "+
+        //     "b.future as 期货价, b.basis as 基差, a.初始库存 From (" +
+        //     "select * FROM " + this.dbSchema + ".v_spot_inventory_summary " +
+        //     "WHERE asset = '" + tradeId + "' " +
+        //     "ORDER BY trade_date DESC ) a join "+
+        //     "(select * from " + this.dbSchema + ".v_pnltable_asset_price) b "+
+        //     "on a.trade_date = b.trade_date and a.asset=b.asset ";
 
-        // String startDate = (startDateField != null && !startDateField.getText().trim().isEmpty())
-        //                 ? startDateField.getText().trim()
-        //                 : "2026-11-01";
+        String startDate = (startDateField != null && !startDateField.getText().trim().isEmpty())
+                        ? startDateField.getText().trim()
+                        : "2026-11-01";
 
-        // String endDate = (endDateField != null && !endDateField.getText().trim().isEmpty())
-        //                 ? endDateField.getText().trim()
-        //                 : LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String endDate = (endDateField != null && !endDateField.getText().trim().isEmpty())
+                        ? endDateField.getText().trim()
+                        : LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
-        // String query = "CALL " + this.dbSchema + ".sp_spot_inventory_window('"
-        //     + startDate + "', '" + endDate + "', '" + tradeId + "');";
+        String query = "CALL " + this.dbSchema + ".sp_spot_inventory_window('"
+            + startDate + "', '" + endDate + "', '" + tradeId + "');";
 
         System.out.println(query);
         tableModelAccTradeSettlement.setRowCount(0);
