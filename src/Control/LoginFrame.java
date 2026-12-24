@@ -6,8 +6,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.io.*;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,44 +24,38 @@ public class LoginFrame extends JFrame {
     public LoginFrame() {
         mainFrame = new JFrame("登录");
         mainContainer = mainFrame.getContentPane();
-        mainFrame.setBounds(600, 200, 300, 220);
-        mainContainer.setLayout(new BorderLayout());
+        mainContainer.setLayout(new GridLayout(1, 2));
         mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         InitUI();
         InitData();
+        mainFrame.setSize(820, 500);
+        mainFrame.setResizable(false);
+        mainFrame.setLocationRelativeTo(null);
         mainFrame.setVisible(true);
     }
 
     public void InitUI() {
-        JPanel titlePanel = new JPanel();
-        titlePanel.setLayout(new FlowLayout());
-        titlePanel.add(new JLabel("Astria系统登录"));
-        mainContainer.add(titlePanel, "North");
-
-        JPanel fieldPanel = new JPanel();
-        fieldPanel.setLayout(null);
-
         label_userName = new JLabel("用户名");
-        label_userName.setBounds(50, 20, 50, 20);
-        fieldPanel.add(label_userName);
-        label_pwd = new JLabel("密   码");
-        label_pwd.setBounds(50, 60, 50, 20);
-        fieldPanel.add(label_pwd);
+        label_pwd = new JLabel("密码");
 
         txt_username = new JTextField();
-        txt_username.setBounds(110, 20, 120, 20);
+        txt_username.putClientProperty("JTextField.placeholderText", "请输入用户名");
         txt_password = new JPasswordField();
-        txt_password.setBounds(110, 60, 120, 20);
-        fieldPanel.add(txt_username);
-        fieldPanel.add(txt_password);
-        mainContainer.add(fieldPanel, "Center");
+        txt_password.putClientProperty("JTextField.placeholderText", "请输入密码");
+        txt_password.putClientProperty("FlatLaf.style", "showRevealButton: true");
 
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.setLayout(new FlowLayout());
-        login_btn = new JButton("确定");
+        login_btn = new JButton("登 录");
+        login_btn.setBackground(Theme.ACCENT);
+        login_btn.setForeground(Color.WHITE);
+        login_btn.setFont(Theme.font(Font.BOLD, 15f));
         cancel_btn = new JButton("取消");
-        buttonPanel.add(login_btn);
-        buttonPanel.add(cancel_btn);
+        cancel_btn.putClientProperty("JButton.buttonType", "borderless");
+        cancel_btn.setForeground(Theme.MUTED);
+
+        mainContainer.add(createBrandPanel());
+        mainContainer.add(createFormPanel());
+        // Enter in either field triggers the login button
+        mainFrame.getRootPane().setDefaultButton(login_btn);
 
         login_btn.addActionListener(new ActionListener(){
             public void actionPerformed(ActionEvent event){
@@ -76,24 +68,6 @@ public class LoginFrame extends JFrame {
                 mainFrame.dispose();
             }
         });
-
-        txt_username.addKeyListener(new KeyAdapter(){
-            public void keyTyped(KeyEvent e){
-                if (e.getKeyChar() == KeyEvent.VK_ENTER){
-                    Login();
-                }
-            }
-        });
-
-        txt_password.addKeyListener(new KeyAdapter(){
-            public void keyTyped(KeyEvent e){
-                if (e.getKeyChar() == KeyEvent.VK_ENTER){
-                    Login();
-                }
-            }
-        });
-
-        mainContainer.add(buttonPanel, "South");
 
         File file = new File(ConfigManager.GetConfigManager().str_userConfig);
         String str_userName = "";
@@ -117,6 +91,71 @@ public class LoginFrame extends JFrame {
         }
         txt_username.setText(str_userName);
         txt_password.setText(str_password);
+    }
+
+    private JPanel createBrandPanel(){
+        JPanel panel = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setPaint(new GradientPaint(0, 0, Theme.NAVY, getWidth(), getHeight(), Theme.NAVY_LIGHT));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(new Color(255, 255, 255, 14));
+                g2.fillOval(-120, getHeight() - 190, 340, 340);
+                g2.fillOval(getWidth() - 150, -90, 240, 240);
+                g2.dispose();
+            }
+        };
+        JLabel name = new JLabel("Astria");
+        name.setFont(Theme.font(Font.BOLD, 46f));
+        name.setForeground(Color.WHITE);
+        JLabel subtitle = new JLabel("大宗商品交易风险管理系统");
+        subtitle.setFont(Theme.font(Font.PLAIN, 16f));
+        subtitle.setForeground(Theme.SIDE_TEXT);
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.anchor = GridBagConstraints.WEST;
+        panel.add(name, c);
+        c.insets = new Insets(8, 0, 0, 0);
+        panel.add(subtitle, c);
+        return panel;
+    }
+
+    private JPanel createFormPanel(){
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createEmptyBorder(0, 56, 0, 56));
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        JLabel title = new JLabel("欢迎登录");
+        title.setFont(Theme.font(Font.BOLD, 26f));
+        c.insets = new Insets(0, 0, 28, 0);
+        panel.add(title, c);
+
+        c.insets = new Insets(0, 0, 6, 0);
+        panel.add(label_userName, c);
+        c.insets = new Insets(0, 0, 16, 0);
+        c.ipady = 14;
+        panel.add(txt_username, c);
+
+        c.insets = new Insets(0, 0, 6, 0);
+        c.ipady = 0;
+        panel.add(label_pwd, c);
+        c.insets = new Insets(0, 0, 28, 0);
+        c.ipady = 14;
+        panel.add(txt_password, c);
+
+        c.insets = new Insets(0, 0, 8, 0);
+        panel.add(login_btn, c);
+        c.ipady = 0;
+        panel.add(cancel_btn, c);
+        return panel;
     }
 
     private void InitData(){

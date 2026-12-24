@@ -55,9 +55,41 @@ public class AstriaFrame extends JFrame {
             }
 
         });
-        setBounds(200,100,1600,1200);    //设置容器大小
+        InitShell();
+        setSize(1600,1000);    //设置容器大小
+        setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
         setVisible(true);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    // Side navigation and page header replace the visible menu bar
+    private void InitShell(){
+        JLabel pageTitle = new JLabel();
+        pageTitle.setFont(Theme.font(Font.BOLD, 20f));
+        addPropertyChangeListener("title", e ->
+                pageTitle.setText(getTitle().substring(version.length()).trim()));
+
+        JLabel roleLabel = new JLabel(user_role + "  |  " + version);
+        roleLabel.setForeground(Theme.MUTED);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(Color.WHITE);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(14, 24, 14, 24)));
+        header.add(pageTitle, BorderLayout.WEST);
+        header.add(roleLabel, BorderLayout.EAST);
+
+        JPanel content = new JPanel(new BorderLayout());
+        content.add(header, BorderLayout.NORTH);
+        content.add(mainPanel, BorderLayout.CENTER);
+
+        Sidebar sidebar = new Sidebar(menuBar);
+        setJMenuBar(null);
+        add(sidebar, BorderLayout.WEST);
+        add(content, BorderLayout.CENTER);
+        sidebar.selectFirst();
     }
 
     private void InitUserPanel(){
