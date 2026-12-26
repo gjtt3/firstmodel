@@ -281,6 +281,7 @@ public class PhysicalInventoryPanel extends JPanel {
         sectionCombo = new JComboBox<>(new String[]{
             "全部变量",
             "每日损益",
+            "结算盈亏",
             "每日库存增量",
             "累计损益",
             "库存存量"
